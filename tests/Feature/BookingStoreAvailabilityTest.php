@@ -24,8 +24,8 @@ class BookingStoreAvailabilityTest extends TestCase
         Booking::factory()->create([
             'conservation_area_id' => $area->id,
             'accommodation_type_id' => $acc->id,
-            'check_in_date' => '2026-09-10',
-            'check_out_date' => '2026-09-15',
+            'check_in_date' => now()->addDays(30)->toDateString(),
+            'check_out_date' => now()->addDays(35)->toDateString(),
             'status' => 'confirmed',
         ]);
 
@@ -37,8 +37,8 @@ class BookingStoreAvailabilityTest extends TestCase
             'contact_email' => 'jane@example.com',
             'contact_phone' => '+60123456789',
             'contact_nationality' => 'Malaysian',
-            'check_in_date' => '2026-09-11',
-            'check_out_date' => '2026-09-13',
+            'check_in_date' => now()->addDays(31)->toDateString(),
+            'check_out_date' => now()->addDays(33)->toDateString(),
             'num_adults' => 2,
             'num_children' => 0,
         ]);
@@ -64,8 +64,8 @@ class BookingStoreAvailabilityTest extends TestCase
             'contact_email' => 'jane@example.com',
             'contact_phone' => '+60123456789',
             'contact_nationality' => 'Malaysian',
-            'check_in_date' => '2026-09-11',
-            'check_out_date' => '2026-09-13',
+            'check_in_date' => now()->addDays(31)->toDateString(),
+            'check_out_date' => now()->addDays(33)->toDateString(),
             'num_adults' => 2,
             'num_children' => 0,
         ]);

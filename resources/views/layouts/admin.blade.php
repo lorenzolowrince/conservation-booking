@@ -8,14 +8,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script>document.documentElement.classList.add('js')</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body class="h-full bg-gray-100 font-sans" x-data="{ sidebarOpen: false }">
+<body class="h-full bg-gray-100 font-sans" x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false">
 
     <div class="flex h-full">
         {{-- Sidebar --}}
-        <aside class="w-64 bg-forest-950 text-white flex-col hidden lg:flex fixed inset-y-0 left-0 z-50">
+        <aside id="admin-sidebar" class="w-64 bg-forest-950 text-white flex flex-col fixed inset-y-0 left-0 z-50 -translate-x-full lg:translate-x-0 transition-transform duration-200 motion-reduce:transition-none"
+               :class="{ 'translate-x-0!': sidebarOpen }">
             {{-- Logo --}}
             <div class="h-16 flex items-center gap-3 px-5 border-b border-forest-900">
                 <div class="w-8 h-8 bg-forest-600 rounded-lg flex items-center justify-center shrink-0">
@@ -98,7 +100,7 @@
             {{-- Top bar --}}
             <header class="h-16 min-h-[4rem] max-h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-40 overflow-hidden">
                 <div class="flex items-center gap-3 min-w-0 flex-1 mr-4">
-                    <button @click="sidebarOpen = !sidebarOpen" class="lg:hidden text-gray-500 hover:text-gray-700 shrink-0">
+                    <button type="button" @click="sidebarOpen = !sidebarOpen" :aria-expanded="sidebarOpen.toString()" aria-controls="admin-sidebar" aria-label="Toggle navigation menu" class="lg:hidden text-gray-500 hover:text-gray-700 shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                     </button>
                     <h1 class="text-lg font-semibold text-gray-900 truncate">@yield('page_title', 'Dashboard')</h1>
@@ -155,7 +157,7 @@
     </div>
 
     {{-- Mobile sidebar overlay --}}
-    <div x-show="sidebarOpen" @click="sidebarOpen = false"
+    <div x-show="sidebarOpen" x-cloak x-transition.opacity @click="sidebarOpen = false"
          class="fixed inset-0 bg-black/50 z-40 lg:hidden"></div>
 
     @stack('scripts')

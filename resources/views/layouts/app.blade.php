@@ -11,6 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700;800&display=swap" rel="stylesheet">
 
+    <script>document.documentElement.classList.add('js')</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
@@ -31,6 +32,18 @@
         @endif
 
         @yield('content')
+
+        {{-- Component usage (<x-app-layout>) from Breeze views such as profile --}}
+        @isset($slot)
+            @isset($header)
+            <div class="bg-forest-950 pt-28 pb-10">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-white [&_h2]:text-white [&_h2]:text-3xl [&_h2]:font-display">
+                    {{ $header }}
+                </div>
+            </div>
+            @endisset
+            {{ $slot }}
+        @endisset
     </main>
 
     @include('partials.footer')

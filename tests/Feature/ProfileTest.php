@@ -19,6 +19,9 @@ class ProfileTest extends TestCase
             ->get('/profile');
 
         $response->assertOk();
+        // Regression: the Breeze slot used to be dropped by layouts.app, so the page rendered empty.
+        $response->assertSee('Profile Information');
+        $response->assertSee('Update Password');
     }
 
     public function test_profile_information_can_be_updated(): void
