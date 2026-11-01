@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class ConservationArea extends Model
 {
@@ -37,6 +38,30 @@ class ConservationArea extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    /**
+     * Public URL of the cover photo, or null when the file isn't actually
+     * present (so views can fall back to the illustrated placeholder rather
+     * than a broken image). Looks in public/images/ first — the place to
+     * commit official photos, e.g. public/images/areas/dvca.jpg — then the
+     * public storage disk.
+     */
+    public function getCoverImageUrlAttribute(): ?string
+    {
+        if (! $this->cover_image) {
+            return null;
+        }
+
+        if (is_file(public_path('images/' . $this->cover_image))) {
+            return asset('images/' . $this->cover_image);
+        }
+
+        if (Storage::disk('public')->exists($this->cover_image)) {
+            return Storage::disk('public')->url($this->cover_image);
+        }
+
+        return null;
     }
 
     public function scopeActive($query)

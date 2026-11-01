@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   Design tokens
+   Forest = primary (brand, actions), Earth = accent (primary CTAs on dark),
+   Stone-tinted neutrals for surfaces. Status colours use Tailwind's palette.
+   ========================================================================== */
 @theme {
     --color-forest-50: #f0fdf4;
     --color-forest-100: #dcfce7;
@@ -25,8 +30,33 @@
     --color-earth-900: #6e391e;
     --color-earth-950: #3c1a0b;
 
+    /* Page canvas — a barely-warm off-white so white cards read as raised */
+    --color-canvas: #f6f7f4;
+
     --font-sans: 'Inter', system-ui, sans-serif;
     --font-display: 'Playfair Display', Georgia, serif;
+
+    --shadow-soft: 0 1px 2px rgb(15 23 15 / 0.04), 0 4px 16px -6px rgb(15 23 15 / 0.08);
+    --shadow-lift: 0 2px 6px rgb(15 23 15 / 0.05), 0 18px 40px -16px rgb(5 46 22 / 0.28);
+
+    --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+    --animate-fade-up: fade-up 0.6s var(--ease-out-soft) both;
+
+    @keyframes fade-up {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: none; }
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+/* Hidden only while JS is booting (removed by the component's init), so the
+   page stays fully usable as a plain form if scripts never run. */
+.js [data-pre-hidden] {
+    display: none !important;
 }
 
 @layer base {
@@ -41,49 +71,118 @@
     h1, h2, h3 {
         @apply font-display;
     }
+
+    :focus-visible {
+        outline: 2px solid var(--color-forest-500);
+        outline-offset: 2px;
+    }
+}
+
+/* Respect the OS "reduce motion" setting everywhere */
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Scroll-reveal: only hidden once JS has marked the page, so content never
+   disappears if scripts fail. Toggled by x-intersect in the views. */
+.js [data-reveal] {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.7s var(--ease-out-soft), transform 0.7s var(--ease-out-soft);
+}
+.js [data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .js [data-reveal] { opacity: 1; transform: none; }
 }
 
 @layer components {
+    /* ---------- Buttons ---------- */
     .btn-primary {
-        @apply inline-flex items-center gap-2 px-6 py-3 bg-forest-700 text-white font-semibold rounded-lg
-               hover:bg-forest-800 active:bg-forest-900 transition-colors duration-200 shadow-md hover:shadow-lg;
+        @apply inline-flex items-center gap-2 px-6 py-3 bg-forest-700 text-white font-semibold rounded-xl
+               hover:bg-forest-800 active:bg-forest-900 transition-colors duration-200 shadow-sm hover:shadow-md
+               disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-forest-700;
     }
 
     .btn-secondary {
-        @apply inline-flex items-center gap-2 px-6 py-3 bg-white text-forest-700 font-semibold rounded-lg border-2
-               border-forest-700 hover:bg-forest-50 transition-colors duration-200;
+        @apply inline-flex items-center gap-2 px-6 py-3 bg-white text-forest-700 font-semibold rounded-xl border
+               border-forest-700/30 hover:border-forest-700 hover:bg-forest-50 transition-colors duration-200;
     }
 
     .btn-earth {
-        @apply inline-flex items-center gap-2 px-6 py-3 bg-earth-600 text-white font-semibold rounded-lg
-               hover:bg-earth-700 transition-colors duration-200 shadow-md;
+        @apply inline-flex items-center gap-2 px-6 py-3 bg-earth-600 text-white font-semibold rounded-xl
+               hover:bg-earth-700 transition-colors duration-200 shadow-sm hover:shadow-md;
     }
 
+    .btn-ghost {
+        @apply inline-flex items-center gap-2 px-4 py-2.5 text-gray-600 font-medium rounded-xl
+               hover:bg-gray-100 hover:text-gray-900 transition-colors duration-200;
+    }
+
+    /* ---------- Surfaces ---------- */
     .card {
-        @apply bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-shadow duration-300;
+        @apply bg-white rounded-2xl shadow-soft border border-gray-200/70 overflow-hidden
+               hover:shadow-lift transition-shadow duration-300;
     }
 
+    .panel {
+        @apply bg-white rounded-2xl shadow-soft border border-gray-200/70;
+    }
+
+    /* ---------- Typography ---------- */
     .section-title {
-        @apply text-3xl md:text-4xl font-display font-bold text-forest-900;
+        @apply text-3xl md:text-4xl font-display font-bold text-forest-900 tracking-tight;
+    }
+
+    .eyebrow {
+        @apply inline-flex items-center gap-2 text-forest-700 text-xs font-semibold uppercase tracking-[0.14em];
     }
 
     .badge {
         @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold;
     }
 
+    /* ---------- Forms ---------- */
     .form-input {
-        @apply w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500
-               focus:border-forest-500 transition-colors bg-white;
+        @apply w-full px-4 py-2.5 border border-gray-300 rounded-xl bg-white text-gray-900
+               placeholder:text-gray-400 transition-colors
+               focus:outline-none focus:ring-2 focus:ring-forest-500/40 focus:border-forest-600
+               aria-[invalid=true]:border-red-500 aria-[invalid=true]:focus:ring-red-500/30
+               disabled:bg-gray-50 disabled:text-gray-500;
     }
 
     .form-label {
-        @apply block text-sm font-medium text-gray-700 mb-1;
+        @apply block text-sm font-medium text-gray-700 mb-1.5;
+    }
+
+    .form-hint {
+        @apply text-xs text-gray-500 mt-1.5;
+    }
+
+    .form-error {
+        @apply text-xs font-medium text-red-600 mt-1.5;
+    }
+
+    /* Selectable card used for radio choices (area, package, booking type) */
+    .choice-card {
+        @apply relative block cursor-pointer rounded-2xl border border-gray-200 bg-white p-4 transition
+               hover:border-forest-400 hover:shadow-soft
+               has-[:checked]:border-forest-600 has-[:checked]:ring-2 has-[:checked]:ring-forest-600/20
+               has-[:checked]:bg-forest-50/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-forest-500;
     }
 
     .nav-link {
         @apply text-white/80 hover:text-white font-medium transition-colors duration-200 text-sm;
     }
 
+    /* ---------- Status ---------- */
     .status-pending {
         @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800;
     }
@@ -97,3 +196,82 @@
         @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800;
     }
 }
+
+/* ==========================================================================
+   Flatpickr theme (booking calendar). Loaded only on pages that use it,
+   but the overrides are tiny so they live here with the other tokens.
+   ========================================================================== */
+.flatpickr-calendar.inline {
+    @apply shadow-none border-0 w-full! max-w-full bg-transparent;
+}
+.flatpickr-calendar.inline .flatpickr-rContainer,
+.flatpickr-calendar.inline .flatpickr-days,
+.flatpickr-calendar.inline .dayContainer {
+    @apply w-full! max-w-none! min-w-0!;
+}
+.flatpickr-calendar.inline .flatpickr-innerContainer {
+    @apply justify-center;
+}
+.flatpickr-calendar .flatpickr-months {
+    @apply pb-2;
+}
+.flatpickr-calendar .flatpickr-months .flatpickr-month {
+    @apply h-10 text-gray-900;
+}
+.flatpickr-calendar .flatpickr-current-month {
+    @apply text-base font-semibold pt-2;
+}
+.flatpickr-calendar .flatpickr-months .flatpickr-prev-month,
+.flatpickr-calendar .flatpickr-months .flatpickr-next-month {
+    @apply top-1 rounded-lg hover:bg-gray-100;
+}
+.flatpickr-calendar .flatpickr-months .flatpickr-prev-month:hover svg,
+.flatpickr-calendar .flatpickr-months .flatpickr-next-month:hover svg {
+    fill: var(--color-forest-700);
+}
+.flatpickr-calendar span.flatpickr-weekday {
+    @apply text-xs font-semibold text-gray-500;
+}
+.flatpickr-calendar .flatpickr-day {
+    @apply relative max-w-none! h-11 leading-[2.75rem] rounded-xl border-0 text-gray-800 text-sm;
+    flex-basis: 14.2857% !important;
+}
+.flatpickr-calendar .flatpickr-day:hover {
+    @apply bg-forest-50;
+}
+.flatpickr-calendar .flatpickr-day.today {
+    @apply font-bold text-forest-800;
+}
+.flatpickr-calendar .flatpickr-day.flatpickr-disabled,
+.flatpickr-calendar .flatpickr-day.flatpickr-disabled:hover {
+    @apply text-gray-300 bg-transparent;
+}
+.flatpickr-calendar .flatpickr-day.inRange {
+    @apply bg-forest-100 shadow-none rounded-none;
+}
+.flatpickr-calendar .flatpickr-day.selected,
+.flatpickr-calendar .flatpickr-day.startRange,
+.flatpickr-calendar .flatpickr-day.endRange {
+    @apply bg-forest-700! text-white! shadow-none!;
+}
+.flatpickr-calendar .flatpickr-day.startRange { @apply rounded-l-xl rounded-r-none; }
+.flatpickr-calendar .flatpickr-day.endRange { @apply rounded-r-xl rounded-l-none; }
+.flatpickr-calendar .flatpickr-day.startRange.endRange { @apply rounded-xl; }
+
+/* Availability dot under each day number (set via data-availability) */
+.flatpickr-day[data-availability]::after {
+    content: '';
+    @apply absolute left-1/2 bottom-1.5 -translate-x-1/2 w-1.5 h-1.5 rounded-full;
+}
+.flatpickr-day[data-availability="available"]::after { @apply bg-forest-500; }
+.flatpickr-day[data-availability="limited"]::after { @apply bg-amber-500; }
+.flatpickr-day[data-availability="full"]::after,
+.flatpickr-day[data-availability="blocked"]::after { @apply bg-red-500; }
+.flatpickr-day[data-availability="full"]:not(.selected):not(.startRange):not(.endRange):not(.inRange),
+.flatpickr-day[data-availability="blocked"]:not(.selected):not(.startRange):not(.endRange):not(.inRange) {
+    @apply text-gray-400 line-through;
+}
+.flatpickr-day.selected::after,
+.flatpickr-day.startRange::after,
+.flatpickr-day.endRange::after { @apply bg-white!; }
+.flatpickr-day.flatpickr-disabled[data-availability]::after { display: none; }

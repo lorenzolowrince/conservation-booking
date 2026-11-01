@@ -33,6 +33,8 @@ Route::prefix('areas')->name('areas.')->group(function () {
 Route::prefix('booking')->name('booking.')->group(function () {
     Route::get('/create', [BookingController::class, 'create'])->name('create');
     Route::get('/availability', [BookingController::class, 'checkAvailability'])->name('availability');
+    Route::get('/calendar', [BookingController::class, 'calendar'])->name('calendar')->middleware('throttle:60,1');
+    Route::get('/quote', [BookingController::class, 'quote'])->name('quote')->middleware('throttle:60,1');
     Route::post('/store', [BookingController::class, 'store'])->name('store');
     Route::get('/confirmation/{ref}', [BookingController::class, 'confirmation'])->name('confirmation');
     Route::get('/track', [BookingController::class, 'track'])->name('track');

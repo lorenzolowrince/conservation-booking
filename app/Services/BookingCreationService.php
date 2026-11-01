@@ -112,6 +112,19 @@ class BookingCreationService
         });
     }
 
+    /**
+     * Price preview for the booking form's review step. Uses exactly the same
+     * calculation as persist(), so the estimate shown matches what is stored.
+     *
+     * @return array{subtotal: float, tax: float, total: float}
+     */
+    public function quote(array $data): array
+    {
+        [$subtotal, $tax, $total] = $this->price($data);
+
+        return ['subtotal' => round($subtotal, 2), 'tax' => round($tax, 2), 'total' => round($total, 2)];
+    }
+
     private function price(array $data): array
     {
         $nights = Carbon::parse($data['check_in_date'])->diffInDays(Carbon::parse($data['check_out_date']));
