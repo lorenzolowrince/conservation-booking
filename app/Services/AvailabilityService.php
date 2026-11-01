@@ -6,6 +6,7 @@ use App\Models\AccommodationType;
 use App\Models\AvailabilityBlock;
 use App\Models\Booking;
 use App\Models\Package;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -181,6 +182,97 @@ class AvailabilityService
             'remaining_units' => $remainingUnits,
             'available' => ($usedUnits + $unitsRequired) <= $accommodationType->total_units,
         ];
+    }
+
+    /**
+     * One-night availability for every day in [$from, $to), for a party of
+     * $requestedPax. Gives the same answer as calling checkAvailability() for
+     * each night (see AvailabilityServiceDailyTest), but in a fixed number of
+     * queries instead of several per day — used by the public booking calendar.
+     *
+     * @return array<string, AvailabilityResult>  keyed by Y-m-d
+     */
+    public function dailyAvailability(?int $packageId, ?int $accommodationTypeId, Carbon $from, Carbon $to, int $requestedPax): array
+    {
+        $package = $packageId ? Package::findOrFail($packageId) : null;
+        $accommodationType = $accommodationTypeId ? AccommodationType::findOrFail($accommodationTypeId) : null;
+
+        $blocks = ($package || $accommodationType)
+            ? AvailabilityBlock::query()
+                ->where(function ($query) use ($packageId, $accommodationTypeId) {
+                    if ($packageId) {
+                        $query->orWhere('package_id', $packageId);
+                    }
+                    if ($accommodationTypeId) {
+                        $query->orWhere('accommodation_type_id', $accommodationTypeId);
+                    }
+                })
+                ->whereDate('start_date', '<', $to)
+                ->whereDate('end_date', '>=', $from)
+                ->get(['start_date', 'end_date'])
+            : collect();
+
+        $bookingsFor = fn (string $column, int $id) => Booking::query()
+            ->activeOverlap($from->toDateString(), $to->toDateString())
+            ->where($column, $id)
+            ->get(['check_in_date', 'check_out_date', 'num_adults', 'num_children']);
+
+        $packageBookings = $package && $package->daily_capacity !== null ? $bookingsFor('package_id', $package->id) : collect();
+        $accommodationBookings = $accommodationType ? $bookingsFor('accommodation_type_id', $accommodationType->id) : collect();
+
+        $days = [];
+        for ($day = $from->copy()->startOfDay(); $day->lt($to); $day->addDay()) {
+            $onNight = fn (Booking $b) => $b->check_in_date->lte($day) && $b->check_out_date->gt($day);
+
+            if ($blocks->contains(fn ($b) => $b->start_date->lte($day) && $b->end_date->gte($day))) {
+                $days[$day->toDateString()] = new AvailabilityResult(
+                    available: false,
+                    message: 'These dates are not available for booking.',
+                    blocked: true,
+                );
+                continue;
+            }
+
+            $packageBreakdown = null;
+            if ($package) {
+                if ($package->daily_capacity === null) {
+                    $packageBreakdown = ['capacity' => null, 'used' => 0, 'remaining' => null, 'available' => true];
+                } else {
+                    $used = (int) $packageBookings->filter($onNight)->sum(fn (Booking $b) => $b->num_adults + $b->num_children);
+                    $packageBreakdown = [
+                        'capacity' => $package->daily_capacity,
+                        'used' => $used,
+                        'remaining' => max(0, $package->daily_capacity - $used),
+                        'available' => ($used + $requestedPax) <= $package->daily_capacity,
+                    ];
+                }
+            }
+
+            $accommodationBreakdown = null;
+            if ($accommodationType) {
+                $perUnitCapacity = max(1, $accommodationType->capacity);
+                $usedUnits = $accommodationBookings->filter($onNight)
+                    ->sum(fn (Booking $b) => self::unitsRequiredFor($b->num_adults + $b->num_children, $perUnitCapacity));
+                $unitsRequired = self::unitsRequiredFor($requestedPax, $perUnitCapacity);
+                $accommodationBreakdown = [
+                    'total_units' => $accommodationType->total_units,
+                    'used_units' => $usedUnits,
+                    'units_required' => $unitsRequired,
+                    'remaining_units' => max(0, $accommodationType->total_units - $usedUnits),
+                    'available' => ($usedUnits + $unitsRequired) <= $accommodationType->total_units,
+                ];
+            }
+
+            $days[$day->toDateString()] = new AvailabilityResult(
+                available: ($packageBreakdown === null || $packageBreakdown['available'])
+                    && ($accommodationBreakdown === null || $accommodationBreakdown['available']),
+                message: null,
+                package: $packageBreakdown,
+                accommodation: $accommodationBreakdown,
+            );
+        }
+
+        return $days;
     }
 
     /**

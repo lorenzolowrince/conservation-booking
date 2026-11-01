@@ -82,10 +82,10 @@ class BookingController extends Controller
     }
 
     /**
-     * Per-day availability for the booking calendar. Each day is evaluated by
-     * the same AvailabilityService the booking itself uses (one night, for the
-     * requested party size), so the calendar can never disagree with the
-     * rules. It is a guide only — the full stay is rechecked on submit.
+     * Per-day availability for the booking calendar: one night per day, for the
+     * requested party size, via AvailabilityService::dailyAvailability() (a
+     * batched equivalent of checkAvailability()). It is a guide only — the full
+     * stay is rechecked live and again on submit.
      */
     public function calendar(Request $request)
     {
@@ -100,26 +100,20 @@ class BookingController extends Controller
 
         $start = Carbon::createFromFormat('Y-m-d', $validated['month'] . '-01')->startOfDay();
         $end = $start->copy()->addMonthsNoOverflow((int) ($validated['months'] ?? 1));
-        $today = today();
-        $horizon = $today->copy()->addMonths(18);
+        $from = $start->copy()->max(today());
+        $end = $end->min(today()->addMonths(18)->addDay());
 
-        $availability = app(AvailabilityService::class);
-        $days = [];
+        $results = $from->lt($end)
+            ? app(AvailabilityService::class)->dailyAvailability(
+                isset($validated['package_id']) ? (int) $validated['package_id'] : null,
+                isset($validated['accommodation_type_id']) ? (int) $validated['accommodation_type_id'] : null,
+                $from,
+                $end,
+                (int) $validated['num_adults'] + (int) ($validated['num_children'] ?? 0),
+            )
+            : [];
 
-        for ($day = $start->copy()->max($today); $day->lt($end) && $day->lte($horizon); $day->addDay()) {
-            $result = $availability->checkAvailability([
-                'package_id' => $validated['package_id'] ?? null,
-                'accommodation_type_id' => $validated['accommodation_type_id'] ?? null,
-                'check_in_date' => $day->toDateString(),
-                'check_out_date' => $day->copy()->addDay()->toDateString(),
-                'num_adults' => $validated['num_adults'],
-                'num_children' => $validated['num_children'] ?? 0,
-            ]);
-
-            $days[$day->toDateString()] = $this->calendarStatus($result);
-        }
-
-        return response()->json(['days' => $days]);
+        return response()->json(['days' => array_map(fn ($r) => $this->calendarStatus($r), $results)]);
     }
 
     private function calendarStatus(AvailabilityResult $result): string
