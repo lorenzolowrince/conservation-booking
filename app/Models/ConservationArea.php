@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Support\ResponsiveImage;
 use Illuminate\Support\Collection;
@@ -40,6 +41,22 @@ class ConservationArea extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    /** Booking types this area offers (Visitor Rates). Check the pivot's is_active. */
+    public function bookingTypes(): BelongsToMany
+    {
+        return $this->belongsToMany(BookingType::class, 'area_booking_types')->withPivot('is_active');
+    }
+
+    public function rateRoomTypes(): HasMany
+    {
+        return $this->hasMany(RateRoomType::class)->orderBy('sort_order');
+    }
+
+    public function dayVisitRates(): HasMany
+    {
+        return $this->hasMany(DayVisitRate::class);
     }
 
     /**
