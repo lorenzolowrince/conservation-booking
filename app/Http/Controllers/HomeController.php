@@ -3,17 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Models\ConservationArea;
+use App\Models\Package;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class HomeController extends Controller
 {
     public function index()
     {
-        $activePackages = fn($q) => $q->where('is_active', true);
+        $activePackages = fn ($q) => $q->where('is_active', true);
 
         $areas = ConservationArea::active()
             ->withCount(['packages' => $activePackages])
             ->withMin(['packages' => $activePackages], 'price_per_person')
             ->get();
+
+        [$featured, $others] = $areas->partition(fn ($a) => $a->is_featured);
 
         // Headline figures come from live data rather than hard-coded copy.
         $stats = [
@@ -22,7 +27,23 @@ class HomeController extends Controller
             'packages' => (int) $areas->sum('packages_count'),
         ];
 
-        return view('home', compact('areas', 'stats'));
+        $packages = Package::with('conservationArea')
+            ->where('is_active', true)
+            ->whereIn('conservation_area_id', $areas->pluck('id'))
+            ->get()
+            ->sortBy(fn ($p) => [$p->conservationArea->sort_order, $p->sort_order])
+            ->values();
+
+        return view('home', [
+            'areas' => $areas,
+            'featured' => $featured->values(),
+            'others' => $others->values(),
+            'stats' => $stats,
+            'wildlife' => $this->wildlife($featured),
+            'packages' => $packages,
+            'photos' => $this->photos($areas),
+            'hero' => $this->heroImage($featured),
+        ]);
     }
 
     public function about()
@@ -33,5 +54,71 @@ class HomeController extends Controller
     public function contact()
     {
         return view('contact');
+    }
+
+    /**
+     * Species named in each area's wildlife list, merged across areas
+     * ("Orangutan" and "Bornean Orangutan" are one entry), most widespread first.
+     *
+     * @return Collection<int, array{name: string, areas: Collection}>
+     */
+    private function wildlife(Collection $areas): Collection
+    {
+        $aliases = ['saltwater crocodile' => 'estuarine crocodile', 'hornbills' => 'hornbill'];
+
+        $species = [];
+        foreach ($areas as $area) {
+            foreach ($area->wildlife ?? [] as $name) {
+                $key = Str::of($name)->lower()->replaceMatches('/^(bornean|various)\s+/', '')->trim()->value();
+                $key = $aliases[$key] ?? $key;
+                $species[$key]['names'][] = $name;
+                $species[$key]['areas'][$area->id] = $area;
+            }
+        }
+
+        return collect($species)
+            ->map(fn ($s) => [
+                // Prefer the fuller name, e.g. "Bornean Pygmy Elephant".
+                'name' => collect($s['names'])->sortByDesc(fn ($n) => strlen($n))->first(),
+                'areas' => collect($s['areas'])->values(),
+            ])
+            ->sortBy([fn ($a, $b) => $b['areas']->count() <=> $a['areas']->count(), fn ($a, $b) => $a['name'] <=> $b['name']])
+            ->values();
+    }
+
+    /** Gallery photos from every area, alternating between areas. */
+    private function photos(Collection $areas): Collection
+    {
+        $perArea = $areas->map(fn ($area) => $area->gallery->map(fn ($p) => $p + [
+            'caption' => $area->short_name,
+            'href' => route('areas.show', $area->slug),
+        ]));
+
+        $mixed = collect();
+        for ($i = 0; $i < $perArea->max(fn ($g) => $g->count()); $i++) {
+            foreach ($perArea as $gallery) {
+                if (isset($gallery[$i])) {
+                    $mixed->push($gallery[$i]);
+                }
+            }
+        }
+
+        return $mixed->take(14);
+    }
+
+    /**
+     * public/images/hero.jpg if present, else the first featured area's cover.
+     *
+     * @return array{src: string, srcset: ?string}|null
+     */
+    private function heroImage(Collection $featured): ?array
+    {
+        if (is_file(public_path('images/hero.jpg'))) {
+            return ['src' => asset('images/hero.jpg'), 'srcset' => null];
+        }
+
+        $area = $featured->first(fn ($a) => $a->cover_image_url);
+
+        return $area ? ['src' => $area->cover_image_url, 'srcset' => $area->cover_image_srcset] : null;
     }
 }

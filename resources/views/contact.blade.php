@@ -4,12 +4,12 @@
 @section('meta_description', "Contact Yayasan Sabah's Conservation Division by phone or email about visits, bookings and conservation programmes in Sabah, Borneo.")
 
 @php
-    $phone = '+60 87-870 000';
-    $email = 'conservation@yayasansabah.org';
+    $phone = config('site.contact.phone');
+    $email = config('site.contact.email');
     $contacts = [
         ['icon' => 'phone', 'label' => 'Phone', 'value' => $phone, 'href' => 'tel:'.preg_replace('/[^+\d]/', '', $phone)],
         ['icon' => 'mail', 'label' => 'Email', 'value' => $email, 'href' => 'mailto:'.$email],
-        ['icon' => 'location', 'label' => 'Address', 'value' => 'Wisma Yayasan Sabah, Kota Kinabalu, Sabah, Malaysia', 'href' => null],
+        ['icon' => 'location', 'label' => 'Address', 'value' => config('site.contact.address'), 'href' => null],
     ];
 @endphp
 

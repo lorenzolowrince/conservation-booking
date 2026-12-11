@@ -3,12 +3,14 @@
 @section('title', $area->name . ' — Yayasan Sabah Conservation')
 @section('meta_description', \Illuminate\Support\Str::limit(strip_tags((string) $area->description), 155))
 @if($area->cover_image_url)
-    @section('og_image', $area->cover_image_url)
+    @section('og_image', $area->cover_image_srcset ? \App\Support\ResponsiveImage::url($area->cover_image, 1280) : $area->cover_image_url)
 @endif
 
 @section('content')
 
 @php
+    $identity = $area->identity;
+    $gallery = $area->gallery;
     $minPrice = $area->packages->min('price_per_person');
     $facts = array_filter([
         'Difficulty' => $area->difficulty_level ? ucfirst($area->difficulty_level) : null,
@@ -18,27 +20,31 @@
     ]);
 @endphp
 
-{{-- Hero --}}
-<header class="relative isolate overflow-hidden bg-forest-950 text-white">
+{{-- Hero: tinted and accented in the area's own colours (config/areas.php) --}}
+<header class="relative isolate overflow-hidden bg-(--tint) text-white" style="--tint: {{ $identity['tint'] }}; --accent: {{ $identity['accent'] }}">
     @if($area->cover_image_url)
-        <img src="{{ $area->cover_image_url }}" alt="" fetchpriority="high" decoding="async" width="1600" height="900" class="absolute inset-0 -z-10 w-full h-full object-cover">
-        <div class="absolute inset-0 -z-10 bg-gradient-to-r from-forest-950/95 via-forest-950/75 to-forest-950/30" aria-hidden="true"></div>
+        <img src="{{ $area->cover_image_url }}" @if($area->cover_image_srcset) srcset="{{ $area->cover_image_srcset }}" sizes="100vw" @endif
+             alt="" fetchpriority="high" decoding="async" width="1920" height="1080" class="absolute inset-0 -z-10 w-full h-full object-cover">
+        <div class="area-hero-scrim absolute inset-0 -z-10" aria-hidden="true"></div>
     @else
-        <div class="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_85%_5%,rgb(192_117_57/0.24),transparent_62%),radial-gradient(55%_60%_at_8%_15%,rgb(75_119_85/0.28),transparent_65%)]" aria-hidden="true"></div>
+        <div class="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_85%_5%,color-mix(in_oklab,var(--accent)_28%,transparent),transparent_62%),radial-gradient(55%_60%_at_8%_15%,rgb(75_119_85/0.28),transparent_65%)]" aria-hidden="true"></div>
     @endif
 
-    <div class="container-page relative pt-24 sm:pt-28 pb-28 sm:pb-36 lg:pb-40">
-        <nav aria-label="Breadcrumb">
+    <div class="container-page relative pt-24 sm:pt-28 pb-28 sm:pb-36 lg:pb-44 {{ $area->cover_image_url ? 'lg:min-h-[78svh] lg:flex lg:flex-col lg:justify-end' : '' }}">
+        <nav aria-label="Breadcrumb" class="{{ $area->cover_image_url ? 'lg:absolute lg:top-28' : '' }}">
             <a href="{{ route('areas.index') }}" class="-ml-1 px-1 min-h-11 inline-flex items-center gap-1.5 text-white/75 hover:text-white text-sm">
                 <x-icon name="arrow-left" class="w-4 h-4" /> All conservation areas
             </a>
         </nav>
-        <p class="inline-flex items-center gap-2.5 text-earth-300 text-xs font-semibold uppercase tracking-[0.18em] mt-4">
-            <span class="w-6 h-px bg-earth-300/70" aria-hidden="true"></span>{{ $area->code }} · {{ $area->location }}
+        <p class="inline-flex items-center gap-2.5 text-(--accent) text-xs font-semibold uppercase tracking-[0.18em] mt-4">
+            <span class="w-6 h-px bg-(--accent) opacity-70" aria-hidden="true"></span>{{ $identity['theme'] }} · {{ $area->location }}
         </p>
-        <h1 class="text-display-lg font-display font-semibold mt-4 max-w-3xl">{{ $area->name }}</h1>
+        <h1 class="text-display-lg font-display font-semibold mt-4 max-w-4xl">{{ $area->name }}</h1>
+        @if($identity['headline'])
+            <p class="font-display italic text-(--accent) text-[clamp(1.25rem,1rem+1vw,1.75rem)] leading-snug mt-3">{{ $identity['headline'] }}</p>
+        @endif
         @if($area->description)
-            <p class="text-lead text-forest-100/80 mt-5 max-w-2xl">{{ \Illuminate\Support\Str::limit(strip_tags((string) $area->description), 180) }}</p>
+            <p class="text-lead text-white/85 mt-5 max-w-2xl">{{ \Illuminate\Support\Str::limit(strip_tags((string) $area->description), 180) }}</p>
         @endif
         <div class="flex flex-col min-[420px]:flex-row gap-3 mt-8">
             <a href="{{ route('booking.create', ['area' => $area->slug]) }}" class="btn-earth justify-center px-7 py-3.5">
@@ -175,6 +181,37 @@
         </aside>
     </div>
 </div>
+
+{{-- Gallery --}}
+@if($gallery->isNotEmpty())
+<section class="section bg-(--tint) text-white overflow-hidden" style="--tint: {{ $identity['tint'] }}" aria-labelledby="gallery-heading">
+    <div class="container-page">
+        <p class="eyebrow text-earth-300!"><span class="w-6 h-px bg-earth-300/70" aria-hidden="true"></span>Gallery</p>
+        <h2 id="gallery-heading" class="text-display-md font-display font-semibold mt-4">{{ $area->short_name }} in pictures</h2>
+        <x-photo-gallery :photos="$gallery" :label="$area->short_name.' photos'" dark class="mt-10" />
+    </div>
+</section>
+@endif
+
+{{-- Related areas --}}
+@if($related->isNotEmpty())
+<section class="section bg-canvas {{ $gallery->isEmpty() ? 'border-t border-gray-200/80' : '' }}" aria-labelledby="related-heading">
+    <div class="container-page">
+        <div class="flex items-end justify-between gap-6">
+            <h2 id="related-heading" class="section-title">More to explore</h2>
+            <a href="{{ route('areas.index') }}" class="btn-tertiary shrink-0 hidden sm:inline-flex">All areas <x-icon name="arrow-right" class="w-4 h-4" /></a>
+        </div>
+        <ul class="mt-8 -mx-5 px-5 flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden
+                   sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5">
+            @foreach($related as $other)
+                <li class="w-[80%] max-w-[20rem] shrink-0 snap-start sm:w-auto sm:max-w-none">
+                    <x-area-feature-card :area="$other" sizes="(min-width: 1024px) 25vw, (min-width: 640px) 46vw, 80vw" class="aspect-[4/5] h-full" />
+                </li>
+            @endforeach
+        </ul>
+    </div>
+</section>
+@endif
 
 {{-- Phones: booking bar pinned to the bottom of the screen --}}
 <div class="lg:hidden h-20" aria-hidden="true"></div>

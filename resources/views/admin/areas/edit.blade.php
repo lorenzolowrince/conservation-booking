@@ -63,6 +63,110 @@
             <a href="{{ route('admin.areas.show', $area) }}" class="btn-secondary">Cancel</a>
         </div>
     </form>
+
+    {{-- ============================ Photos ============================ --}}
+    <section class="mt-10 space-y-6" aria-labelledby="photos-heading">
+        <div>
+            <h2 id="photos-heading" class="text-lg font-semibold text-gray-900">Photos</h2>
+            <p class="text-sm text-gray-500 mt-1">
+                Use real photos of {{ $area->short_name }} that you have the right to publish. JPEG, PNG or WebP,
+                at least {{ \App\Support\ResponsiveImage::MIN_WIDTH }}px wide, up to 20 MB. They're converted to fast-loading WebP automatically.
+            </p>
+        </div>
+
+        @error('cover')<div class="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">{{ $message }}</div>@enderror
+        @if($errors->has('photos') || $errors->has('photos.*'))
+            <div class="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">
+                @foreach(collect($errors->get('photos'))->merge(collect($errors->get('photos.*'))->flatten())->unique() as $e)<div>{{ $e }}</div>@endforeach
+            </div>
+        @endif
+
+        {{-- Cover --}}
+        <div class="bg-white rounded-xl border border-gray-200 p-6">
+            <h3 class="font-semibold text-gray-900">Cover photo</h3>
+            <p class="text-sm text-gray-500 mt-1">The large image at the top of the area page and on its card. Landscape works best.</p>
+
+            <div class="mt-4 grid sm:grid-cols-[220px_1fr] gap-5 items-start">
+                <div class="aspect-[4/3] rounded-lg overflow-hidden bg-gray-100">
+                    @if($area->cover_image_url)
+                        <img src="{{ $area->cover_image_url }}" alt="Current cover photo" class="w-full h-full object-cover">
+                    @else
+                        <x-area-cover :area="$area" :index="$area->sort_order" :show-code="false" class="w-full h-full" />
+                    @endif
+                </div>
+                <div class="space-y-3">
+                    <form action="{{ route('admin.areas.cover.update', $area) }}" method="POST" enctype="multipart/form-data" class="space-y-3">
+                        @csrf
+                        <label for="cover" class="form-label">{{ $area->cover_image_url ? 'Replace cover photo' : 'Upload cover photo' }}</label>
+                        <input type="file" id="cover" name="cover" accept="image/jpeg,image/png,image/webp" required
+                               class="block w-full text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-forest-50 file:px-4 file:py-2 file:font-medium file:text-forest-800 hover:file:bg-forest-100">
+                        <button type="submit" class="btn-primary">Upload</button>
+                    </form>
+                    @if($area->cover_image_url)
+                        <form action="{{ route('admin.areas.cover.destroy', $area) }}" method="POST" onsubmit="return confirm('Remove the cover photo?')">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="text-sm font-medium text-red-600 hover:text-red-700">Remove cover photo</button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        {{-- Gallery --}}
+        <div class="bg-white rounded-xl border border-gray-200 p-6">
+            <h3 class="font-semibold text-gray-900">Gallery</h3>
+            <p class="text-sm text-gray-500 mt-1">Shown on the area page and in the homepage gallery. Up to 24 photos.</p>
+
+            <form action="{{ route('admin.areas.gallery.store', $area) }}" method="POST" enctype="multipart/form-data" class="mt-4 grid sm:grid-cols-[1fr_auto] gap-3 items-end">
+                @csrf
+                <div class="space-y-3">
+                    <div>
+                        <label for="photos" class="form-label">Add photos</label>
+                        <input type="file" id="photos" name="photos[]" multiple accept="image/jpeg,image/png,image/webp" required
+                               class="block w-full text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-forest-50 file:px-4 file:py-2 file:font-medium file:text-forest-800 hover:file:bg-forest-100">
+                    </div>
+                    <div>
+                        <label for="gallery-alt" class="form-label">Description <span class="font-normal text-gray-500">(optional, applied to all; edit each below)</span></label>
+                        <input type="text" id="gallery-alt" name="alt" maxlength="200" class="form-input" placeholder="e.g. Morning mist over the Danum Valley canopy">
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary">Upload</button>
+            </form>
+
+            @php($gallery = $area->gallery)
+            @if($gallery->isNotEmpty())
+                <form id="gallery-delete" action="{{ route('admin.areas.gallery.destroy', $area) }}" method="POST" onsubmit="return confirm('Remove this photo?')">
+                    @csrf @method('DELETE')
+                </form>
+
+                <form action="{{ route('admin.areas.gallery.update', $area) }}" method="POST" class="mt-6"
+                      x-data="{ photos: @js($gallery->map(fn ($p) => ['key' => $p['key'], 'alt' => $p['alt'], 'src' => \App\Support\ResponsiveImage::url($p['key'], 640)])) ,
+                                move(i, d) { const j = i + d; if (j < 0 || j >= this.photos.length) return; [this.photos[i], this.photos[j]] = [this.photos[j], this.photos[i]]; } }">
+                    @csrf @method('PATCH')
+                    <ul class="grid sm:grid-cols-2 gap-4">
+                        <template x-for="(photo, i) in photos" :key="photo.key">
+                            <li class="rounded-lg border border-gray-200 overflow-hidden">
+                                <img :src="photo.src" :alt="photo.alt" class="w-full aspect-[3/2] object-cover bg-gray-100" loading="lazy">
+                                <div class="p-3 space-y-2">
+                                    <input type="hidden" :name="`photos[${i}][key]`" :value="photo.key">
+                                    <label :for="`alt-${i}`" class="form-label">Description</label>
+                                    <input type="text" :id="`alt-${i}`" :name="`photos[${i}][alt]`" x-model="photo.alt" maxlength="200" class="form-input" placeholder="What does this photo show?">
+                                    <div class="flex items-center justify-between gap-2 pt-1">
+                                        <div class="flex gap-1">
+                                            <button type="button" class="btn-ghost px-3 py-1.5 text-sm" @click="move(i, -1)" :disabled="i === 0" :aria-label="`Move photo ${i + 1} earlier`">&larr;</button>
+                                            <button type="button" class="btn-ghost px-3 py-1.5 text-sm" @click="move(i, 1)" :disabled="i === photos.length - 1" :aria-label="`Move photo ${i + 1} later`">&rarr;</button>
+                                        </div>
+                                        <button type="submit" form="gallery-delete" name="key" :value="photo.key" class="text-sm font-medium text-red-600 hover:text-red-700">Remove</button>
+                                    </div>
+                                </div>
+                            </li>
+                        </template>
+                    </ul>
+                    <button type="submit" class="btn-primary mt-4">Save descriptions &amp; order</button>
+                </form>
+            @endif
+        </div>
+    </section>
 </div>
 
 @endsection

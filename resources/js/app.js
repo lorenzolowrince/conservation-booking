@@ -21,6 +21,21 @@ window.Alpine = Alpine;
 
 Alpine.start();
 
+// Photo galleries (Swiper + full-size viewer). Own chunk, fetched only on pages
+// that have one, once it is close to the viewport.
+const galleries = document.querySelectorAll('[data-gallery]');
+if (galleries.length) {
+    const load = () => import('./gallery').then(({ default: initGalleries }) => initGalleries(galleries));
+    if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+            if (entries.some((e) => e.isIntersecting)) { io.disconnect(); load(); }
+        }, { rootMargin: '400px 0px' });
+        galleries.forEach((g) => io.observe(g));
+    } else {
+        load();
+    }
+}
+
 // Homepage hero parallax (GSAP). Its own chunk, fetched only when the page has
 // a hero, on desktop-class devices that allow motion, after the page is idle.
 // Phones and tablets never download it; the entrance animation is CSS.

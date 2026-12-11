@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AccommodationTypeController as AdminAccommodationTypeController;
 use App\Http\Controllers\Admin\ActivityLogController as AdminActivityLogController;
 use App\Http\Controllers\Admin\AreaController as AdminAreaController;
+use App\Http\Controllers\Admin\AreaPhotoController as AdminAreaPhotoController;
 use App\Http\Controllers\Admin\AvailabilityBlockController as AdminAvailabilityBlockController;
 use App\Http\Controllers\Admin\AvailabilityCalendarController as AdminAvailabilityCalendarController;
 use App\Http\Controllers\Admin\BackupController as AdminBackupController;
@@ -101,6 +102,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
             Route::get('/{area}/edit', [AdminAreaController::class, 'edit'])->name('edit');
             Route::patch('/{area}', [AdminAreaController::class, 'update'])->name('update');
             Route::delete('/{area}', [AdminAreaController::class, 'destroy'])->name('destroy');
+
+            // Photos
+            Route::post('/{area}/cover', [AdminAreaPhotoController::class, 'updateCover'])->name('cover.update');
+            Route::delete('/{area}/cover', [AdminAreaPhotoController::class, 'destroyCover'])->name('cover.destroy');
+            Route::post('/{area}/gallery', [AdminAreaPhotoController::class, 'storeGallery'])->name('gallery.store');
+            Route::patch('/{area}/gallery', [AdminAreaPhotoController::class, 'updateGallery'])->name('gallery.update');
+            Route::delete('/{area}/gallery', [AdminAreaPhotoController::class, 'destroyGalleryPhoto'])->name('gallery.destroy');
         });
     });
 

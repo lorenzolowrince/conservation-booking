@@ -22,6 +22,7 @@
         "gsap": "^3.15.1",
         "laravel-vite-plugin": "^3.0.0",
         "postcss": "^8.4.31",
+        "swiper": "^11.2.10",
         "tailwindcss": "^4.2.2",
         "vite": "^8.0.0"
     }

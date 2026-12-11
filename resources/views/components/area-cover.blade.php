@@ -6,7 +6,7 @@
 
     <div class="relative aspect-[4/3] overflow-hidden"><x-area-cover :area="$area" :index="$loop->index" /></div>
 --}}
-@props(['area', 'index' => 0, 'eager' => false, 'showCode' => true])
+@props(['area', 'index' => 0, 'eager' => false, 'showCode' => true, 'sizes' => '(min-width: 1024px) 33vw, 85vw'])
 
 @php
     // [sky top, sky bottom, sun, far ridge, mid ridge, near ridge]
@@ -17,14 +17,17 @@
         ['#1f2d1a', '#6b8a52', '#f6e8d6', '#7d9a62', '#455f34', '#1b2a16'],
         ['#26332f', '#7d958b', '#fbf5ee', '#94aca2', '#556f65', '#22322d'],
     ];
-    [$skyA, $skyB, $sun, $r1, $r2, $r3] = $palettes[$index % count($palettes)];
-    $s = ($index * 37) % 90;           // shifts the ridges so no two covers match
-    $sunX = 250 + ($index * 53) % 110;
+    // Each area keeps its own palette (config/areas.php); the shape varies by id.
+    [$skyA, $skyB, $sun, $r1, $r2, $r3] = $palettes[$area->identity['palette'] % count($palettes)];
+    $shape = (int) $area->id + $index;
+    $s = ($shape * 37) % 90;           // shifts the ridges so no two covers match
+    $sunX = 250 + ($shape * 53) % 110;
     $gid = 'ac'.$area->id.'-'.$index;
 @endphp
 
 @if($area->cover_image_url)
     <img src="{{ $area->cover_image_url }}" alt="" width="800" height="600" decoding="async"
+         @if($area->cover_image_srcset) srcset="{{ $area->cover_image_srcset }}" sizes="{{ $sizes }}" @endif
          @if($eager) fetchpriority="high" @else loading="lazy" @endif
          class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]">
 @else

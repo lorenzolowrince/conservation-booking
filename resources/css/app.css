@@ -40,6 +40,23 @@
     --color-earth-900: #5b341e;
     --color-earth-950: #321a0d;
 
+    /* River (coast & freshwater areas), sandstone and moss: secondary accents */
+    --color-river-100: #e3eeee;
+    --color-river-200: #c3d9da;
+    --color-river-300: #9cbfc1;
+    --color-river-500: #648d91;
+    --color-river-600: #4f7377;
+    --color-river-700: #405d61;
+    --color-river-800: #354c4f;
+    --color-river-900: #263a3c;
+    --color-sand-100: #f3eee3;
+    --color-sand-200: #e6dcc7;
+    --color-sand-300: #d6c8a9;
+    --color-sand-400: #c9b99a;
+    --color-moss-300: #b2c09a;
+    --color-moss-500: #70865a;
+    --color-moss-700: #45543a;
+
     --color-gray-50: #f8f7f4;
     --color-gray-100: #f0eee9;
     --color-gray-200: #e3e0d8;
@@ -388,3 +405,60 @@
 .flatpickr-day.startRange::after,
 .flatpickr-day.endRange::after { @apply bg-white!; }
 .flatpickr-day.flatpickr-disabled[data-availability]::after { display: none; }
+
+/* ---------- Photo gallery (components/photo-gallery, js/gallery.js) ----------
+   Slides share one height and keep each photo's shape. Before Swiper loads
+   (or without JS) the row is a native scroll-snap strip. */
+[data-gallery] { --gallery-h: 15rem; }
+@media (min-width: 640px) { [data-gallery] { --gallery-h: 19rem; } }
+@media (min-width: 1024px) { [data-gallery] { --gallery-h: 26rem; } }
+
+.gallery-swiper .swiper-wrapper { display: flex; }
+.gallery-swiper:not(.swiper-initialized) .swiper-wrapper {
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+.gallery-swiper:not(.swiper-initialized) .swiper-wrapper::-webkit-scrollbar { display: none; }
+.gallery-slide {
+    flex-shrink: 0;
+    width: min(85vw, calc(var(--gallery-h) * var(--ar, 1.5)));
+    scroll-snap-align: start;
+}
+.gallery-slide > button { height: var(--gallery-h); }
+
+.gallery-nav {
+    @apply inline-flex items-center justify-center w-11 h-11 rounded-full ring-1 ring-gray-900/15 text-gray-800
+           transition-colors hover:bg-gray-900 hover:text-white;
+}
+.gallery-nav-dark { @apply ring-white/25 text-white hover:bg-white hover:text-gray-900; }
+.gallery-nav.is-disabled { @apply opacity-35 pointer-events-none; }
+
+.gallery-dialog {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #0a100c;
+}
+.gallery-dialog::backdrop { background: rgb(10 16 12 / 0.7); }
+
+/* Readable text over area photos, tinted with the area's own colour
+   (--tint is set per area from config/areas.php). */
+.area-scrim {
+    background: linear-gradient(to top,
+        color-mix(in oklab, var(--tint, #0e1c13) 95%, transparent) 0%,
+        color-mix(in oklab, var(--tint, #0e1c13) 55%, transparent) 42%,
+        transparent 78%);
+}
+
+/* Area page hero over a photo: the area's tint from the left and bottom. */
+.area-hero-scrim {
+    background:
+        linear-gradient(to right, color-mix(in oklab, var(--tint) 92%, transparent) 0%, color-mix(in oklab, var(--tint) 55%, transparent) 50%, color-mix(in oklab, var(--tint) 10%, transparent) 100%),
+        linear-gradient(to top, color-mix(in oklab, var(--tint) 60%, transparent) 0%, transparent 40%);
+}

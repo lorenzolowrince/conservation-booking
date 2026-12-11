@@ -19,6 +19,15 @@ class ConservationAreaController extends Controller
                     'accommodationTypes' => fn($q) => $q->where('is_active', true)])
             ->firstOrFail();
 
-        return view('areas.show', compact('area'));
+        // The other main conservation areas, for "More to explore".
+        $related = ConservationArea::active()
+            ->where('id', '!=', $area->id)
+            ->withMin(['packages' => fn ($q) => $q->where('is_active', true)], 'price_per_person')
+            ->get()
+            ->filter(fn ($a) => $a->is_featured)
+            ->take(4)
+            ->values();
+
+        return view('areas.show', compact('area', 'related'));
     }
 }
