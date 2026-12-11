@@ -15,13 +15,7 @@
 
 @section('content')
 
-<header class="relative overflow-hidden bg-forest-950 pt-28 pb-14 md:pb-16">
-    <div class="absolute -top-32 right-0 w-[28rem] h-[28rem] bg-forest-600/20 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
-    <div class="relative max-w-3xl mx-auto px-4 text-center">
-        <h1 class="text-[clamp(2rem,1.4rem+2.8vw,3rem)] leading-tight font-display font-bold text-white">Contact Us</h1>
-        <p class="text-forest-100/80 mt-3 text-base sm:text-lg">Get in touch with Yayasan Sabah's Conservation Division.</p>
-    </div>
-</header>
+<x-page-header eyebrow="Get in touch" title="Contact Us" lead="Questions about a visit, a booking or our conservation work? Reach the Conservation Division team." />
 
 <div class="bg-canvas">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 grid grid-cols-1 md:grid-cols-5 gap-6 md:gap-8">

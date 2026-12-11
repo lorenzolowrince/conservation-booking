@@ -1,4 +1,9 @@
 <x-guest-layout>
+    <div class="mb-7">
+        <h1 class="text-3xl font-display font-semibold text-gray-900">Create your account</h1>
+        <p class="text-gray-600 mt-1.5">Keep track of your conservation bookings in one place.</p>
+    </div>
+
     <form method="POST" action="{{ route('register') }}">
         @csrf
 
@@ -39,14 +44,13 @@
             <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
-                {{ __('Already registered?') }}
-            </a>
+        <x-primary-button class="w-full mt-6 py-3.5">
+            {{ __('Register') }}
+        </x-primary-button>
 
-            <x-primary-button class="ms-4">
-                {{ __('Register') }}
-            </x-primary-button>
-        </div>
+        <p class="text-sm text-gray-600 text-center mt-5">
+            {{ __('Already registered?') }}
+            <a class="font-semibold text-forest-700 underline-offset-4 hover:underline" href="{{ route('login') }}">Log in</a>
+        </p>
     </form>
 </x-guest-layout>

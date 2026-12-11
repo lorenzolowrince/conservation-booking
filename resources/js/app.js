@@ -20,3 +20,11 @@ window.loadFlatpickr = async () => {
 window.Alpine = Alpine;
 
 Alpine.start();
+
+// Homepage hero motion (GSAP). Its own chunk, fetched only when the page has
+// a hero and the visitor hasn't asked for reduced motion, after the page is idle.
+const hero = document.querySelector('[data-hero]');
+if (hero && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    const run = () => import('./hero').then(({ default: initHero }) => initHero(hero));
+    'requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 1200 }) : setTimeout(run, 300);
+}

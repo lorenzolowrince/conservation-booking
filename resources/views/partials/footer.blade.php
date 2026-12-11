@@ -5,11 +5,7 @@
             {{-- Brand --}}
             <div class="col-span-2">
                 <a href="{{ route('home') }}" class="inline-flex items-center gap-3 mb-4 rounded-xl">
-                    <span class="w-10 h-10 bg-forest-600 rounded-lg flex items-center justify-center">
-                        <svg aria-hidden="true" class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
-                        </svg>
-                    </span>
+                    <x-brand-mark class="w-10 h-10" />
                     <span class="leading-tight">
                         <span class="block font-display font-bold text-lg">Yayasan Sabah</span>
                         <span class="block text-forest-300 text-sm">Conservation Division</span>

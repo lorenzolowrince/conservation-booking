@@ -1,56 +1,85 @@
 @import "tailwindcss";
 
-/* Self-hosted variable fonts (one file per script subset, latin only is
-   downloaded in practice via unicode-range). Replaces the render-blocking
-   Google Fonts stylesheet. */
+/* Self-hosted variable fonts. Each file covers one script subset; browsers
+   only download the latin file in practice (unicode-range). The italic file is
+   fetched only on pages that actually render italic display text. */
 @import "@fontsource-variable/inter";
-@import "@fontsource-variable/playfair-display";
+@import "@fontsource-variable/fraunces/wght.css";
+@import "@fontsource-variable/fraunces/wght-italic.css";
 
 /* ==========================================================================
-   Design tokens
-   Forest = primary (brand, actions), Earth = accent (primary CTAs on dark),
-   Stone-tinted neutrals for surfaces. Status colours use Tailwind's palette.
+   Design tokens — "field journal of the rainforest"
+   forest = canopy greens (brand, primary actions, dark sections)
+   earth  = river-clay accent (booking CTAs, highlights)
+   gray   = warm stone neutrals (overrides Tailwind's cool gray everywhere)
+   canvas = paper background for content sections
+   All text pairings used in the views meet WCAG AA (4.5:1).
    ========================================================================== */
 @theme {
-    --color-forest-50: #f0fdf4;
-    --color-forest-100: #dcfce7;
-    --color-forest-200: #bbf7d0;
-    --color-forest-300: #86efac;
-    --color-forest-400: #4ade80;
-    --color-forest-500: #22c55e;
-    --color-forest-600: #16a34a;
-    --color-forest-700: #15803d;
-    --color-forest-800: #166534;
-    --color-forest-900: #14532d;
-    --color-forest-950: #052e16;
+    --color-forest-50: #f1f5f1;
+    --color-forest-100: #e0e9e1;
+    --color-forest-200: #c2d4c5;
+    --color-forest-300: #98b69e;
+    --color-forest-400: #6b9474;
+    --color-forest-500: #4b7755;
+    --color-forest-600: #385f42;
+    --color-forest-700: #2b4b34;
+    --color-forest-800: #223c2a;
+    --color-forest-900: #1a2f21;
+    --color-forest-950: #0e1c13;
 
-    --color-earth-50: #fdf8f0;
-    --color-earth-100: #faefd8;
-    --color-earth-200: #f4dcb0;
-    --color-earth-300: #ecc47d;
-    --color-earth-400: #e3a449;
-    --color-earth-500: #d98b2a;
-    --color-earth-600: #c97020;
-    --color-earth-700: #a7551c;
-    --color-earth-800: #874420;
-    --color-earth-900: #6e391e;
-    --color-earth-950: #3c1a0b;
+    --color-earth-50: #fbf5ee;
+    --color-earth-100: #f6e8d6;
+    --color-earth-200: #ecd0ae;
+    --color-earth-300: #e0b07e;
+    --color-earth-400: #d18f55;
+    --color-earth-500: #c07539;
+    --color-earth-600: #a65f2b;
+    --color-earth-700: #8a4c24;
+    --color-earth-800: #703e21;
+    --color-earth-900: #5b341e;
+    --color-earth-950: #321a0d;
 
-    /* Page canvas — a barely-warm off-white so white cards read as raised */
-    --color-canvas: #f6f7f4;
+    --color-gray-50: #f8f7f4;
+    --color-gray-100: #f0eee9;
+    --color-gray-200: #e3e0d8;
+    --color-gray-300: #cfcbc0;
+    --color-gray-400: #a29d91;
+    --color-gray-500: #6e695e;
+    --color-gray-600: #575349;
+    --color-gray-700: #45423a;
+    --color-gray-800: #2e2c27;
+    --color-gray-900: #1d1c19;
+    --color-gray-950: #11100e;
 
-    --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
-    --font-display: 'Playfair Display Variable', 'Playfair Display', Georgia, serif;
+    --color-canvas: #f5f2ea;
+    --color-paper: #fbfaf6;
 
-    --shadow-soft: 0 1px 2px rgb(15 23 15 / 0.04), 0 4px 16px -6px rgb(15 23 15 / 0.08);
-    --shadow-lift: 0 2px 6px rgb(15 23 15 / 0.05), 0 18px 40px -16px rgb(5 46 22 / 0.28);
+    --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
+
+    /* Fluid display scale (320px → 1440px) */
+    --text-display-xl: clamp(2.6rem, 1.55rem + 4.6vw, 5rem);
+    --text-display-xl--line-height: 1.02;
+    --text-display-xl--letter-spacing: -0.03em;
+    --text-display-lg: clamp(2.15rem, 1.5rem + 2.9vw, 3.6rem);
+    --text-display-lg--line-height: 1.06;
+    --text-display-lg--letter-spacing: -0.025em;
+    --text-display-md: clamp(1.75rem, 1.35rem + 1.7vw, 2.6rem);
+    --text-display-md--line-height: 1.12;
+    --text-display-md--letter-spacing: -0.02em;
+    --text-lead: clamp(1.05rem, 0.98rem + 0.35vw, 1.25rem);
+    --text-lead--line-height: 1.65;
+
+    --shadow-soft: 0 1px 2px rgb(20 28 22 / 0.04), 0 6px 20px -10px rgb(20 28 22 / 0.12);
+    --shadow-lift: 0 2px 6px rgb(20 28 22 / 0.05), 0 24px 48px -20px rgb(14 28 19 / 0.32);
 
     --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
-    --animate-fade-up: fade-up 0.6s var(--ease-out-soft) both;
+    --animate-fade-up: fade-up 0.7s var(--ease-out-soft) both;
 
     @keyframes fade-up {
-        from { opacity: 0; transform: translateY(12px); }
+        from { opacity: 0; transform: translateY(14px); }
         to { opacity: 1; transform: none; }
     }
 }
@@ -68,18 +97,31 @@
 @layer base {
     html {
         scroll-behavior: smooth;
+        -webkit-tap-highlight-color: transparent;
     }
 
     body {
         @apply font-sans text-gray-800 antialiased;
+        font-feature-settings: "cv11", "ss01";
+        text-rendering: optimizeLegibility;
     }
 
     h1, h2, h3 {
-        @apply font-display;
+        @apply font-display text-balance;
+        font-optical-sizing: auto;
+    }
+
+    p {
+        text-wrap: pretty;
+    }
+
+    ::selection {
+        background: var(--color-earth-200);
+        color: var(--color-forest-950);
     }
 
     :focus-visible {
-        outline: 2px solid var(--color-forest-500);
+        outline: 2px solid var(--color-earth-500);
         outline-offset: 2px;
     }
 }
@@ -98,8 +140,8 @@
    disappears if scripts fail. Toggled by x-intersect in the views. */
 .js [data-reveal] {
     opacity: 0;
-    transform: translateY(16px);
-    transition: opacity 0.7s var(--ease-out-soft), transform 0.7s var(--ease-out-soft);
+    transform: translateY(18px);
+    transition: opacity 0.8s var(--ease-out-soft), transform 0.8s var(--ease-out-soft);
 }
 .js [data-reveal].is-visible {
     opacity: 1;
@@ -109,48 +151,100 @@
     .js [data-reveal] { opacity: 1; transform: none; }
 }
 
+/* Homepage hero entrance. Text uses CSS (paints immediately, no JS wait);
+   the far ridges and the sun start lowered/hidden and are raised by
+   resources/js/hero.js (GSAP). Only when motion is allowed. */
+@media (prefers-reduced-motion: no-preference) {
+    [data-hero-item] { animation: var(--animate-fade-up); }
+    [data-hero-item]:nth-child(2) { animation-delay: 80ms; }
+    [data-hero-item]:nth-child(3) { animation-delay: 160ms; }
+    [data-hero-item]:nth-child(4) { animation-delay: 240ms; }
+
+    .js [data-hero-ridges] [data-ridge-layer="1"],
+    .js [data-hero-ridges] [data-ridge-layer="2"] {
+        opacity: 0;
+        transform: translateY(48px);
+    }
+    .js [data-hero-sun] {
+        opacity: 0;
+        transform: translateY(30px) scale(0.85);
+    }
+}
+
 @layer components {
-    /* ---------- Buttons ---------- */
-    .btn-primary {
-        @apply inline-flex items-center gap-2 px-6 py-3 bg-forest-700 text-white font-semibold rounded-xl
-               hover:bg-forest-800 active:bg-forest-900 transition-colors duration-200 shadow-sm hover:shadow-md
-               disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-forest-700;
+    /* ---------- Layout ---------- */
+    .container-page {
+        @apply max-w-7xl mx-auto px-5 sm:px-6 lg:px-8;
     }
 
-    .btn-secondary {
-        @apply inline-flex items-center gap-2 px-6 py-3 bg-white text-forest-700 font-semibold rounded-xl border
-               border-forest-700/30 hover:border-forest-700 hover:bg-forest-50 transition-colors duration-200;
+    .section {
+        @apply py-16 sm:py-20 lg:py-28;
+    }
+
+    /* ---------- Buttons ----------
+       primary   = forest, the default action
+       earth     = clay accent, reserved for booking CTAs
+       secondary = quiet outline on light surfaces
+       on-dark   = outline for dark sections
+       tertiary  = text link with arrow
+       ghost     = low-emphasis utility action */
+    .btn-primary,
+    .btn-earth,
+    .btn-secondary,
+    .btn-on-dark,
+    .btn-ghost {
+        @apply inline-flex items-center gap-2 px-6 py-3 rounded-full font-semibold text-[0.95rem] leading-tight
+               transition-[background-color,color,box-shadow,transform] duration-200 ease-out
+               active:scale-[0.98] select-none
+               disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100;
+    }
+
+    .btn-primary {
+        @apply bg-forest-800 text-white shadow-sm hover:bg-forest-900 hover:shadow-md disabled:hover:bg-forest-800;
     }
 
     .btn-earth {
-        /* earth-700, not 600: white on earth-600 is only 3.6:1 (fails WCAG AA) */
-        @apply inline-flex items-center gap-2 px-6 py-3 bg-earth-700 text-white font-semibold rounded-xl
-               hover:bg-earth-800 active:bg-earth-900 transition-colors duration-200 shadow-sm hover:shadow-md;
+        @apply bg-earth-600 text-white shadow-sm shadow-earth-900/20 hover:bg-earth-700 hover:shadow-md;
+    }
+
+    .btn-secondary {
+        @apply bg-white text-gray-900 ring-1 ring-inset ring-gray-300 hover:ring-gray-400 hover:bg-gray-50;
+    }
+
+    .btn-on-dark {
+        @apply text-white ring-1 ring-inset ring-white/25 hover:bg-white/10 hover:ring-white/40;
     }
 
     .btn-ghost {
-        @apply inline-flex items-center gap-2 px-4 py-2.5 text-gray-600 font-medium rounded-xl
-               hover:bg-gray-100 hover:text-gray-900 transition-colors duration-200;
+        @apply px-4 py-2.5 text-gray-700 hover:bg-gray-100 hover:text-gray-900;
+    }
+
+    .btn-tertiary {
+        @apply inline-flex items-center gap-1.5 font-semibold text-forest-700 underline-offset-4 decoration-forest-300
+               hover:underline hover:text-forest-900 transition-colors;
     }
 
     /* ---------- Surfaces ---------- */
     .card {
-        @apply bg-white rounded-2xl shadow-soft border border-gray-200/70 overflow-hidden
+        @apply bg-white rounded-2xl ring-1 ring-gray-900/[0.07] shadow-soft overflow-hidden
                hover:shadow-lift transition-shadow duration-300;
     }
 
     .panel {
-        @apply bg-white rounded-2xl shadow-soft border border-gray-200/70;
+        @apply bg-white rounded-2xl ring-1 ring-gray-900/[0.07] shadow-soft;
     }
 
     /* ---------- Typography ---------- */
     .section-title {
-        /* Fluid: 28px on small phones up to 36px on desktop */
-        @apply text-[clamp(1.75rem,1.35rem+1.6vw,2.25rem)] leading-tight font-display font-bold text-forest-900 tracking-tight text-balance;
+        @apply text-display-md font-display font-semibold text-forest-950;
     }
 
     .eyebrow {
-        @apply inline-flex items-center gap-2 text-forest-700 text-xs font-semibold uppercase tracking-[0.14em];
+        @apply inline-flex items-center gap-2.5 text-forest-600 text-xs font-semibold uppercase tracking-[0.16em];
+    }
+
+    .lead {
+        @apply text-lead text-gray-600;
     }
 
     .badge {
@@ -159,15 +253,21 @@
 
     /* ---------- Forms ---------- */
     .form-input {
-        @apply w-full px-4 py-2.5 border border-gray-300 rounded-xl bg-white text-gray-900
-               placeholder:text-gray-400 transition-colors
-               focus:outline-none focus:ring-2 focus:ring-forest-500/40 focus:border-forest-600
-               aria-[invalid=true]:border-red-500 aria-[invalid=true]:focus:ring-red-500/30
-               disabled:bg-gray-50 disabled:text-gray-500;
+        @apply w-full min-h-12 px-4 py-2.5 rounded-xl bg-white text-gray-900 text-base sm:text-[0.95rem]
+               border border-gray-300 shadow-[inset_0_1px_1px_rgb(0_0_0/0.03)]
+               placeholder:text-gray-400 transition-[border-color,box-shadow] duration-150
+               hover:border-gray-400
+               focus:outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-600/15
+               aria-[invalid=true]:border-red-600 aria-[invalid=true]:focus:ring-red-600/15
+               disabled:bg-gray-50 disabled:text-gray-500 disabled:hover:border-gray-300;
+    }
+
+    textarea.form-input {
+        @apply min-h-28 leading-relaxed;
     }
 
     .form-label {
-        @apply block text-sm font-medium text-gray-700 mb-1.5;
+        @apply block text-sm font-medium text-gray-800 mb-1.5;
     }
 
     .form-hint {
@@ -175,15 +275,15 @@
     }
 
     .form-error {
-        @apply text-xs font-medium text-red-600 mt-1.5;
+        @apply flex items-center gap-1 text-xs font-medium text-red-700 mt-1.5;
     }
 
     /* Selectable card used for radio choices (area, package, booking type) */
     .choice-card {
         @apply relative block cursor-pointer rounded-2xl border border-gray-200 bg-white p-4 transition
-               hover:border-forest-400 hover:shadow-soft
-               has-[:checked]:border-forest-600 has-[:checked]:ring-2 has-[:checked]:ring-forest-600/20
-               has-[:checked]:bg-forest-50/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-forest-500;
+               hover:border-forest-300 hover:shadow-soft
+               has-[:checked]:border-forest-600 has-[:checked]:ring-2 has-[:checked]:ring-forest-600/15
+               has-[:checked]:bg-forest-50/60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-earth-500;
     }
 
     .nav-link {
@@ -192,16 +292,16 @@
 
     /* ---------- Status ---------- */
     .status-pending {
-        @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800;
+        @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900;
     }
     .status-confirmed {
-        @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800;
+        @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-forest-100 text-forest-800;
     }
     .status-cancelled {
         @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800;
     }
     .status-completed {
-        @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800;
+        @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-900;
     }
 }
 
@@ -260,7 +360,7 @@
 .flatpickr-calendar .flatpickr-day.selected,
 .flatpickr-calendar .flatpickr-day.startRange,
 .flatpickr-calendar .flatpickr-day.endRange {
-    @apply bg-forest-700! text-white! shadow-none!;
+    @apply bg-forest-800! text-white! shadow-none!;
 }
 .flatpickr-calendar .flatpickr-day.startRange { @apply rounded-l-xl rounded-r-none; }
 .flatpickr-calendar .flatpickr-day.endRange { @apply rounded-r-xl rounded-l-none; }

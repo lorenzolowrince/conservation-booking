@@ -28,7 +28,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body class="bg-gray-50 min-h-screen flex flex-col" x-data>
+<body class="bg-canvas min-h-screen flex flex-col" x-data>
 
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:bg-white focus:text-forest-900 focus:px-4 focus:py-2.5 focus:rounded-xl focus:shadow-lift focus:font-semibold">Skip to content</a>
 

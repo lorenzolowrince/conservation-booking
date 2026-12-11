@@ -4,12 +4,7 @@
 
 @section('content')
 
-<div class="bg-forest-950 pt-24 pb-10">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h1 class="text-3xl font-display font-bold text-white mb-1">My Bookings</h1>
-        <p class="text-gray-400">Manage and track all your conservation bookings.</p>
-    </div>
-</div>
+<x-page-header eyebrow="Your account" title="My Bookings" lead="Manage and track all your conservation bookings." align="left" />
 
 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
 

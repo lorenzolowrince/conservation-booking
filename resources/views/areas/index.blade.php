@@ -6,20 +6,8 @@
 @section('content')
 
 {{-- Page header --}}
-<header class="relative overflow-hidden bg-forest-950 pt-28 pb-14 md:pb-16">
-    <div class="absolute -top-32 right-0 w-[30rem] h-[30rem] bg-forest-600/20 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <div class="inline-flex items-center gap-2 text-forest-300 text-xs font-semibold uppercase tracking-[0.14em] mb-4">
-            <span class="w-6 h-px bg-forest-400" aria-hidden="true"></span>
-            Sabah, Malaysia
-            <span class="w-6 h-px bg-forest-400" aria-hidden="true"></span>
-        </div>
-        <h1 class="text-[clamp(2rem,1.4rem+2.8vw,3rem)] leading-tight font-display font-bold text-white text-balance">Our Conservation Areas</h1>
-        <p class="text-forest-100/80 max-w-2xl mx-auto text-base sm:text-lg mt-4 text-pretty">
-            {{ $areas->count() }} distinct wilderness destinations, each protecting irreplaceable Bornean ecosystems and offering extraordinary wildlife encounters.
-        </p>
-    </div>
-</header>
+<x-page-header eyebrow="Sabah, Malaysia" title="Our Conservation Areas"
+               lead="{{ $areas->count() }} distinct wilderness destinations, each protecting irreplaceable Bornean ecosystems and offering extraordinary wildlife encounters." />
 
 <div class="bg-canvas">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
@@ -29,7 +17,7 @@
                 <a href="{{ route('areas.show', $area->slug) }}"
                    class="group card h-full flex flex-col sm:flex-row hover:-translate-y-0.5 transition-[transform,box-shadow] duration-300">
                     <div class="relative h-40 sm:h-auto sm:w-48 md:w-56 shrink-0 overflow-hidden">
-                        <x-area-cover :area="$area" :index="$loop->index" />
+                        <x-area-cover :area="$area" :index="$loop->index" :show-code="false" />
                         <span class="absolute top-3 left-3 bg-white/90 text-forest-900 text-[11px] font-bold px-2 py-0.5 rounded-full">{{ $area->code }}</span>
                     </div>
 

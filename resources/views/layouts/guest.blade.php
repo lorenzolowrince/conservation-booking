@@ -6,30 +6,31 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <title>{{ config('app.name', 'Yayasan Sabah Conservation') }} — Account</title>
         <meta name="description" content="Sign in or create an account to manage your Yayasan Sabah conservation area bookings.">
-        <meta name="theme-color" content="#052e16">
+        <meta name="theme-color" content="#0e1c13">
         <script>document.documentElement.classList.add('js')</script>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans text-gray-900 antialiased">
-        <div class="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-forest-950 to-forest-900 py-10 px-4">
-            <div class="mb-8 text-center">
-                <a href="{{ route('home') }}" class="inline-flex items-center gap-3">
-                    <div class="w-12 h-12 bg-forest-600 rounded-xl flex items-center justify-center">
-                        <svg aria-hidden="true" class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
-                        </svg>
-                    </div>
-                    <div class="text-left">
-                        <div class="text-white font-display font-bold text-xl">Yayasan Sabah</div>
-                        <div class="text-forest-400 text-sm">Conservation Booking Portal</div>
-                    </div>
-                </a>
-            </div>
-            <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl px-5 py-7 sm:px-8 sm:py-8">
+    <body class="font-sans text-gray-900 antialiased bg-forest-950">
+        <div class="relative isolate min-h-svh flex flex-col items-center justify-center overflow-hidden px-5 pt-10 pb-32 sm:pb-40">
+            <div class="absolute inset-0 -z-10 bg-[radial-gradient(60%_60%_at_85%_5%,rgb(192_117_57/0.22),transparent_62%),radial-gradient(55%_55%_at_5%_15%,rgb(75_119_85/0.28),transparent_65%)]" aria-hidden="true"></div>
+            <x-ridges to="#1a2f21" class="absolute -z-10 inset-x-0 bottom-0 w-full h-32 sm:h-44" />
+
+            <a href="{{ route('home') }}" class="inline-flex items-center gap-3 mb-8 rounded-xl">
+                <x-brand-mark class="w-11 h-11" />
+                <span class="text-left leading-tight">
+                    <span class="block text-white font-display font-semibold text-xl">Yayasan Sabah</span>
+                    <span class="block text-forest-300 text-sm">Conservation Booking Portal</span>
+                </span>
+            </a>
+
+            <main class="w-full max-w-md bg-white rounded-3xl shadow-lift ring-1 ring-black/5 px-5 py-7 sm:px-9 sm:py-9">
                 {{ $slot }}
-            </div>
-            <p class="mt-6 text-forest-400 text-sm">
-                <a href="{{ route('home') }}" class="inline-flex items-center min-h-11 px-2 hover:text-forest-300 transition-colors">&larr; Back to main site</a>
+            </main>
+
+            <p class="mt-6 text-forest-200 text-sm">
+                <a href="{{ route('home') }}" class="inline-flex items-center gap-1.5 min-h-11 px-2 hover:text-white transition-colors">
+                    <x-icon name="arrow-left" class="w-4 h-4" /> Back to main site
+                </a>
             </p>
         </div>
     </body>

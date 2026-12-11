@@ -17,12 +17,10 @@
                :class="{ 'translate-x-0!': sidebarOpen }">
             {{-- Logo --}}
             <div class="h-16 flex items-center gap-3 px-5 border-b border-forest-900">
-                <div class="w-8 h-8 bg-forest-600 rounded-lg flex items-center justify-center shrink-0">
-                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
-                </div>
+                <x-brand-mark class="w-8 h-8" />
                 <div>
-                    <div class="text-white font-semibold text-sm leading-tight">YS Conservation</div>
-                    <div class="text-forest-400 text-xs">Admin Portal</div>
+                    <div class="text-white font-display font-semibold text-sm leading-tight">YS Conservation</div>
+                    <div class="text-forest-300 text-xs">Admin Portal</div>
                 </div>
             </div>
 
@@ -93,7 +91,7 @@
         </aside>
 
         {{-- Main content --}}
-        <div class="flex-1 lg:ml-64 flex flex-col min-h-screen">
+        <div class="flex-1 min-w-0 lg:ml-64 flex flex-col min-h-screen">
             {{-- Top bar --}}
             <header class="h-16 min-h-[4rem] max-h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-40 overflow-hidden">
                 <div class="flex items-center gap-3 min-w-0 flex-1 mr-4">
@@ -147,7 +145,7 @@
             </div>
             @endif
 
-            <main class="flex-1 p-6">
+            <main class="flex-1 p-4 sm:p-6">
                 @yield('content')
             </main>
         </div>

@@ -17,23 +17,14 @@
 
 @section('content')
 
-<div class="bg-forest-950 pt-28 pb-28 relative overflow-hidden">
-    <div class="absolute inset-0 opacity-[0.07] pointer-events-none"
-         style="background-image: radial-gradient(circle at 1px 1px, white 1px, transparent 0); background-size: 22px 22px;"></div>
-    <div class="relative max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center animate-fade-up">
-        <div class="w-16 h-16 bg-forest-500/15 ring-1 ring-forest-400/30 rounded-full flex items-center justify-center mx-auto mb-5">
-            <x-icon name="check" class="w-8 h-8 text-forest-300" />
-        </div>
-        <h1 class="text-3xl md:text-4xl font-display font-bold text-white tracking-tight">
-            @if($status === 'cancelled') Booking cancelled @else Booking request received @endif
-        </h1>
-        <p class="text-forest-200/80 mt-3 max-w-lg mx-auto">
-            Thank you, {{ Str::before($booking->contact_name, ' ') }}. Keep your reference handy — you'll need it to track or ask about this booking.
-        </p>
+<x-page-header :overlap="true" title="{{ $status === 'cancelled' ? 'Booking cancelled' : 'Booking request received' }}"
+               lead="Thank you, {{ Str::before($booking->contact_name, ' ') }}. Keep your reference handy — you'll need it to track or ask about this booking.">
+    <div class="w-16 h-16 bg-white/10 ring-1 ring-white/20 rounded-full flex items-center justify-center mx-auto mb-5 animate-fade-up">
+        <x-icon name="check" class="w-8 h-8 text-earth-300" />
     </div>
-</div>
+</x-page-header>
 
-<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 -mt-20 pb-20 relative space-y-6">
+<div class="max-w-3xl mx-auto px-5 sm:px-6 lg:px-8 -mt-28 sm:-mt-32 pb-20 relative space-y-6">
 
     {{-- Reference --}}
     <div class="panel p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-5 justify-between"

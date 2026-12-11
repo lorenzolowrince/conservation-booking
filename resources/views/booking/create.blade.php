@@ -55,21 +55,16 @@
 @section('content')
 
 {{-- Page header --}}
-<div class="bg-forest-950 pt-28 pb-24 relative overflow-hidden">
-    <div class="absolute inset-0 opacity-[0.07] pointer-events-none"
-         style="background-image: radial-gradient(circle at 1px 1px, white 1px, transparent 0); background-size: 22px 22px;"></div>
-    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <nav aria-label="Breadcrumb" class="text-sm text-forest-300 mb-3">
-            <a href="{{ route('home') }}" class="hover:text-white">Home</a>
-            <span class="mx-1.5 text-forest-600">/</span>
-            <span class="text-white/90">Book a visit</span>
-        </nav>
-        <h1 class="text-3xl md:text-4xl font-display font-bold text-white tracking-tight">Plan your conservation visit</h1>
-        <p class="text-forest-200/80 mt-2 max-w-xl">Five short steps. Availability is checked live, and nothing is charged until our team confirms your booking.</p>
-    </div>
-</div>
+<x-page-header title="Plan your conservation visit" align="left" :overlap="true"
+               lead="Five short steps. Availability is checked live, and nothing is charged until our team confirms your booking.">
+    <nav aria-label="Breadcrumb" class="text-sm text-forest-200 mb-4">
+        <a href="{{ route('home') }}" class="hover:text-white">Home</a>
+        <span class="mx-1.5 text-forest-400" aria-hidden="true">/</span>
+        <span class="text-white" aria-current="page">Book a visit</span>
+    </nav>
+</x-page-header>
 
-<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-14 pb-20 relative"
+<div class="container-page -mt-28 sm:-mt-32 pb-20 relative"
      x-data="bookingWizard(@js($initial), @js($catalog), {{ $startStep }})">
 
     <form action="{{ route('booking.store') }}" method="POST" novalidate x-ref="form"

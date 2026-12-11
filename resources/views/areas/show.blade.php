@@ -8,193 +8,185 @@
 
 @section('content')
 
-{{-- Hero --}}
-<div class="bg-forest-950 pt-24 md:pt-28 pb-14 md:pb-20 relative overflow-hidden">
-    @if($area->cover_image_url)
-        <img src="{{ $area->cover_image_url }}" alt="" fetchpriority="high" decoding="async" width="1600" height="900" class="absolute inset-0 w-full h-full object-cover">
-        <div class="absolute inset-0 bg-gradient-to-r from-forest-950/95 via-forest-950/80 to-forest-950/40" aria-hidden="true"></div>
-    @else
-        <div class="absolute inset-0 bg-gradient-to-br from-forest-950 via-forest-900 to-[#0f5132]" aria-hidden="true"></div>
-        <div class="absolute -top-32 right-0 w-[32rem] h-[32rem] bg-forest-600/20 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
-    @endif
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-        <div class="mb-4">
-            <a href="{{ route('areas.index') }}" class="-ml-1 px-1 min-h-11 text-white/75 hover:text-white text-sm flex items-center gap-1 w-fit">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-                All Conservation Areas
-            </a>
-        </div>
-        <span class="inline-block bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full mb-3">{{ $area->code }}</span>
-        <h1 class="text-[clamp(2rem,1.4rem+2.8vw,3rem)] leading-[1.1] font-display font-bold text-white mb-3 max-w-3xl text-balance">{{ $area->name }}</h1>
-        <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-white/80 text-sm mb-6">
-            <span class="flex items-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
-                {{ $area->location }}
-            </span>
-            @if($area->area_hectares)
-            <span class="flex items-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
-                {{ number_format($area->area_hectares) }} hectares
-            </span>
-            @endif
-            @if($area->best_time_to_visit)
-            <span class="flex items-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                Best: {{ $area->best_time_to_visit }}
-            </span>
-            @endif
-        </div>
-        <a href="{{ route('booking.create', ['area' => $area->slug]) }}" class="btn-earth">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-            Book This Area
-        </a>
-    </div>
-</div>
+@php
+    $minPrice = $area->packages->min('price_per_person');
+    $facts = array_filter([
+        'Difficulty' => $area->difficulty_level ? ucfirst($area->difficulty_level) : null,
+        'Protected area' => $area->area_hectares ? number_format($area->area_hectares).' ha' : null,
+        'Best season' => $area->best_time_to_visit,
+        'Packages' => $area->packages->count().' available',
+    ]);
+@endphp
 
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
+{{-- Hero --}}
+<header class="relative isolate overflow-hidden bg-forest-950 text-white">
+    @if($area->cover_image_url)
+        <img src="{{ $area->cover_image_url }}" alt="" fetchpriority="high" decoding="async" width="1600" height="900" class="absolute inset-0 -z-10 w-full h-full object-cover">
+        <div class="absolute inset-0 -z-10 bg-gradient-to-r from-forest-950/95 via-forest-950/75 to-forest-950/30" aria-hidden="true"></div>
+    @else
+        <div class="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_85%_5%,rgb(192_117_57/0.24),transparent_62%),radial-gradient(55%_60%_at_8%_15%,rgb(75_119_85/0.28),transparent_65%)]" aria-hidden="true"></div>
+    @endif
+
+    <div class="container-page relative pt-24 sm:pt-28 pb-28 sm:pb-36 lg:pb-40">
+        <nav aria-label="Breadcrumb">
+            <a href="{{ route('areas.index') }}" class="-ml-1 px-1 min-h-11 inline-flex items-center gap-1.5 text-white/75 hover:text-white text-sm">
+                <x-icon name="arrow-left" class="w-4 h-4" /> All conservation areas
+            </a>
+        </nav>
+        <p class="inline-flex items-center gap-2.5 text-earth-300 text-xs font-semibold uppercase tracking-[0.18em] mt-4">
+            <span class="w-6 h-px bg-earth-300/70" aria-hidden="true"></span>{{ $area->code }} · {{ $area->location }}
+        </p>
+        <h1 class="text-display-lg font-display font-semibold mt-4 max-w-3xl">{{ $area->name }}</h1>
+        @if($area->description)
+            <p class="text-lead text-forest-100/80 mt-5 max-w-2xl">{{ \Illuminate\Support\Str::limit(strip_tags((string) $area->description), 180) }}</p>
+        @endif
+        <div class="flex flex-col min-[420px]:flex-row gap-3 mt-8">
+            <a href="{{ route('booking.create', ['area' => $area->slug]) }}" class="btn-earth justify-center px-7 py-3.5">
+                <x-icon name="calendar" class="w-5 h-5" /> Book this area
+            </a>
+            @if($area->packages->count() > 0)
+                <a href="#packages" class="btn-on-dark justify-center px-7 py-3.5">See packages <x-icon name="chevron-down" class="w-4 h-4" /></a>
+            @endif
+        </div>
+    </div>
+
+    <x-ridges class="absolute inset-x-0 bottom-0 w-full h-16 sm:h-24 lg:h-28" />
+</header>
+
+{{-- Key facts --}}
+@if($facts)
+<div class="container-page -mt-6 sm:-mt-10 relative z-10">
+    <dl class="panel grid grid-cols-2 lg:grid-cols-4 divide-gray-200 [&>div]:p-4 sm:[&>div]:p-6 [&>div:nth-child(n+3)]:border-t lg:[&>div:nth-child(n+3)]:border-t-0 [&>div:nth-child(even)]:border-l lg:[&>div:not(:first-child)]:border-l border-gray-200">
+        @foreach($facts as $label => $value)
+            <div class="flex flex-col-reverse gap-1 border-gray-200 min-w-0">
+                <dt class="text-xs uppercase tracking-wider text-gray-500">{{ $label }}</dt>
+                <dd class="font-display font-semibold text-gray-900 text-base sm:text-xl leading-snug">{{ $value }}</dd>
+            </div>
+        @endforeach
+    </dl>
+</div>
+@endif
+
+<div class="container-page py-14 sm:py-16 lg:py-20">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14">
 
         {{-- Main content --}}
-        <div class="lg:col-span-2 space-y-10">
+        <div class="lg:col-span-8 space-y-14">
 
-            {{-- About --}}
-            <div>
-                <h2 class="text-2xl font-display font-bold text-gray-900 mb-4">About {{ $area->short_name }}</h2>
-                <div class="text-gray-600 leading-relaxed">
+            <section aria-labelledby="about-area">
+                <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>About</p>
+                <h2 id="about-area" class="section-title mt-4">About {{ $area->short_name }}</h2>
+                <div class="lead mt-5">
                     {{ $area->about ?? $area->description }}
                 </div>
-            </div>
+            </section>
 
-            {{-- Highlights --}}
             @if($area->highlights)
-            <div>
-                <h2 class="text-2xl font-display font-bold text-gray-900 mb-4">Key Highlights</h2>
-                <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+            <section aria-labelledby="highlights">
+                <h2 id="highlights" class="text-2xl font-display font-semibold text-gray-900">Key highlights</h2>
+                <ul class="mt-5 grid sm:grid-cols-2 gap-x-8 border-t border-gray-300">
                     @foreach($area->highlights as $highlight)
-                    <div class="flex items-center gap-2 bg-forest-50 border border-forest-100 rounded-xl px-4 py-3">
-                        <svg class="w-4 h-4 text-forest-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                        <span class="text-forest-800 text-sm font-medium">{{ $highlight }}</span>
-                    </div>
+                    <li class="flex items-center gap-3 py-3.5 border-b border-gray-300">
+                        <span class="w-7 h-7 rounded-full bg-forest-800 text-earth-200 flex items-center justify-center shrink-0">
+                            <x-icon name="check" class="w-4 h-4" />
+                        </span>
+                        <span class="text-gray-800 font-medium">{{ $highlight }}</span>
+                    </li>
                     @endforeach
-                </div>
-            </div>
+                </ul>
+            </section>
             @endif
 
-            {{-- Wildlife --}}
             @if($area->wildlife)
-            <div>
-                <h2 class="text-2xl font-display font-bold text-gray-900 mb-4">Wildlife You May Encounter</h2>
-                <div class="flex flex-wrap gap-2">
+            <section aria-labelledby="wildlife">
+                <h2 id="wildlife" class="text-2xl font-display font-semibold text-gray-900">Wildlife you may encounter</h2>
+                <ul class="mt-5 flex flex-wrap gap-2">
                     @foreach($area->wildlife as $animal)
-                    <span class="bg-earth-50 border border-earth-200 text-earth-800 text-sm px-3 py-1.5 rounded-full font-medium">
-                        {{ $animal }}
-                    </span>
+                    <li class="bg-earth-50 ring-1 ring-earth-200 text-earth-900 text-sm px-3.5 py-1.5 rounded-full font-medium">{{ $animal }}</li>
                     @endforeach
-                </div>
-            </div>
+                </ul>
+            </section>
             @endif
 
-            {{-- Packages --}}
             @if($area->packages->count() > 0)
-            <div>
-                <h2 class="text-2xl font-display font-bold text-gray-900 mb-6">Available Packages</h2>
-                <div class="space-y-4">
+            <section id="packages" class="scroll-mt-24" aria-labelledby="packages-heading">
+                <h2 id="packages-heading" class="text-2xl font-display font-semibold text-gray-900">Available packages</h2>
+                <div class="mt-5 space-y-4">
                     @foreach($area->packages as $package)
-                    <div class="bg-white border border-gray-200 rounded-2xl p-6 hover:border-forest-300 hover:shadow-md transition-all">
-                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                            <div class="flex-1">
-                                <div class="flex items-center gap-2 mb-1">
-                                    <h3 class="font-semibold text-lg text-gray-900">{{ $package->name }}</h3>
-                                    <span class="bg-forest-100 text-forest-700 text-xs px-2.5 py-0.5 rounded-full font-medium">{{ $package->duration_days }} day{{ $package->duration_days > 1 ? 's' : '' }}</span>
+                    <article class="card hover:shadow-lift">
+                        <div class="p-5 sm:p-7 flex flex-col sm:flex-row gap-6 sm:gap-8">
+                            <div class="flex-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="badge bg-forest-50 text-forest-800 ring-1 ring-forest-200">{{ $package->duration_days }} day{{ $package->duration_days > 1 ? 's' : '' }}</span>
+                                    <span class="text-xs text-gray-500">Min {{ $package->min_pax }} pax{{ $package->max_pax ? ' · max ' . $package->max_pax : '' }}</span>
                                 </div>
-                                <p class="text-gray-500 text-sm mb-3">{{ $package->description }}</p>
-                                <div class="flex flex-wrap gap-4 text-sm text-gray-500">
-                                    <span>Min {{ $package->min_pax }} pax{{ $package->max_pax ? ' — Max ' . $package->max_pax : '' }}</span>
-                                </div>
+                                <h3 class="font-display font-semibold text-xl text-gray-900 mt-3">{{ $package->name }}</h3>
+                                <p class="text-gray-600 text-sm mt-2 leading-relaxed">{{ $package->description }}</p>
                                 @if($package->inclusions)
-                                <div class="mt-3 flex flex-wrap gap-1.5">
+                                <ul class="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-gray-700">
                                     @foreach(array_slice($package->inclusions, 0, 4) as $inc)
-                                    <span class="bg-green-50 text-green-700 text-xs px-2 py-0.5 rounded-full">&#10003; {{ $inc }}</span>
+                                        <li class="inline-flex items-center gap-1.5"><x-icon name="check" class="w-4 h-4 text-forest-600" />{{ $inc }}</li>
                                     @endforeach
                                     @if(count($package->inclusions) > 4)
-                                    <span class="text-gray-500 text-xs py-0.5">+{{ count($package->inclusions) - 4 }} more</span>
+                                        <li class="text-gray-500">+{{ count($package->inclusions) - 4 }} more</li>
                                     @endif
-                                </div>
+                                </ul>
                                 @endif
                             </div>
-                            <div class="text-right shrink-0">
-                                <div class="text-2xl font-bold text-forest-700 font-display">RM {{ number_format($package->price_per_person, 0) }}</div>
-                                <div class="text-gray-500 text-xs">per person (Malaysian)</div>
-                                @if($package->price_per_person_foreigner)
-                                <div class="text-gray-500 text-sm mt-0.5">RM {{ number_format($package->price_per_person_foreigner, 0) }} <span class="text-xs text-gray-500">(Foreigner)</span></div>
-                                @endif
-                                <a href="{{ route('booking.create', ['area' => $area->slug, 'package' => $package->id]) }}"
-                                   class="mt-3 btn-primary text-sm px-4 py-2 inline-flex">
-                                    Book Package
+                            <div class="sm:w-48 shrink-0 flex sm:flex-col items-end sm:items-end justify-between gap-4 pt-5 sm:pt-0 border-t sm:border-t-0 sm:border-l border-gray-200 sm:pl-8">
+                                <div class="sm:text-right">
+                                    <div class="font-display font-semibold text-3xl text-forest-900 leading-none">RM {{ number_format($package->price_per_person, 0) }}</div>
+                                    <div class="text-gray-500 text-xs mt-1.5">per person (Malaysian)</div>
+                                    @if($package->price_per_person_foreigner)
+                                        <div class="text-gray-600 text-sm mt-1">RM {{ number_format($package->price_per_person_foreigner, 0) }} <span class="text-xs text-gray-500">(Foreigner)</span></div>
+                                    @endif
+                                </div>
+                                <a href="{{ route('booking.create', ['area' => $area->slug, 'package' => $package->id]) }}" class="btn-primary text-sm px-5 py-2.5 shrink-0">
+                                    Book package
                                 </a>
                             </div>
                         </div>
-                    </div>
+                    </article>
                     @endforeach
                 </div>
-            </div>
+            </section>
             @endif
         </div>
 
         {{-- Sidebar --}}
-        <div class="space-y-6">
-            {{-- Quick book card --}}
-            <div class="bg-forest-950 rounded-2xl p-6 text-white sticky top-24">
-                <h3 class="font-display font-bold text-xl mb-2">Plan Your Visit</h3>
-                <p class="text-forest-300 text-sm mb-5">Book your {{ $area->short_name }} experience today.</p>
-                <a href="{{ route('booking.create', ['area' => $area->slug]) }}" class="btn-earth w-full justify-center">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                    Book Now
-                </a>
-                <div class="mt-6 space-y-3 text-sm divide-y divide-forest-800">
-                    @if($area->difficulty_level)
-                    <div class="flex justify-between text-forest-300 pb-3">
-                        <span>Difficulty</span>
-                        <span class="text-white capitalize font-medium">{{ $area->difficulty_level }}</span>
-                    </div>
-                    @endif
-                    @if($area->area_hectares)
-                    <div class="flex justify-between text-forest-300 pt-3 pb-3">
-                        <span>Area</span>
-                        <span class="text-white font-medium">{{ number_format($area->area_hectares) }} ha</span>
-                    </div>
-                    @endif
-                    @if($area->best_time_to_visit)
-                    <div class="flex justify-between text-forest-300 pt-3 pb-3">
-                        <span>Best Season</span>
-                        <span class="text-white font-medium text-right">{{ $area->best_time_to_visit }}</span>
-                    </div>
-                    @endif
-                    <div class="flex justify-between text-forest-300 pt-3">
-                        <span>Packages</span>
-                        <span class="text-white font-medium">{{ $area->packages->count() }} available</span>
+        <aside class="lg:col-span-4 space-y-6">
+            <div class="lg:sticky lg:top-24 space-y-6">
+                <div class="hidden lg:block relative overflow-hidden rounded-2xl bg-forest-900 text-white p-7">
+                    <div class="absolute inset-0 bg-[radial-gradient(80%_70%_at_100%_0%,rgb(192_117_57/0.25),transparent_60%)]" aria-hidden="true"></div>
+                    <div class="relative">
+                        <h2 class="font-display font-semibold text-2xl">Plan your visit</h2>
+                        <p class="text-forest-100/80 text-sm mt-2">Book your {{ $area->short_name }} experience — our team confirms every request.</p>
+                        @if($minPrice)
+                            <p class="mt-5 text-sm text-forest-100/80">From <span class="font-display font-semibold text-3xl text-white">RM {{ number_format($minPrice, 0) }}</span> per person</p>
+                        @endif
+                        <a href="{{ route('booking.create', ['area' => $area->slug]) }}" class="btn-earth w-full justify-center mt-6">
+                            <x-icon name="calendar" class="w-5 h-5" /> Book now
+                        </a>
                     </div>
                 </div>
-            </div>
 
-            {{-- Accommodations --}}
-            @if($area->accommodationTypes->count() > 0)
-            <div class="bg-white border border-gray-200 rounded-2xl p-6">
-                <h3 class="font-display font-bold text-lg text-gray-900 mb-4">Accommodations</h3>
-                <div class="space-y-3">
-                    @foreach($area->accommodationTypes as $acc)
-                    <div class="border-b border-gray-100 pb-3 last:border-0 last:pb-0">
-                        <div class="font-medium text-gray-900 text-sm">{{ $acc->name }}</div>
-                        <div class="flex justify-between items-center mt-1">
-                            <span class="text-gray-500 text-xs capitalize">{{ $acc->type }} &middot; max {{ $acc->capacity }} pax</span>
-                            <span class="text-forest-700 font-semibold text-sm">RM {{ number_format($acc->price_per_night, 0) }}<span class="text-gray-500 font-normal text-xs">/night</span></span>
-                        </div>
-                    </div>
-                    @endforeach
-                </div>
+                @include('areas.partials.accommodations')
             </div>
+        </aside>
+    </div>
+</div>
+
+{{-- Phones: booking bar pinned to the bottom of the screen --}}
+<div class="lg:hidden h-20" aria-hidden="true"></div>
+<div class="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-white/95 backdrop-blur border-t border-gray-200 shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.18)] pb-[env(safe-area-inset-bottom)]">
+    <div class="container-page flex items-center justify-between gap-4 py-3">
+        <div class="min-w-0">
+            <div class="font-display font-semibold text-gray-900 truncate">{{ $area->short_name }}</div>
+            @if($minPrice)
+                <div class="text-sm text-gray-600">From <span class="font-semibold text-gray-900">RM {{ number_format($minPrice, 0) }}</span> / person</div>
             @endif
         </div>
+        <a href="{{ route('booking.create', ['area' => $area->slug]) }}" class="btn-earth shrink-0 px-6">Book now</a>
     </div>
 </div>
 

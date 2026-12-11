@@ -4,13 +4,7 @@
 
 @section('content')
 
-<header class="relative overflow-hidden bg-forest-950 pt-28 pb-24 md:pb-28">
-    <div class="absolute -top-32 right-0 w-[28rem] h-[28rem] bg-forest-600/20 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
-    <div class="relative max-w-2xl mx-auto px-4 text-center">
-        <h1 class="text-[clamp(2rem,1.4rem+2.8vw,3rem)] leading-tight font-display font-bold text-white">Track your booking</h1>
-        <p class="text-forest-100/80 mt-3 text-base sm:text-lg">Enter the reference from your confirmation to see its status.</p>
-    </div>
-</header>
+<x-page-header eyebrow="Your booking" title="Track your booking" lead="Enter the reference from your confirmation to see its status." :overlap="true" />
 
 <div class="bg-canvas pb-16 min-h-[40vh]">
     <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 relative">

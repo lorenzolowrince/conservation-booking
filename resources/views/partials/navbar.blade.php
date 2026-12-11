@@ -18,11 +18,7 @@
 
             {{-- Logo --}}
             <a href="{{ route('home') }}" class="flex items-center gap-3 group -ml-1 p-1 rounded-xl">
-                <span class="w-9 h-9 bg-forest-600 rounded-lg flex items-center justify-center group-hover:bg-forest-500 transition-colors">
-                    <svg aria-hidden="true" class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
-                    </svg>
-                </span>
+                <x-brand-mark class="w-9 h-9" />
                 <span class="leading-tight">
                     <span class="block text-white font-display font-bold text-sm">Yayasan Sabah</span>
                     <span class="block text-forest-300 text-xs">Conservation Booking</span>
