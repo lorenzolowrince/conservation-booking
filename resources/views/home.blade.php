@@ -11,7 +11,12 @@
 
 @if($hero)
     @push('styles')
-        <link rel="preload" as="image" href="{{ $hero['src'] }}" @if($hero['srcset']) imagesrcset="{{ $hero['srcset'] }}" imagesizes="100vw" @endif fetchpriority="high">
+        @if($hero['portrait'])
+            <link rel="preload" as="image" media="(orientation: portrait)" imagesrcset="{{ $hero['portrait'] }}" imagesizes="100vw" fetchpriority="high">
+            <link rel="preload" as="image" media="(orientation: landscape)" imagesrcset="{{ $hero['srcset'] }}" imagesizes="100vw" fetchpriority="high">
+        @else
+            <link rel="preload" as="image" href="{{ $hero['src'] }}" @if($hero['srcset']) imagesrcset="{{ $hero['srcset'] }}" imagesizes="(orientation: portrait) 230vw, 100vw" @endif fetchpriority="high">
+        @endif
     @endpush
 @endif
 
@@ -20,12 +25,32 @@
 {{-- ================================ Hero ================================ --}}
 <section class="relative isolate overflow-hidden bg-forest-950 text-white" data-hero>
     @if($hero)
-        <img src="{{ $hero['src'] }}" @if($hero['srcset']) srcset="{{ $hero['srcset'] }}" sizes="100vw" @endif alt=""
-             class="absolute inset-0 -z-10 w-full h-full object-cover" fetchpriority="high" decoding="async">
-        <div class="absolute inset-0 -z-10 bg-gradient-to-r from-forest-950/90 via-forest-950/60 to-forest-950/15" aria-hidden="true"></div>
-        <div class="absolute inset-x-0 top-0 h-40 -z-10 bg-gradient-to-b from-forest-950/70 to-transparent" aria-hidden="true"></div>
+        {{-- Photographic hero. Layers, back to front: photo (slow settle-in,
+             desktop parallax) → forest-green grade → left shade for the
+             headline → top shade for the navigation → vignette → mist that
+             fades into the page below. Focal points: config/site.php. --}}
+        <div class="hero-media absolute inset-0 -z-10" data-hero-media aria-hidden="true">
+            <picture>
+                @if($hero['portrait'])
+                    <source media="(orientation: portrait)" srcset="{{ $hero['portrait'] }}" sizes="100vw">
+                    <source srcset="{{ $hero['srcset'] }}" sizes="100vw">
+                @endif
+                <img src="{{ $hero['src'] }}"
+                     @if(! $hero['portrait'] && $hero['srcset']) srcset="{{ $hero['srcset'] }}" sizes="(orientation: portrait) 230vw, 100vw" @endif
+                     alt="" fetchpriority="high" decoding="async"
+                     class="hero-photo w-full h-full object-cover"
+                     style="--pos: {{ $hero['portrait'] ? '50% 50%' : config('site.hero.position') }}; --pos-mobile: {{ $hero['portrait'] ? '50% 50%' : config('site.hero.position_mobile') }}">
+            </picture>
+        </div>
+        <div class="absolute inset-0 -z-10 bg-forest-950/20 sm:bg-forest-950/35 mix-blend-multiply" aria-hidden="true"></div>
+        <div class="absolute inset-0 -z-10 bg-gradient-to-b from-forest-950/70 via-forest-950/30 to-forest-950/5
+                    sm:bg-gradient-to-r sm:from-forest-950/90 sm:via-forest-950/50 sm:to-forest-950/5" aria-hidden="true"></div>
+        <div class="absolute inset-x-0 top-0 h-36 -z-10 bg-gradient-to-b from-forest-950/75 to-transparent" aria-hidden="true"></div>
+        <div class="absolute inset-0 -z-10 bg-[radial-gradient(120%_90%_at_60%_40%,transparent_55%,rgb(8_16_11/0.55)_100%)]" aria-hidden="true"></div>
+        <div class="absolute inset-x-0 bottom-0 h-40 sm:h-56 -z-10 bg-gradient-to-t from-canvas via-canvas/45 to-transparent" aria-hidden="true"></div>
     @else
-        {{-- Dawn over the canopy: a warm wash top-right, cool canopy light left --}}
+        {{-- Fallback until a hero photo exists (see HomeController::heroImage):
+             dawn over the canopy, a warm wash top-right, cool canopy light left --}}
         <div class="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_80%_8%,rgb(192_117_57/0.28),transparent_62%),radial-gradient(55%_60%_at_8%_20%,rgb(75_119_85/0.30),transparent_65%)]" aria-hidden="true"></div>
         {{-- Sun rising behind the ridges --}}
         <div class="absolute -z-10 right-[10%] lg:right-[16%] bottom-28 sm:bottom-36 lg:bottom-44 w-24 h-24 sm:w-36 sm:h-36 lg:w-48 lg:h-48 rounded-full
@@ -33,17 +58,17 @@
              data-hero-sun aria-hidden="true"></div>
     @endif
 
-    <div class="container-page relative pt-32 sm:pt-36 lg:pt-44 pb-48 sm:pb-56 lg:pb-64">
+    <div class="container-page relative {{ $hero ? 'pt-28 sm:pt-36 lg:pt-44 pb-40 sm:pb-56 lg:pb-64 min-h-[88svh] sm:min-h-0 flex flex-col justify-center sm:block' : 'pt-32 sm:pt-36 lg:pt-44 pb-48 sm:pb-56 lg:pb-64' }}">
         <div class="max-w-3xl">
-            <p class="inline-flex items-center gap-2.5 text-earth-300 text-xs font-semibold uppercase tracking-[0.18em]" data-hero-item>
-                <span class="w-6 h-px bg-earth-300/70" aria-hidden="true"></span>Yayasan Sabah<span class="hidden sm:inline">&nbsp;· Conservation Division</span>
+            <p class="inline-flex items-center gap-2.5 text-sand-300 text-xs font-semibold uppercase tracking-[0.18em] [text-shadow:0_1px_12px_rgb(0_0_0/0.35)]" data-hero-item>
+                <span class="w-6 h-px bg-sand-300/70" aria-hidden="true"></span>Yayasan Sabah<span class="hidden sm:inline">&nbsp;· Conservation Division</span>
             </p>
 
-            <h1 class="text-display-xl font-display font-semibold mt-6" data-hero-item>
-                Into the ancient rainforests of <em class="font-normal italic text-earth-300">Borneo</em>
+            <h1 class="text-display-xl font-display font-semibold mt-6 text-[#fbf8f1] [text-shadow:0_2px_24px_rgb(0_0_0/0.35)]" data-hero-item>
+                Into the ancient rainforests of <em class="font-normal italic text-sand-300">Borneo</em>
             </h1>
 
-            <p class="text-lead text-forest-100/85 max-w-xl mt-6" data-hero-item>
+            <p class="text-lead text-[#efeadf] max-w-xl mt-6 [text-shadow:0_1px_16px_rgb(0_0_0/0.4)]" data-hero-item>
                 Five protected landscapes — lowland rainforest, a lost-world basin, a hidden canyon, coast and river. Explore them, and help fund the people who look after them.
             </p>
 
@@ -51,14 +76,17 @@
                 <a href="{{ route('booking.create') }}" class="btn-earth justify-center px-7 py-3.5">
                     <x-icon name="calendar" class="w-5 h-5" /> Book a visit
                 </a>
-                <a href="#areas" class="btn-on-dark justify-center px-7 py-3.5">
+                <a href="#areas" class="btn-on-dark justify-center px-7 py-3.5 bg-forest-950/35 backdrop-blur-sm">
                     Discover the areas <x-icon name="arrow-right" class="w-4 h-4 rotate-90" />
                 </a>
             </div>
         </div>
     </div>
 
-    <x-ridges split class="absolute inset-x-0 bottom-0 w-full h-40 sm:h-52 lg:h-64" />
+
+    @unless($hero)
+        <x-ridges split class="absolute inset-x-0 bottom-0 w-full h-40 sm:h-52 lg:h-64" />
+    @endunless
 </section>
 
 {{-- ======================= Quick search (overlaps hero) ======================= --}}
@@ -111,6 +139,13 @@
             </div>
         </form>
         <p class="text-xs text-gray-500 text-center mt-3">No payment now — our team confirms every request.</p>
+        @if($hero && $hero['credit'])
+            {{-- Required by the photo's CC BY licence --}}
+            <p class="mt-2 text-center sm:text-right text-[11px] text-gray-500">
+                Photo: <a href="{{ $hero['credit']['url'] }}" class="underline decoration-gray-300 underline-offset-2 hover:text-gray-800" rel="noopener">{{ $hero['credit']['title'] }}</a>
+                by {{ $hero['credit']['author'] }}, <a href="{{ $hero['credit']['license_url'] }}" class="underline decoration-gray-300 underline-offset-2 hover:text-gray-800" rel="noopener license">{{ $hero['credit']['license'] }}</a>
+            </p>
+        @endif
     </div>
 </section>
 
