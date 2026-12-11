@@ -3,12 +3,11 @@
 namespace App\Services;
 
 use App\Exceptions\AvailabilityException;
-use App\Models\AccommodationType;
 use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\ConservationArea;
-use App\Models\Package;
-use Carbon\Carbon;
+use App\Services\Rates\BookingPricer;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 class BookingCreationService
 {
-    public function __construct(private AvailabilityService $availability)
+    public function __construct(private AvailabilityService $availability, private BookingPricer $pricer)
     {
     }
 
@@ -67,9 +66,9 @@ class BookingCreationService
     private function persist(array $data, array $availabilityParams, bool $forceCreate = false): Booking
     {
         $area = ConservationArea::findOrFail($data['conservation_area_id']);
-        [$subtotal, $tax, $total] = $this->price($data);
+        $price = $this->pricer->price($data);
 
-        return DB::transaction(function () use ($data, $availabilityParams, $area, $subtotal, $tax, $total, $forceCreate) {
+        return DB::transaction(function () use ($data, $availabilityParams, $area, $price, $forceCreate) {
             // Authoritative recheck: locks the package/accommodation-type
             // row(s) first, so a concurrent submission for the same resource
             // is forced to wait and then sees our committed booking.
@@ -94,13 +93,34 @@ class BookingCreationService
                 'check_out_date' => $data['check_out_date'],
                 'num_adults' => $data['num_adults'],
                 'num_children' => $data['num_children'],
-                'subtotal' => $subtotal,
-                'tax' => $tax,
-                'total_amount' => $total,
+                'subtotal' => $price['subtotal'],
+                'tax' => $price['tax'],
+                'total_amount' => $price['total'],
                 'status' => $data['status'] ?? 'pending',
                 'payment_status' => $data['payment_status'] ?? 'unpaid',
                 'special_requests' => $data['special_requests'] ?? null,
             ]);
+
+            // Snapshot of the unit prices used, so later rate changes never
+            // alter this booking.
+            foreach ($price['lines'] as $i => $line) {
+                $booking->priceLines()->create([
+                    'rate_card_id' => $price['rate_card_id'],
+                    'kind' => $line['kind'],
+                    'description' => $line['description'],
+                    'market' => $line['market'] ?? null,
+                    'rate_room_type_id' => $line['rate_room_type_id'] ?? null,
+                    'stay_duration_id' => $line['stay_duration_id'] ?? null,
+                    'occupancy' => $line['occupancy'] ?? null,
+                    'visitor_category_id' => $line['visitor_category_id'] ?? null,
+                    'add_on_item_id' => $line['add_on_item_id'] ?? null,
+                    'qty' => $line['qty'],
+                    'unit_price' => $line['unit'] === null ? null : Money::format($line['unit']),
+                    'amount' => Money::format($line['amount']),
+                    'included_tax' => Money::format($line['tax']),
+                    'sort_order' => $i,
+                ]);
+            }
 
             ActivityLog::record(
                 ActivityLog::ACTION_BOOKING_CREATED,
@@ -115,41 +135,20 @@ class BookingCreationService
     /**
      * Price preview for the booking form's review step. Uses exactly the same
      * calculation as persist(), so the estimate shown matches what is stored.
-     *
-     * @return array{subtotal: float, tax: float, total: float}
      */
     public function quote(array $data): array
     {
-        [$subtotal, $tax, $total] = $this->price($data);
+        $price = $this->pricer->price($data);
 
-        return ['subtotal' => round($subtotal, 2), 'tax' => round($tax, 2), 'total' => round($total, 2)];
-    }
-
-    private function price(array $data): array
-    {
-        $nights = Carbon::parse($data['check_in_date'])->diffInDays(Carbon::parse($data['check_out_date']));
-        $subtotal = 0;
-
-        if ($data['package_id'] ?? null) {
-            $package = Package::findOrFail($data['package_id']);
-            $isForeigner = strtolower($data['contact_nationality']) !== 'malaysian';
-            $pricePerPerson = $isForeigner && $package->price_per_person_foreigner
-                ? $package->price_per_person_foreigner
-                : $package->price_per_person;
-            $subtotal = $pricePerPerson * $data['num_adults'];
-        } elseif ($data['accommodation_type_id'] ?? null) {
-            $accType = AccommodationType::findOrFail($data['accommodation_type_id']);
-            $isForeigner = strtolower($data['contact_nationality']) !== 'malaysian';
-            $pricePerNight = $isForeigner && $accType->price_per_night_foreigner
-                ? $accType->price_per_night_foreigner
-                : $accType->price_per_night;
-            $subtotal = $pricePerNight * max(1, $nights);
-        }
-
-        $tax = $subtotal * 0.06; // 6% SST
-        $total = $subtotal + $tax;
-
-        return [$subtotal, $tax, $total];
+        return [
+            'subtotal' => $price['subtotal'],
+            'tax' => $price['tax'],
+            'total' => $price['total'],
+            'method' => $price['method'],
+            'tax_label' => $price['tax_label'],
+            'lines' => BookingPricer::presentLines($price['lines']),
+            'notes' => $price['notes'],
+        ];
     }
 
     private function availabilityParams(array $data): array

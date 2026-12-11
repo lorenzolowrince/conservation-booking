@@ -11,6 +11,8 @@ use App\Models\ConservationArea;
 use App\Models\User;
 use App\Services\AvailabilityService;
 use App\Services\BookingCreationService;
+use App\Services\Rates\BookingPricer;
+use App\Services\Rates\BookingRateOptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Response;
@@ -49,33 +51,40 @@ class BookingController extends Controller
     {
         $areas = ConservationArea::active()
             ->with(['packages' => fn ($q) => $q->where('is_active', true),
-                    'accommodationTypes' => fn ($q) => $q->where('is_active', true)])
+                    'accommodationTypes' => fn ($q) => $q->where('is_active', true),
+                    'bookingTypes',
+                    'rateRoomTypes' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')])
             ->get();
         $staff = User::whereIn('role', User::ADMIN_PANEL_ROLES)->orderBy('name')->get();
+        $rateOptions = app(BookingRateOptions::class)->forWizard();
 
-        return view('admin.bookings.create', compact('areas', 'staff'));
+        return view('admin.bookings.create', compact('areas', 'staff', 'rateOptions'));
     }
 
     public function store(Request $request)
     {
+        $request->merge(BookingPricer::deriveCounts($request->all()));
+
         $validated = $request->validate([
             'conservation_area_id' => 'required|exists:conservation_areas,id',
             'package_id' => 'nullable|exists:packages,id',
             'accommodation_type_id' => 'nullable|exists:accommodation_types,id',
-            'booking_type' => 'required|in:package,accommodation_only,day_trip',
+            'booking_type' => 'required|in:' . implode(',', BookingPricer::TYPES),
             'contact_name' => 'required|string|max:255',
             'contact_email' => 'required|email|max:255',
             'contact_phone' => 'required|string|max:30',
             'contact_nationality' => 'required|string|max:100',
             'check_in_date' => 'required|date',
-            'check_out_date' => 'required|date|after:check_in_date',
+            'check_out_date' => 'required|date|' . BookingPricer::checkOutRule($request->input('booking_type')),
             'num_adults' => 'required|integer|min:1|max:20',
             'num_children' => 'nullable|integer|min:0|max:20',
             'special_requests' => 'nullable|string|max:1000',
             'assigned_to' => 'nullable|exists:users,id',
             'override' => 'nullable|boolean',
             'override_reason' => 'required_if:override,1|nullable|string|max:500',
-        ]);
+        ] + BookingPricer::rules());
+
+        BookingPricer::assertOffered((int) $validated['conservation_area_id'], $validated['booking_type']);
 
         $validated['num_children'] = $validated['num_children'] ?? 0;
 
@@ -100,7 +109,7 @@ class BookingController extends Controller
 
     public function show(Booking $booking)
     {
-        $booking->load(['conservationArea', 'package', 'accommodationType', 'guests', 'user', 'assignedTo']);
+        $booking->load(['conservationArea', 'package', 'accommodationType', 'priceLines', 'guests', 'user', 'assignedTo']);
 
         $timeline = ActivityLog::where('subject_type', Booking::class)
             ->where('subject_id', $booking->id)

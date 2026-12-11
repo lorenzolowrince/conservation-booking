@@ -65,6 +65,24 @@ class Booking extends Model
         return $this->hasMany(BookingGuest::class);
     }
 
+    /** Price breakdown copied when the booking was made (Visitor Rates). */
+    public function priceLines(): HasMany
+    {
+        return $this->hasMany(BookingPriceLine::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** True when the price came from a rate card (taxes are inside the line amounts). */
+    public function isRateCardPriced(): bool
+    {
+        return $this->priceLines->contains(fn ($l) => $l->rate_card_id !== null);
+    }
+
+    /** Guests whose price staff still have to confirm (children 0–6 on a package). */
+    public function priceToConfirmCount(): int
+    {
+        return (int) $this->priceLines->filter->isToConfirm()->sum('qty');
+    }
+
     /**
      * Bookings whose stay overlaps [$checkIn, $checkOut) and whose status
      * still consumes inventory. Half-open interval: a checkout on the same

@@ -6,31 +6,43 @@
     // Prefill: old() input wins (after a failed submit), then the query string
     // (area pages and the homepage quick search link here with ?area=&check_in=…).
     $isDate = fn($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : '';
-    $bookingTypes = ['package', 'accommodation_only', 'day_trip'];
+    $bookingTypes = \App\Services\Rates\BookingPricer::TYPES;
     $type = old('booking_type', request()->query('type', 'package'));
+    $count = fn($v, $max = 20) => max(0, min($max, (int) $v));
 
     $initial = [
         'areaId' => (string) old('conservation_area_id', $selectedArea?->id ?? ''),
         'type' => in_array($type, $bookingTypes, true) ? $type : 'package',
         'packageId' => (string) old('package_id', $selectedPackage?->id ?? ''),
         'accommodationId' => (string) old('accommodation_type_id', ''),
+        'roomId' => (string) old('rate_room_type_id', ''),
         'checkIn' => $isDate(old('check_in_date', request()->query('check_in'))),
         'checkOut' => $isDate(old('check_out_date', request()->query('check_out'))),
         'adults' => max(1, min(20, (int) old('num_adults', request()->query('adults', 1)))),
         'children' => max(0, min(20, (int) old('num_children', request()->query('children', 0)))),
+        // Rate-card packages: guests by room occupancy and age.
+        'paxSingle' => $count(old('pax_single', 0)),
+        'paxTwin' => $count(old('pax_twin', 2)),
+        'paxChild' => $count(old('pax_child', 0)),
+        'paxInfant' => $count(old('pax_infant', 0)),
+        // Day visits: guests per visitor category; add-ons: quantity per item.
+        'visitors' => (object) collect($rateOptions['visitorCategories'])->mapWithKeys(fn($c) => [
+            $c['id'] => $count(old("visitors.{$c['id']}", $c['code'] === 'ADULT' ? 1 : 0), 100),
+        ])->all(),
+        'addons' => (object) collect(old('addons', []))->map(fn($v) => $count($v, 40))->all(),
     ];
 
     // Open on the first step that has a server-side error; otherwise skip
     // past whatever was already chosen on the way in.
     $stepFields = [
         1 => ['conservation_area_id'],
-        2 => ['booking_type', 'package_id', 'accommodation_type_id'],
-        3 => ['check_in_date', 'check_out_date', 'num_adults', 'num_children', 'availability'],
+        2 => ['booking_type', 'package_id', 'accommodation_type_id', 'rate_room_type_id'],
+        3 => ['check_in_date', 'check_out_date', 'num_adults', 'num_children', 'availability', 'pax_', 'visitors', 'addons'],
         4 => ['contact_name', 'contact_email', 'contact_phone', 'contact_nationality', 'special_requests'],
     ];
     $startStep = null;
     foreach ($stepFields as $n => $fields) {
-        if ($errors->hasAny($fields)) { $startStep = $n; break; }
+        if (collect($errors->keys())->contains(fn($k) => Str::startsWith($k, $fields))) { $startStep = $n; break; }
     }
     $startStep ??= $errors->any() ? 5 : ($initial['areaId'] ? ($initial['packageId'] ? 3 : 2) : 1);
 
@@ -45,10 +57,15 @@
         'accommodations' => $a->accommodationTypes->mapWithKeys(fn($t) => [$t->id => [
             'name' => $t->name, 'type' => $t->type, 'capacity' => $t->capacity,
         ]]),
+        'types' => \App\Services\Rates\BookingPricer::offeredTypes($a),
+        // Room types priced on the rate card (Package Tours by room and occupancy).
+        'rooms' => $a->rateRoomTypes->mapWithKeys(fn($r) => [$r->id => [
+            'name' => $r->name, 'single' => $r->allow_single, 'twin' => $r->allow_twin, 'order' => $r->sort_order,
+        ]]),
     ]]);
 
     $steps = [1 => 'Area', 2 => 'Experience', 3 => 'Dates', 4 => 'Details', 5 => 'Review'];
-    $typeLabels = ['package' => 'Package tour', 'accommodation_only' => 'Accommodation only', 'day_trip' => 'Day trip'];
+    $typeLabels = ['package' => 'Package tour', 'accommodation_only' => 'Accommodation only', 'day_trip' => 'Day visit', 'customised' => 'Customised tour'];
     $nationalities = ['Malaysian', 'Singaporean', 'Australian', 'British', 'American', 'Japanese', 'Other'];
 @endphp
 
@@ -65,7 +82,7 @@
 </x-page-header>
 
 <div class="container-page -mt-28 sm:-mt-32 pb-20 relative"
-     x-data="bookingWizard(@js($initial), @js($catalog), {{ $startStep }})">
+     x-data="bookingWizard(@js($initial), @js($catalog), {{ $startStep }}, @js($rateOptions))">
 
     <form action="{{ route('booking.store') }}" method="POST" novalidate x-ref="form"
           @submit="onSubmit($event)" @keydown.enter="onEnter($event)">
@@ -173,13 +190,14 @@
 
                     <fieldset class="mb-7">
                         <legend class="form-label">Booking type</legend>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="grid grid-cols-1 gap-3" :class="offeredTypes().length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'">
                             @foreach([
                                 'package' => ['icon' => 'cube', 'desc' => 'Guided programme with set inclusions'],
                                 'accommodation_only' => ['icon' => 'home', 'desc' => 'Stay on site, plan your own days'],
-                                'day_trip' => ['icon' => 'sun', 'desc' => 'Visit without a package; team confirms details'],
+                                'day_trip' => ['icon' => 'sun', 'desc' => 'Entry for the day, priced by age group'],
+                                'customised' => ['icon' => 'clipboard', 'desc' => 'Your own itinerary; our team sends a quotation'],
                             ] as $value => $meta)
-                            <label class="choice-card">
+                            <label class="choice-card" x-show="offers('{{ $value }}')">
                                 <input type="radio" name="booking_type" value="{{ $value }}" class="sr-only" x-model="type" @change="onTypeChange()"
                                        {{ $initial['type'] === $value ? 'checked' : '' }} required>
                                 <x-icon :name="$meta['icon']" class="w-6 h-6 text-forest-700 mb-2" />
@@ -216,10 +234,16 @@
                                             @endif
                                         </span>
                                         <span class="sm:text-right shrink-0">
+                                            @if($area->rateRoomTypes->isNotEmpty())
+                                            {{-- Priced from the rate card by room type, stay and occupancy. --}}
+                                            <span class="block text-sm font-semibold text-gray-900">Priced by room</span>
+                                            <span class="block text-xs text-gray-500">Choose a room type below</span>
+                                            @else
                                             <span class="block text-lg font-bold text-gray-900">RM {{ number_format($pkg->price_per_person, 0) }}</span>
                                             <span class="block text-xs text-gray-500">per adult · Malaysian</span>
                                             @if($pkg->price_per_person_foreigner)
                                             <span class="block text-xs text-gray-500 mt-0.5">RM {{ number_format($pkg->price_per_person_foreigner, 0) }} non-Malaysian</span>
+                                            @endif
                                             @endif
                                         </span>
                                     </span>
@@ -231,6 +255,30 @@
                             </div>
                         </div>
                         @error('package_id')<p class="form-error">{{ $message }}</p>@enderror
+                    </fieldset>
+
+                    {{-- Room type (areas whose packages are priced on the rate card) --}}
+                    <fieldset class="mt-7" x-show="rateMode() === 'package'" @if(! ($initial['type'] === 'package' && optional($areas->firstWhere('id', (int) $initial['areaId']))->rateRoomTypes?->isNotEmpty())) data-pre-hidden @endif>
+                        <legend class="form-label">Room type</legend>
+                        <p class="form-hint -mt-1 mb-3">Package prices depend on the room, the length of stay and whether you share a twin room.</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            @foreach($areas as $area)
+                                @foreach($area->rateRoomTypes as $room)
+                                <label class="choice-card" x-show="areaId === '{{ $area->id }}'" @if($initial['areaId'] !== (string) $area->id) data-pre-hidden @endif>
+                                    <input type="radio" name="rate_room_type_id" value="{{ $room->id }}" class="sr-only" x-model="roomId"
+                                           :disabled="rateMode() !== 'package'" @change="stepError = null"
+                                           {{ $initial['roomId'] === (string) $room->id ? 'checked' : '' }}>
+                                    <span class="block font-semibold text-gray-900">{{ $room->name }}</span>
+                                    <span class="flex flex-wrap gap-1.5 mt-1.5">
+                                        @if($room->allow_single)<span class="badge bg-gray-100 text-gray-600">Single</span>@endif
+                                        @if($room->allow_twin)<span class="badge bg-forest-50 text-forest-700">Twin sharing</span>@endif
+                                    </span>
+                                    <span class="block text-xs text-gray-500 mt-2" x-show="roomFrom({{ $room->id }})" x-text="roomFrom({{ $room->id }})"></span>
+                                </label>
+                                @endforeach
+                            @endforeach
+                        </div>
+                        @error('rate_room_type_id')<p class="form-error">{{ $message }}</p>@enderror
                     </fieldset>
 
                     {{-- Accommodation --}}
@@ -268,7 +316,14 @@
                     {{-- Day trip --}}
                     <div x-show="type === 'day_trip'" @if($initial['type'] !== 'day_trip') data-pre-hidden @endif class="rounded-xl bg-earth-50 border border-earth-200 p-4 flex gap-3 text-sm text-earth-900">
                         <x-icon name="information" class="w-5 h-5 text-earth-600 mt-0.5" />
-                        <p>Day-trip requests don't need a package. Choose your dates on the next step and our team will confirm the itinerary and price with you.</p>
+                        <p x-show="dayVisitPriced()">Entry is priced per person by age group, at Malaysian or non-Malaysian rates. Choose your date and who's coming on the next step.</p>
+                        <p x-show="!dayVisitPriced()">Day-trip requests don't need a package. Choose your dates on the next step and our team will confirm the itinerary and price with you.</p>
+                    </div>
+
+                    {{-- Customised tour --}}
+                    <div x-show="type === 'customised'" @if($initial['type'] !== 'customised') data-pre-hidden @endif class="rounded-xl bg-earth-50 border border-earth-200 p-4 flex gap-3 text-sm text-earth-900">
+                        <x-icon name="information" class="w-5 h-5 text-earth-600 mt-0.5" />
+                        <p>Tell us your dates and group size, and describe what you'd like to do under special requests. Our team will price your tour and email you a quotation.</p>
                     </div>
 
                     <p class="form-error" x-show="stepError === 2" x-text="stepErrorText" x-cloak></p>
@@ -279,8 +334,73 @@
                     <h2 id="step3-title" tabindex="-1" class="text-xl font-display font-bold text-gray-900 outline-none">When are you visiting, and who's coming?</h2>
                     <p class="text-sm text-gray-500 mt-1 mb-6">Set your group size first, so the calendar shows availability for your party.</p>
 
+                    @php
+                        $counterBtn = 'w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center text-gray-700 hover:border-forest-600 hover:text-forest-700 disabled:opacity-30 disabled:hover:border-gray-300';
+                        $counterInput = 'w-12 text-center font-semibold text-gray-900 border-0 bg-transparent p-0 focus:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none';
+                        $paxCounters = [
+                            'paxSingle' => ['name' => 'pax_single', 'label' => 'Adults, single room', 'hint' => 'Age 13 and above, own room', 'step' => 1, 'show' => 'room?.single'],
+                            'paxTwin' => ['name' => 'pax_twin', 'label' => 'Adults, twin sharing', 'hint' => 'Age 13 and above, two to a room', 'step' => 2, 'show' => 'room?.twin'],
+                            'paxChild' => ['name' => 'pax_child', 'label' => 'Children 7–12', 'hint' => 'Child package price', 'step' => 1, 'show' => 'true'],
+                            'paxInfant' => ['name' => 'pax_infant', 'label' => 'Children 0–6', 'hint' => 'Price confirmed by our team', 'step' => 1, 'show' => 'true'],
+                        ];
+                    @endphp
+
+                    {{-- Guests: rate-card package, by room occupancy and age --}}
+                    <div x-show="rateMode() === 'package'" data-pre-hidden class="mb-7">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            @foreach($paxCounters as $key => $g)
+                            <div class="flex items-center justify-between rounded-2xl border border-gray-200 px-4 py-3" x-show="{{ $g['show'] }}">
+                                <div>
+                                    <label for="{{ $g['name'] }}" class="font-semibold text-gray-900 text-sm">{{ $g['label'] }}</label>
+                                    <div class="text-xs text-gray-500">{{ $g['hint'] }}</div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" @click="bumpPax('{{ $key }}', -{{ $g['step'] }})" :disabled="{{ $key }} <= 0" class="{{ $counterBtn }}"
+                                            aria-label="Fewer: {{ strtolower($g['label']) }}"><x-icon name="minus" class="w-4 h-4" /></button>
+                                    <input type="number" id="{{ $g['name'] }}" name="{{ $g['name'] }}" x-model.number="{{ $key }}" @change="bumpPax('{{ $key }}', 0)"
+                                           min="0" max="20" step="{{ $g['step'] }}" inputmode="numeric" class="{{ $counterInput }}"
+                                           :disabled="rateMode() !== 'package' || !({{ $g['show'] }})" value="{{ $initial[$key] }}">
+                                    <button type="button" @click="bumpPax('{{ $key }}', {{ $g['step'] }})" :disabled="{{ $key }} >= 20" class="{{ $counterBtn }}"
+                                            aria-label="More: {{ strtolower($g['label']) }}"><x-icon name="plus" class="w-4 h-4" /></button>
+                                </div>
+                            </div>
+                            @endforeach
+                        </div>
+                        <p class="form-hint mt-2">Guests aged 13 and above pay the adult price.</p>
+                        @foreach(['pax_single', 'pax_twin', 'pax_child', 'pax_infant'] as $f)
+                        @error($f)<p class="form-error">{{ $message }}</p>@enderror
+                        @endforeach
+                    </div>
+
+                    {{-- Guests: day visit, by visitor category --}}
+                    <div x-show="rateMode() === 'day_visit'" data-pre-hidden class="mb-7">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            @foreach($rateOptions['visitorCategories'] as $c)
+                            <div class="flex items-center justify-between rounded-2xl border border-gray-200 px-4 py-3">
+                                <div class="min-w-0">
+                                    <label for="visitors_{{ $c['id'] }}" class="font-semibold text-gray-900 text-sm">{{ $c['name'] }}</label>
+                                    <div class="text-xs text-gray-500" x-text="visitorRateText({{ $c['id'] }})"></div>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button type="button" @click="bumpVisitor({{ $c['id'] }}, -1)" :disabled="visitors[{{ $c['id'] }}] <= 0" class="{{ $counterBtn }}"
+                                            aria-label="Fewer: {{ $c['name'] }}"><x-icon name="minus" class="w-4 h-4" /></button>
+                                    <input type="number" id="visitors_{{ $c['id'] }}" name="visitors[{{ $c['id'] }}]" x-model.number="visitors[{{ $c['id'] }}]"
+                                           @change="bumpVisitor({{ $c['id'] }}, 0)" min="0" max="100" inputmode="numeric" class="{{ $counterInput }}"
+                                           :disabled="rateMode() !== 'day_visit'" value="{{ $initial['visitors']->{$c['id']} ?? 0 }}">
+                                    <button type="button" @click="bumpVisitor({{ $c['id'] }}, 1)" :disabled="visitors[{{ $c['id'] }}] >= 100" class="{{ $counterBtn }}"
+                                            aria-label="More: {{ $c['name'] }}"><x-icon name="plus" class="w-4 h-4" /></button>
+                                </div>
+                            </div>
+                            @endforeach
+                        </div>
+                        <p class="form-hint mt-2">Choose "Person with Accessibility Needs" for any visitor it applies to, instead of their age group.</p>
+                        @foreach($errors->keys() as $k)
+                        @if(Str::startsWith($k, 'visitors'))<p class="form-error">{{ $errors->first($k) }}</p>@endif
+                        @endforeach
+                    </div>
+
                     {{-- Guests --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-7">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-7" x-show="rateMode() === ''">
                         @foreach(['adults' => ['name' => 'num_adults', 'label' => 'Adults', 'hint' => 'Age 12 and above', 'min' => 1], 'children' => ['name' => 'num_children', 'label' => 'Children', 'hint' => 'Under 12', 'min' => 0]] as $key => $g)
                         <div class="flex items-center justify-between rounded-2xl border border-gray-200 px-4 py-3">
                             <div>
@@ -347,12 +467,12 @@
                     <div class="mt-4 space-y-3" x-cloak>
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" x-show="checkIn">
                             <span class="font-medium text-gray-900" x-text="formatDate(checkIn)"></span>
-                            <x-icon name="arrow-right" class="w-4 h-4 text-gray-400" />
-                            <span class="font-medium" :class="checkOut ? 'text-gray-900' : 'text-gray-500'" x-text="checkOut ? formatDate(checkOut) : 'Select check-out'"></span>
+                            <template x-if="!isDayVisit()"><x-icon name="arrow-right" class="w-4 h-4 text-gray-400" /></template>
+                            <span class="font-medium" x-show="!isDayVisit()" :class="checkOut ? 'text-gray-900' : 'text-gray-500'" x-text="checkOut ? formatDate(checkOut) : 'Select check-out'"></span>
                             <span class="badge bg-gray-100 text-gray-600" x-show="nights() > 0" x-text="`${nights()} ${nights() === 1 ? 'night' : 'nights'}`"></span>
                             <button type="button" class="text-xs text-gray-500 underline hover:text-gray-800 ml-auto" @click="clearDates()">Clear dates</button>
                         </div>
-                        <p class="text-sm text-gray-500" x-show="!checkIn && calendarReady">Select your check-in date, then your check-out date.</p>
+                        <p class="text-sm text-gray-500" x-show="!checkIn && calendarReady" x-text="isDayVisit() ? 'Select the day of your visit.' : 'Select your check-in date, then your check-out date.'"></p>
 
                         <div x-show="availability === 'checking'" class="flex items-center gap-2 text-sm text-gray-500" role="status">
                             <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
@@ -368,6 +488,69 @@
                         </div>
                     </div>
                     @error('availability')<p class="form-error">{{ $message }}</p>@enderror
+
+                    {{-- Rate-card package: stay, per-person prices and add-ons for the chosen dates --}}
+                    <div x-show="rateMode() === 'package'" data-pre-hidden class="mt-7 space-y-6">
+                        <div x-show="checkIn && checkOut && !stayCode()" class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-sm text-amber-900" role="alert">
+                            Package stays here are <span class="font-semibold" x-text="packageStays().join(', ') || 'not yet priced for these dates'"></span>.
+                            Please choose dates that match one of them.
+                        </div>
+
+                        <template x-if="stayCode() && room && roomPrices()">
+                            <div>
+                                <div class="form-label">Price per person · <span x-text="`${stayCode()} ${room.name}`"></span></div>
+                                <div class="rounded-2xl border border-gray-200 overflow-x-auto relative">
+                                    <table class="w-full text-sm">
+                                        <thead class="bg-gray-50 text-xs text-gray-500">
+                                            <tr><th class="text-left font-medium px-3 sm:px-4 py-2"><span class="sr-only">Guest</span></th><th class="text-right font-medium px-3 sm:px-4 py-2">Malaysian</th><th class="text-right font-medium px-3 sm:px-4 py-2">Non-Malaysian</th></tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100">
+                                            <template x-for="row in priceRows()" :key="row.label">
+                                                <tr><td class="px-3 sm:px-4 py-2 text-gray-700" x-text="row.label"></td><td class="px-3 sm:px-4 py-2 text-right tabular-nums whitespace-nowrap" x-text="row.my"></td><td class="px-3 sm:px-4 py-2 text-right tabular-nums whitespace-nowrap" x-text="row.intl"></td></tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <p class="form-hint">Includes SST and tourism tax. Children 0–6 are priced by our team.</p>
+                            </div>
+                        </template>
+
+                        <div x-show="availableAddOns().length">
+                            <div class="form-label">Add-ons <span class="font-normal text-gray-500">(optional)</span></div>
+                            <div class="space-y-2">
+                                <template x-for="a in availableAddOns()" :key="a.id">
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl border border-gray-200 px-4 py-3">
+                                        <div class="min-w-0">
+                                            <label :for="`addon_${a.id}`" class="font-semibold text-gray-900 text-sm" x-text="a.name"></label>
+                                            <div class="text-xs text-gray-500" x-text="addOnText(a)"></div>
+                                            <div class="text-xs text-amber-700 mt-0.5" x-show="addOnProblem(a)" x-text="addOnProblem(a)"></div>
+                                        </div>
+                                        <template x-if="a.unit === 'way'">
+                                            <select :id="`addon_${a.id}`" :name="`addons[${a.id}]`" class="form-input sm:w-40" x-model.number="addons[a.id]">
+                                                <option value="0">Not needed</option>
+                                                <option value="1">One way</option>
+                                                <option value="2">Return (2 ways)</option>
+                                            </select>
+                                        </template>
+                                        <template x-if="a.unit !== 'way'">
+                                            <div class="flex items-center gap-2 shrink-0">
+                                                <button type="button" @click="bumpAddOn(a, -1)" :disabled="!(addons[a.id] > 0)" class="w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center text-gray-700 hover:border-forest-600 hover:text-forest-700 disabled:opacity-30"
+                                                        :aria-label="`Fewer guests: ${a.name}`"><x-icon name="minus" class="w-4 h-4" /></button>
+                                                <input type="number" :id="`addon_${a.id}`" :name="`addons[${a.id}]`" x-model.number="addons[a.id]" min="0" :max="groupSize()" inputmode="numeric"
+                                                       class="w-12 text-center font-semibold text-gray-900 border-0 bg-transparent p-0 focus:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none">
+                                                <button type="button" @click="bumpAddOn(a, 1)" :disabled="(addons[a.id] || 0) >= groupSize()" class="w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center text-gray-700 hover:border-forest-600 hover:text-forest-700 disabled:opacity-30"
+                                                        :aria-label="`More guests: ${a.name}`"><x-icon name="plus" class="w-4 h-4" /></button>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                            @foreach($errors->keys() as $k)
+                            @if(Str::startsWith($k, 'addons'))<p class="form-error">{{ $errors->first($k) }}</p>@endif
+                            @endforeach
+                        </div>
+                    </div>
+
                     <p class="form-error" x-show="stepError === 3" x-text="stepErrorText" x-cloak></p>
                 </section>
 
@@ -455,13 +638,33 @@
                         </div>
                         <template x-if="quoteState === 'ready'">
                             <div class="space-y-2 text-sm">
-                                <div class="flex justify-between text-gray-600"><span>Subtotal</span><span x-text="money(quote.subtotal)"></span></div>
-                                <div class="flex justify-between text-gray-600"><span>SST (6%)</span><span x-text="money(quote.tax)"></span></div>
-                                <div class="flex justify-between pt-2 border-t border-gray-200 font-bold text-base text-gray-900"><span>Total</span><span class="text-forest-700" x-text="money(quote.total)"></span></div>
+                                <template x-if="quote.method === 'rate_card'">
+                                    <ul class="space-y-1.5 pb-2 mb-1 border-b border-gray-200">
+                                        <template x-for="(line, i) in quote.lines" :key="i">
+                                            <li class="flex justify-between gap-4 text-gray-600">
+                                                <span class="min-w-0"><span x-text="line.description"></span> <span class="text-gray-500 whitespace-nowrap" x-text="line.unit_price === null ? `× ${line.qty}` : `${line.qty} × ${money(line.unit_price)}`"></span></span>
+                                                <span class="tabular-nums shrink-0" x-text="line.unit_price === null ? 'To confirm' : money(line.amount)"></span>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </template>
+                                <template x-if="quote.tax_label">
+                                    <div class="space-y-2">
+                                        <div class="flex justify-between text-gray-600"><span>Subtotal</span><span class="tabular-nums" x-text="money(quote.subtotal)"></span></div>
+                                        <div class="flex justify-between text-gray-600"><span x-text="quote.tax_label"></span><span class="tabular-nums" x-text="money(quote.tax)"></span></div>
+                                    </div>
+                                </template>
+                                <div class="flex justify-between pt-2 border-t border-gray-200 font-bold text-base text-gray-900"><span>Total</span><span class="text-forest-700 tabular-nums" x-text="money(quote.total)"></span></div>
+                                <template x-for="note in quote.notes" :key="note"><p class="text-xs text-gray-500" x-text="note"></p></template>
                             </div>
                         </template>
-                        <p x-show="quoteState === 'none'" class="text-sm text-gray-600">Pricing for day trips is confirmed by our team after review.</p>
-                        <p x-show="quoteState === 'error'" class="text-sm text-gray-600">We couldn't load an estimate right now. The final amount will be shown on your confirmation.</p>
+                        <template x-if="quoteState === 'none'">
+                            <div class="text-sm text-gray-600">
+                                <template x-for="note in (quote?.notes?.length ? quote.notes : ['Pricing for day trips is confirmed by our team after review.'])" :key="note"><p x-text="note"></p></template>
+                            </div>
+                        </template>
+                        <p x-show="quoteState === 'error' && !quoteError" class="text-sm text-gray-600">We couldn't load an estimate right now. The final amount will be shown on your confirmation.</p>
+                        <p x-show="quoteState === 'error' && quoteError" class="text-sm text-red-700" role="alert" x-text="quoteError"></p>
                     </div>
 
                     <div class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
@@ -470,7 +673,7 @@
                             <li>Bookings are subject to availability and confirmation by our team.</li>
                             <li>Payment details will be provided upon booking confirmation.</li>
                             <li>Foreign visitors are subject to higher rates as indicated.</li>
-                            <li>6% SST will be applied to the total amount.</li>
+                            <li x-show="quote?.method === 'legacy'">6% SST will be applied to the total amount.</li>
                         </ul>
                     </div>
 
@@ -541,7 +744,7 @@
 
 @push('scripts')
 <script>
-function bookingWizard(initial, catalog, startStep) {
+function bookingWizard(initial, catalog, startStep, rates) {
     const pad = (n) => String(n).padStart(2, '0');
     const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     const parseYmd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -549,6 +752,7 @@ function bookingWizard(initial, catalog, startStep) {
     return {
         ...initial,
         catalog,
+        rates,
         step: startStep,
         maxStep: startStep,
         stepLabels: @js($steps),
@@ -574,18 +778,24 @@ function bookingWizard(initial, catalog, startStep) {
         // Quote
         quote: null,
         quoteState: 'idle', // idle | loading | ready | none | error
+        quoteError: '',
+        quoteRequest: 0,
 
         submitting: false,
 
         get area() { return this.catalog[this.areaId] || null; },
         get pkg() { return this.type === 'package' && this.area ? (this.area.packages[this.packageId] || null) : null; },
         get acc() { return this.type === 'accommodation_only' && this.area ? (this.area.accommodations[this.accommodationId] || null) : null; },
+        get room() { return this.rateMode() === 'package' ? (this.area.rooms[this.roomId] || null) : null; },
 
         init() {
             this.$root.querySelectorAll('[data-pre-hidden]').forEach((el) => el.removeAttribute('data-pre-hidden'));
             // Drop a preselected package/room that doesn't belong to the chosen area.
             if (this.area && !this.area.packages[this.packageId]) this.packageId = '';
             if (this.area && !this.area.accommodations[this.accommodationId]) this.accommodationId = '';
+            if (this.area && !this.area.rooms[this.roomId]) this.roomId = '';
+            this.keepTypeOffered();
+            this.syncCounts();
 
             this.initCalendar();
             if (this.checkIn && this.checkOut) this.checkAvailability();
@@ -622,11 +832,32 @@ function bookingWizard(initial, catalog, startStep) {
             if (n === 2) {
                 if (this.type === 'package' && !this.pkg) return this.fail(2, 'Please choose a package.');
                 if (this.type === 'accommodation_only' && !this.acc) return this.fail(2, 'Please choose an accommodation.');
+                if (this.rateMode() === 'package' && !this.room) return this.fail(2, 'Please choose a room type.');
+                if (!this.offers(this.type)) return this.fail(2, 'Please choose how you would like to visit.');
             }
             if (n === 3) {
-                if (!(this.adults >= 1 && this.adults <= 20) || !(this.children >= 0 && this.children <= 20)) return this.fail(3, 'Group size must be 1–20 adults and 0–20 children.');
-                if (!this.checkIn || !this.checkOut) return this.fail(3, 'Please select both a check-in and a check-out date.');
-                if (this.checkOut <= this.checkIn) return this.fail(3, 'Check-out must be after check-in.');
+                const mode = this.rateMode();
+                if (mode === 'package') {
+                    if (this.paxSingle + this.paxTwin < 1) return this.fail(3, 'Add at least one adult (13 years and above).');
+                    if (this.paxTwin % 2 !== 0) return this.fail(3, 'Twin sharing is two adults to a room, so enter an even number.');
+                    if (this.groupSize() > 20) return this.fail(3, 'Groups of more than 20 guests: please contact us.');
+                } else if (mode === 'day_visit') {
+                    if (this.adults < 1) return this.fail(3, 'Add at least one adult, senior or person with accessibility needs.');
+                    if (this.adults > 20 || this.children > 20) return this.fail(3, 'Groups of more than 20 adults or 20 children: please contact us.');
+                } else if (!(this.adults >= 1 && this.adults <= 20) || !(this.children >= 0 && this.children <= 20)) {
+                    return this.fail(3, 'Group size must be 1–20 adults and 0–20 children.');
+                }
+                if (this.isDayVisit()) {
+                    if (!this.checkIn) return this.fail(3, 'Please select the day of your visit.');
+                } else {
+                    if (!this.checkIn || !this.checkOut) return this.fail(3, 'Please select both a check-in and a check-out date.');
+                    if (this.checkOut <= this.checkIn) return this.fail(3, 'Check-out must be after check-in.');
+                }
+                if (mode === 'package' && !this.stayCode()) return this.fail(3, `Package stays here are ${this.packageStays().join(', ')}. Please choose dates that match one of them.`);
+                if (mode === 'package') {
+                    const problem = this.availableAddOns().map((a) => this.addOnProblem(a)).find(Boolean);
+                    if (problem) return this.fail(3, problem);
+                }
                 if (this.availability === 'unavailable') return this.fail(3, 'Those dates are unavailable for your group. Please choose different dates.');
             }
             if (n === 4) {
@@ -665,10 +896,17 @@ function bookingWizard(initial, catalog, startStep) {
         onAreaChange() {
             this.packageId = '';
             this.accommodationId = '';
+            this.roomId = '';
             this.stepError = null;
+            this.keepTypeOffered();
+            this.onTypeChange();
+        },
+        onTypeChange() {
+            this.stepError = null;
+            this.syncCounts();
+            this.setCalendarMode();
             this.onResourceChange();
         },
-        onTypeChange() { this.stepError = null; this.onResourceChange(); },
         onResourceChange() {
             this.dayStatus = {};
             this.loadedMonths = new Set();
@@ -682,6 +920,40 @@ function bookingWizard(initial, catalog, startStep) {
             this.onResourceChange();
         },
         bump(key, delta) { this[key] = (parseInt(this[key]) || 0) + delta; this.onGuestsChange(); },
+        bumpPax(key, delta) {
+            this[key] = Math.min(20, Math.max(0, (parseInt(this[key]) || 0) + delta));
+            this.stepError = null;
+            this.syncCounts();
+            this.onResourceChange();
+        },
+        bumpVisitor(id, delta) {
+            this.visitors[id] = Math.min(100, Math.max(0, (parseInt(this.visitors[id]) || 0) + delta));
+            this.stepError = null;
+            this.syncCounts();
+        },
+        bumpAddOn(a, delta) {
+            this.addons[a.id] = Math.min(this.groupSize(), Math.max(0, (parseInt(this.addons[a.id]) || 0) + delta));
+            this.stepError = null;
+        },
+        // Keep num_adults / num_children (availability, the bookings table) in
+        // step with the detailed counts. The server derives them the same way.
+        syncCounts() {
+            const mode = this.rateMode();
+            if (mode === 'package') {
+                this.adults = this.paxSingle + this.paxTwin;
+                this.children = this.paxChild + this.paxInfant;
+            } else if (mode === 'day_visit') {
+                let adults = 0, children = 0;
+                for (const c of this.rates.visitorCategories) {
+                    const n = parseInt(this.visitors[c.id]) || 0;
+                    if (c.code.startsWith('CHILD')) children += n; else adults += n;
+                }
+                this.adults = adults;
+                this.children = children;
+            } else {
+                this.adults = Math.min(20, Math.max(1, parseInt(this.adults) || 1));
+            }
+        },
         onDatesChange() {
             if (this.fp) this.fp.setDate([this.checkIn, this.checkOut].filter(Boolean), false);
             this.checkAvailability();
@@ -692,6 +964,82 @@ function bookingWizard(initial, catalog, startStep) {
             this.availability = 'idle';
         },
         areaHas(kind) { return this.area && Object.keys(this.area[kind]).length > 0; },
+
+        // ---------- Booking types and rate-card pricing ----------
+        offeredTypes() { return this.area ? this.area.types : []; },
+        offers(t) { return this.offeredTypes().includes(t); },
+        keepTypeOffered() {
+            if (this.area && !this.offers(this.type) && this.offeredTypes().length) this.type = this.offeredTypes()[0];
+        },
+        isDayVisit() { return this.type === 'day_trip'; },
+        // 'package' = priced by room/occupancy; 'day_visit' = priced by visitor category; '' = the original form.
+        rateMode() {
+            if (this.type === 'package' && this.area && Object.keys(this.area.rooms).length) return 'package';
+            if (this.type === 'day_trip' && this.dayVisitPriced()) return 'day_visit';
+            return '';
+        },
+        // The ACTIVE rate card covering the visit date (or today, before a date is chosen).
+        card() {
+            const day = this.checkIn || ymd(new Date());
+            return this.rates.cards.find((c) => c.from <= day && c.to >= day) || (this.checkIn ? null : this.rates.cards[0]) || null;
+        },
+        dayVisitPriced() { return !!(this.area && this.card()?.dayVisit?.[this.areaId]); },
+        packageStays() { return Object.values(this.card()?.packages?.[this.areaId]?.stays || {}); },
+        stayCode() { return this.card()?.packages?.[this.areaId]?.stays?.[this.nights()] || ''; },
+        roomPrices() { return this.card()?.packages?.[this.areaId]?.prices?.[this.roomId]?.[this.stayCode()] || null; },
+        priceRows() {
+            const p = this.roomPrices() || {};
+            const fmt = (v) => (v === undefined ? '—' : this.money(v));
+            return [['SINGLE', 'Adult, single room'], ['TWIN', 'Adult, twin sharing'], ['KID', 'Child 7–12']]
+                .filter(([occ]) => p.LOCAL?.[occ] !== undefined || p.INTL?.[occ] !== undefined)
+                .map(([occ, label]) => ({ label, my: fmt(p.LOCAL?.[occ]), intl: fmt(p.INTL?.[occ]) }));
+        },
+        roomFrom(roomId) {
+            const byStay = this.card()?.packages?.[this.areaId]?.prices?.[roomId];
+            if (!byStay) return '';
+            const all = Object.values(byStay).flatMap((m) => Object.values(m.LOCAL || {}));
+            return all.length ? `From ${this.money(Math.min(...all))} per person (Malaysian)` : '';
+        },
+        groupSize() { return this.paxSingle + this.paxTwin + this.paxChild + this.paxInfant; },
+        availableAddOns() { return this.rateMode() === 'package' ? (this.card()?.addOns?.[this.areaId] || []) : []; },
+        addOnText(a) {
+            const per = a.unit === 'way' ? 'per way' : 'per guest';
+            const rate = a.my === a.intl ? `${this.money(a.my)} ${per}` : `${this.money(a.my)} ${per} Malaysian · ${this.money(a.intl)} non-Malaysian`;
+            const rules = [a.minPax && `min. ${a.minPax} guests`, a.maxPax && `max. ${a.maxPax} guests`, a.minDays && `stays of ${a.minDays}+ days`].filter(Boolean);
+            return rules.length ? `${rate} · ${rules.join(', ')}` : rate;
+        },
+        addOnProblem(a) {
+            const qty = parseInt(this.addons[a.id]) || 0;
+            if (!qty) return '';
+            const group = this.groupSize();
+            const days = this.nights() + 1;
+            if (a.unit === 'way') {
+                if (a.maxPax && group > a.maxPax) return `${a.name} takes at most ${a.maxPax} guests; your group has ${group}.`;
+            } else {
+                if (qty > group) return `${a.name}: no more than the ${group} guests in your group.`;
+                if (a.minPax && qty < a.minPax) return `${a.name} needs at least ${a.minPax} guests.`;
+                if (a.maxPax && qty > a.maxPax) return `${a.name} takes at most ${a.maxPax} guests.`;
+            }
+            if (a.minDays && this.nights() && days < a.minDays) return `${a.name} is only available on stays of ${a.minDays} days or more.`;
+            return '';
+        },
+        visitorRateText(categoryId) {
+            const rows = (this.card()?.dayVisit?.[this.areaId] || []).filter((r) => r.category === categoryId);
+            const c = this.rates.visitorCategories.find((x) => x.id === categoryId);
+            const ages = c && c.min !== null ? (c.max !== null ? `Age ${c.min}–${c.max}` : `Age ${c.min}+`) : 'Any age';
+            if (!rows.length) return ages;
+            const r = rows[0];
+            if (!r.my && !r.intl) return `${ages} · Free`;
+            return `${ages} · ${this.money(r.my)} Malaysian · ${this.money(r.intl)} non-Malaysian`;
+        },
+        setCalendarMode() {
+            if (!this.fp) return;
+            const mode = this.isDayVisit() ? 'single' : 'range';
+            if (this.fp.config.mode === mode) return;
+            this.fp.set('mode', mode);
+            if (mode === 'single' && this.checkIn) { this.checkOut = this.checkIn; this.fp.setDate(this.checkIn, false); }
+            else { this.clearDates(); }
+        },
         resourceKey() {
             if (this.type === 'package' && this.packageId) return `package_id=${this.packageId}`;
             if (this.type === 'accommodation_only' && this.accommodationId) return `accommodation_type_id=${this.accommodationId}`;
@@ -706,15 +1054,18 @@ function bookingWizard(initial, catalog, startStep) {
             const wide = window.matchMedia('(min-width: 768px)');
             this.fp = flatpickr(this.$refs.calendar, {
                 inline: true,
-                mode: 'range',
+                mode: this.isDayVisit() ? 'single' : 'range',
                 minDate: 'today',
                 maxDate: new Date().fp_incr(548), // ~18 months, same horizon as the availability endpoint
                 showMonths: wide.matches ? 2 : 1,
-                defaultDate: [this.checkIn, this.checkOut].filter(Boolean),
+                defaultDate: this.isDayVisit() ? [this.checkIn].filter(Boolean) : [this.checkIn, this.checkOut].filter(Boolean),
                 locale: { firstDayOfWeek: 1 },
                 monthSelectorType: 'static',
                 onChange: (dates) => {
-                    if (dates.length === 2 && ymd(dates[0]) !== ymd(dates[1])) {
+                    if (this.isDayVisit()) {
+                        // A day visit starts and ends on the same day.
+                        this.checkIn = this.checkOut = dates.length ? ymd(dates[0]) : '';
+                    } else if (dates.length === 2 && ymd(dates[0]) !== ymd(dates[1])) {
                         this.checkIn = ymd(dates[0]);
                         this.checkOut = ymd(dates[1]);
                     } else {
@@ -794,21 +1145,24 @@ function bookingWizard(initial, catalog, startStep) {
 
         // ---------- Quote ----------
         async loadQuote() {
-            const key = this.resourceKey();
-            if (!key) { this.quoteState = 'none'; return; }
             if (!this.nationality || !this.checkIn || !this.checkOut) { this.quoteState = 'error'; return; }
             this.quoteState = 'loading';
+            this.quoteError = '';
+            // The pricing fields of the form, without the booker's contact details.
+            const params = new URLSearchParams();
+            const skip = ['_token', 'contact_name', 'contact_email', 'contact_phone', 'special_requests'];
+            for (const [k, v] of new FormData(this.$refs.form)) if (!skip.includes(k)) params.append(k, v);
+            const ticket = ++this.quoteRequest;
             try {
-                const params = new URLSearchParams({
-                    contact_nationality: this.nationality, check_in_date: this.checkIn,
-                    check_out_date: this.checkOut, num_adults: this.adults,
-                });
-                const res = await fetch(`{{ route('booking.quote') }}?${key}&${params}`, { headers: { Accept: 'application/json' } });
+                const res = await fetch(`{{ route('booking.quote') }}?${params}`, { headers: { Accept: 'application/json' } });
+                const data = await res.json();
+                if (ticket !== this.quoteRequest) return;
+                if (res.status === 422) { this.quoteError = Object.values(data.errors || {})[0]?.[0] || ''; throw new Error(422); }
                 if (!res.ok) throw new Error(res.status);
-                this.quote = await res.json();
-                this.quoteState = 'ready';
+                this.quote = data;
+                this.quoteState = ['quote_request', 'to_confirm'].includes(data.method) ? 'none' : 'ready';
             } catch (e) {
-                this.quoteState = 'error';
+                if (ticket === this.quoteRequest) this.quoteState = 'error';
             }
         },
 
@@ -822,18 +1176,36 @@ function bookingWizard(initial, catalog, startStep) {
         },
         money(n) { return 'RM ' + Number(n).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
         experienceLabel() {
-            if (this.pkg) return `${this.pkg.name} (${this.pkg.duration} ${this.pkg.duration === 1 ? 'day' : 'days'})`;
+            if (this.pkg) {
+                const room = this.room ? ` · ${this.room.name}` : '';
+                return `${this.pkg.name} (${this.pkg.duration} ${this.pkg.duration === 1 ? 'day' : 'days'})${room}`;
+            }
             if (this.acc) return `${this.acc.name} · ${this.typeLabels.accommodation_only}`;
-            if (this.type === 'day_trip' && this.area) return this.typeLabels.day_trip;
+            if ((this.type === 'day_trip' || this.type === 'customised') && this.area) return this.typeLabels[this.type];
             return '';
         },
         datesLabel() {
             if (!this.checkIn) return '';
+            if (this.isDayVisit()) return this.formatDate(this.checkIn);
             const out = this.checkOut ? ` → ${this.formatDate(this.checkOut)}` : '';
             const n = this.nights();
             return `${this.formatDate(this.checkIn)}${out}${n ? ` (${n} ${n === 1 ? 'night' : 'nights'})` : ''}`;
         },
         guestsLabel() {
+            const plural = (n, one, many) => `${n} ${n == 1 ? one : many}`;
+            const mode = this.rateMode();
+            if (mode === 'package') {
+                return [
+                    this.paxSingle && plural(this.paxSingle, 'adult single', 'adults single'),
+                    this.paxTwin && plural(this.paxTwin, 'adult twin sharing', 'adults twin sharing'),
+                    this.paxChild && plural(this.paxChild, 'child 7–12', 'children 7–12'),
+                    this.paxInfant && plural(this.paxInfant, 'child 0–6', 'children 0–6'),
+                ].filter(Boolean).join(', ') || '—';
+            }
+            if (mode === 'day_visit') {
+                return this.rates.visitorCategories.filter((c) => this.visitors[c.id] > 0)
+                    .map((c) => `${this.visitors[c.id]} × ${c.name}`).join(', ') || '—';
+            }
             const a = `${this.adults} ${this.adults == 1 ? 'adult' : 'adults'}`;
             return this.children > 0 ? `${a}, ${this.children} ${this.children == 1 ? 'child' : 'children'}` : a;
         },

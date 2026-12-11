@@ -123,18 +123,7 @@
         @endif
 
         <div class="bg-gray-50 px-6 sm:px-7 py-5 space-y-2 border-t border-gray-100">
-            <div class="flex justify-between text-sm text-gray-600">
-                <span>Subtotal</span>
-                <span class="tabular-nums">RM {{ number_format($booking->subtotal, 2) }}</span>
-            </div>
-            <div class="flex justify-between text-sm text-gray-600">
-                <span>SST (6%)</span>
-                <span class="tabular-nums">RM {{ number_format($booking->tax, 2) }}</span>
-            </div>
-            <div class="flex justify-between font-bold text-lg text-gray-900 pt-2 border-t border-gray-200">
-                <span>Total amount</span>
-                <span class="text-forest-700 tabular-nums">RM {{ number_format($booking->total_amount, 2) }}</span>
-            </div>
+            @include('bookings.price-summary', ['totalLabel' => 'Total amount', 'totalClass' => 'flex justify-between font-bold text-lg text-gray-900 pt-2 border-t border-gray-200'])
         </div>
     </div>
 

@@ -9,6 +9,8 @@ use App\Models\Package;
 use App\Services\AvailabilityResult;
 use App\Services\AvailabilityService;
 use App\Services\BookingCreationService;
+use App\Services\Rates\BookingPricer;
+use App\Services\Rates\BookingRateOptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -18,8 +20,11 @@ class BookingController extends Controller
     {
         $areas = ConservationArea::active()
             ->with(['packages' => fn($q) => $q->where('is_active', true),
-                    'accommodationTypes' => fn($q) => $q->where('is_active', true)])
+                    'accommodationTypes' => fn($q) => $q->where('is_active', true),
+                    'bookingTypes',
+                    'rateRoomTypes' => fn($q) => $q->where('is_active', true)->orderBy('sort_order')])
             ->get();
+        $rateOptions = app(BookingRateOptions::class)->forWizard();
         $selectedArea = null;
         $selectedPackage = null;
 
@@ -34,26 +39,30 @@ class BookingController extends Controller
             $selectedPackage = Package::find($request->package);
         }
 
-        return view('booking.create', compact('areas', 'selectedArea', 'selectedPackage'));
+        return view('booking.create', compact('areas', 'selectedArea', 'selectedPackage', 'rateOptions'));
     }
 
     public function store(Request $request)
     {
+        $request->merge(BookingPricer::deriveCounts($request->all()));
+
         $validated = $request->validate([
             'conservation_area_id' => 'required|exists:conservation_areas,id',
             'package_id' => 'nullable|exists:packages,id',
             'accommodation_type_id' => 'nullable|exists:accommodation_types,id',
-            'booking_type' => 'required|in:package,accommodation_only,day_trip',
+            'booking_type' => 'required|in:' . implode(',', BookingPricer::TYPES),
             'contact_name' => 'required|string|max:255',
             'contact_email' => 'required|email|max:255',
             'contact_phone' => 'required|string|max:30',
             'contact_nationality' => 'required|string|max:100',
             'check_in_date' => 'required|date|after_or_equal:today',
-            'check_out_date' => 'required|date|after:check_in_date',
+            'check_out_date' => 'required|date|' . BookingPricer::checkOutRule($request->input('booking_type')),
             'num_adults' => 'required|integer|min:1|max:20',
             'num_children' => 'required|integer|min:0|max:20',
             'special_requests' => 'nullable|string|max:1000',
-        ]);
+        ] + BookingPricer::rules());
+
+        BookingPricer::assertOffered((int) $validated['conservation_area_id'], $validated['booking_type']);
 
         try {
             $booking = app(BookingCreationService::class)->create($validated);
@@ -145,14 +154,19 @@ class BookingController extends Controller
      */
     public function quote(Request $request)
     {
+        $request->merge(BookingPricer::deriveCounts($request->all()));
+
         $validated = $request->validate([
+            'conservation_area_id' => 'nullable|exists:conservation_areas,id',
+            'booking_type' => 'nullable|in:' . implode(',', BookingPricer::TYPES),
             'package_id' => 'nullable|exists:packages,id',
             'accommodation_type_id' => 'nullable|exists:accommodation_types,id',
             'contact_nationality' => 'required|string|max:100',
             'check_in_date' => 'required|date',
-            'check_out_date' => 'required|date|after:check_in_date',
+            'check_out_date' => 'required|date|' . BookingPricer::checkOutRule($request->input('booking_type')),
             'num_adults' => 'required|integer|min:1|max:20',
-        ]);
+            'num_children' => 'nullable|integer|min:0|max:20',
+        ] + BookingPricer::rules());
 
         return response()->json(app(BookingCreationService::class)->quote($validated));
     }
@@ -160,7 +174,7 @@ class BookingController extends Controller
     public function confirmation(string $ref)
     {
         $booking = Booking::where('booking_ref', $ref)
-            ->with(['conservationArea', 'package', 'accommodationType'])
+            ->with(['conservationArea', 'package', 'accommodationType', 'priceLines'])
             ->firstOrFail();
 
         return view('booking.confirmation', compact('booking'));

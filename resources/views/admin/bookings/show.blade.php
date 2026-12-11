@@ -133,15 +133,7 @@
         <div class="bg-white rounded-xl border border-gray-200 p-5">
             <h3 class="font-display font-bold text-gray-900 mb-4">Financial Summary</h3>
             <div class="space-y-2 text-sm">
-                <div class="flex justify-between text-gray-600">
-                    <span>Subtotal</span><span>RM {{ number_format($booking->subtotal, 2) }}</span>
-                </div>
-                <div class="flex justify-between text-gray-600">
-                    <span>SST (6%)</span><span>RM {{ number_format($booking->tax, 2) }}</span>
-                </div>
-                <div class="flex justify-between font-bold text-base text-gray-900 pt-2 border-t border-gray-100">
-                    <span>Total</span><span class="text-forest-700">RM {{ number_format($booking->total_amount, 2) }}</span>
-                </div>
+                @include('bookings.price-summary', ['totalClass' => 'flex justify-between font-bold text-base text-gray-900 pt-2 border-t border-gray-100'])
             </div>
             <div class="mt-4 pt-4 border-t border-gray-100">
                 <div class="text-xs text-gray-400 mb-2">Payment Status</div>

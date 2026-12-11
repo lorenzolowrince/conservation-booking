@@ -127,7 +127,7 @@ class BookingWizardEndpointsTest extends TestCase
 
         $this->getJson(route('booking.quote', $params + ['contact_nationality' => 'Malaysian']))
             ->assertOk()
-            ->assertExactJson(['subtotal' => 750, 'tax' => 45, 'total' => 795]);
+            ->assertJson(['subtotal' => 750, 'tax' => 45, 'total' => 795, 'method' => 'legacy']);
 
         $this->getJson(route('booking.quote', $params + ['contact_nationality' => 'British']))
             ->assertOk()
