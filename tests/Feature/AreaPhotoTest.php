@@ -129,4 +129,20 @@ class AreaPhotoTest extends TestCase
             ->assertSee('Cover photo')
             ->assertSee('Gallery');
     }
+
+    public function test_default_photo_and_credit_are_used_until_one_is_uploaded(): void
+    {
+        $area = $this->area->fresh();
+        $this->assertStringEndsWith('images/areas/danum-canopy-1280.webp', $area->cover_image_url);
+        $this->assertSame('Gido', $area->cover_credit['author']);
+
+        $this->get(route('areas.show', 'danum-valley'))->assertOk()->assertSee('danum-canopy-1280.webp', false)->assertSee('CC BY 2.0');
+        $this->get(route('credits'))->assertOk()->assertSee('Gido')->assertSee('Christopher Michel');
+
+        // An uploaded photo replaces the default, and needs no credit.
+        $this->actingAs($this->admin())->post(route('admin.areas.cover.update', $this->area), ['cover' => $this->photo()]);
+        $area = $this->area->fresh();
+        $this->assertStringContainsString('/storage/areas/dvca/', $area->cover_image_url);
+        $this->assertNull($area->cover_credit);
+    }
 }

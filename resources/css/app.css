@@ -451,10 +451,12 @@
    (--tint is set per area from config/areas.php). */
 .area-scrim {
     background: linear-gradient(to top,
-        color-mix(in oklab, var(--tint, #0e1c13) 95%, transparent) 0%,
-        color-mix(in oklab, var(--tint, #0e1c13) 55%, transparent) 42%,
-        transparent 78%);
+        color-mix(in oklab, var(--tint, #0e1c13) 94%, transparent) 0%,
+        color-mix(in oklab, var(--tint, #0e1c13) 72%, transparent) 40%,
+        color-mix(in oklab, var(--tint, #0e1c13) 28%, transparent) 68%,
+        transparent 90%);
 }
+.area-scrim + div { text-shadow: 0 1px 14px rgb(0 0 0 / 0.35); }
 
 /* Area page hero over a photo: the area's tint from the left and bottom. */
 .area-hero-scrim {

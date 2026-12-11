@@ -141,12 +141,9 @@
             </div>
         </form>
         <p class="text-xs text-gray-500 text-center mt-3">No payment now — our team confirms every request.</p>
-        @if($hero && $hero['credit'])
-            {{-- Required by the photo's CC BY licence --}}
-            <p class="mt-2 text-center sm:text-right text-[11px] text-gray-500">
-                Photo: <a href="{{ $hero['credit']['url'] }}" class="underline decoration-gray-300 underline-offset-2 hover:text-gray-800" rel="noopener">{{ $hero['credit']['title'] }}</a>
-                by {{ $hero['credit']['author'] }}, <a href="{{ $hero['credit']['license_url'] }}" class="underline decoration-gray-300 underline-offset-2 hover:text-gray-800" rel="noopener license">{{ $hero['credit']['license'] }}</a>
-            </p>
+        @if($hero)
+            {{-- Required by the photo's licence --}}
+            <x-photo-credit :credit="$hero['credit']" class="mt-2 text-center sm:text-right" />
         @endif
     </div>
 </section>

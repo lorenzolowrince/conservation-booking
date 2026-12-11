@@ -43,40 +43,75 @@ class ConservationArea extends Model
     }
 
     /**
-     * Public URL of the cover photo, or null when the file isn't actually
-     * present (so views can fall back to the illustrated placeholder rather
-     * than a broken image). Looks in public/images/ first — the place to
-     * commit official photos, e.g. public/images/areas/dvca.jpg — then the
-     * public storage disk.
+     * The cover photo, resolved once: an admin upload (WebP sizes, see
+     * ResponsiveImage), a file placed by hand in public/images/ or on the
+     * public disk, or the area's default photo from config/areas.php.
+     * Null when there is none, so views can fall back to a plain panel.
+     *
+     * @return array{url: string, srcset: ?string, position: string, credit: ?array}|null
      */
-    public function getCoverImageUrlAttribute(): ?string
+    public function cover(): ?array
     {
-        if (! $this->cover_image) {
-            return null;
+        if (! $this->coverResolved) {
+            $this->coverCache = $this->resolveCover();
+            $this->coverResolved = true;
         }
 
-        // Uploaded through the admin: a set of WebP sizes (see ResponsiveImage).
-        if (ResponsiveImage::isKey($this->cover_image)) {
-            return ResponsiveImage::exists($this->cover_image) ? ResponsiveImage::url($this->cover_image) : null;
+        return $this->coverCache;
+    }
+
+    private ?array $coverCache = null;
+
+    private bool $coverResolved = false;
+
+    private function resolveCover(): ?array
+    {
+        $position = $this->identity['photo']['position'] ?? '50% 50%';
+        $image = $this->cover_image;
+
+        if ($image && ResponsiveImage::isKey($image) && ResponsiveImage::exists($image)) {
+            return ['url' => ResponsiveImage::url($image), 'srcset' => ResponsiveImage::srcset($image), 'position' => '50% 50%', 'credit' => null];
+        }
+        if ($image && ! ResponsiveImage::isKey($image)) {
+            if (is_file(public_path('images/'.$image))) {
+                return ['url' => asset('images/'.$image), 'srcset' => null, 'position' => '50% 50%', 'credit' => null];
+            }
+            if (Storage::disk('public')->exists($image)) {
+                return ['url' => Storage::disk('public')->url($image), 'srcset' => null, 'position' => '50% 50%', 'credit' => null];
+            }
         }
 
-        if (is_file(public_path('images/' . $this->cover_image))) {
-            return asset('images/' . $this->cover_image);
-        }
+        $photo = $this->identity['photo'] ?? null;
+        if ($photo && is_file(public_path($photo['src'].'-'.$photo['widths'][0].'.webp'))) {
+            $widths = $photo['widths'];
+            $mid = collect($widths)->first(fn ($w) => $w >= 1280) ?? end($widths);
 
-        if (Storage::disk('public')->exists($this->cover_image)) {
-            return Storage::disk('public')->url($this->cover_image);
+            return [
+                'url' => asset("{$photo['src']}-{$mid}.webp"),
+                'srcset' => collect($widths)->map(fn ($w) => asset("{$photo['src']}-{$w}.webp")." {$w}w")->implode(', '),
+                'position' => $position,
+                'credit' => $photo['credit'] ?? null,
+            ];
         }
 
         return null;
     }
 
-    /** srcset for an uploaded cover, or null for a single hand-placed file. */
+    /** Public URL of the cover photo (see cover()), or null. */
+    public function getCoverImageUrlAttribute(): ?string
+    {
+        return $this->cover()['url'] ?? null;
+    }
+
     public function getCoverImageSrcsetAttribute(): ?string
     {
-        return ResponsiveImage::isKey($this->cover_image) && $this->cover_image_url
-            ? ResponsiveImage::srcset($this->cover_image)
-            : null;
+        return $this->cover()['srcset'] ?? null;
+    }
+
+    /** Attribution for a licensed default photo; null for the area's own photos. */
+    public function getCoverCreditAttribute(): ?array
+    {
+        return $this->cover()['credit'] ?? null;
     }
 
     /**
@@ -104,7 +139,7 @@ class ConservationArea extends Model
     /**
      * Visual identity from config/areas.php (theme, headline, colours).
      *
-     * @return array{theme: string, headline: ?string, tint: string, accent: string, palette: int}
+     * @return array{theme: string, headline: ?string, tint: string, accent: string, photo?: array}
      */
     public function getIdentityAttribute(): array
     {

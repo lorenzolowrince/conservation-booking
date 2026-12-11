@@ -56,6 +56,19 @@ class HomeController extends Controller
         return view('contact');
     }
 
+    /** Attribution for the licensed photos the site shows. */
+    public function credits()
+    {
+        $areas = ConservationArea::active()->get();
+
+        $credits = collect([['place' => 'Homepage', 'href' => route('home'), 'credit' => $this->heroImage($areas->filter->is_featured)['credit'] ?? null]])
+            ->concat($areas->map(fn ($a) => ['place' => $a->short_name, 'href' => route('areas.show', $a->slug), 'credit' => $a->cover_credit]))
+            ->filter(fn ($c) => $c['credit'])
+            ->values();
+
+        return view('credits', compact('credits'));
+    }
+
     /**
      * Species named in each area's wildlife list, merged across areas
      * ("Orangutan" and "Bornean Orangutan" are one entry), most widespread first.

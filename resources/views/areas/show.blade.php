@@ -24,7 +24,8 @@
 <header class="relative isolate overflow-hidden bg-(--tint) text-white" style="--tint: {{ $identity['tint'] }}; --accent: {{ $identity['accent'] }}">
     @if($area->cover_image_url)
         <img src="{{ $area->cover_image_url }}" @if($area->cover_image_srcset) srcset="{{ $area->cover_image_srcset }}" sizes="100vw" @endif
-             alt="" fetchpriority="high" decoding="async" width="1920" height="1080" class="absolute inset-0 -z-10 w-full h-full object-cover">
+             alt="" fetchpriority="high" decoding="async" width="1920" height="1080" class="absolute inset-0 -z-10 w-full h-full object-cover"
+             style="object-position: {{ $area->cover()['position'] }}">
         <div class="area-hero-scrim absolute inset-0 -z-10" aria-hidden="true"></div>
     @else
         <div class="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_85%_5%,color-mix(in_oklab,var(--accent)_28%,transparent),transparent_62%),radial-gradient(55%_60%_at_8%_15%,rgb(75_119_85/0.28),transparent_65%)]" aria-hidden="true"></div>
@@ -72,6 +73,7 @@
     </dl>
 </div>
 @endif
+<x-photo-credit :credit="$area->cover_credit" class="container-page mt-3 text-right" />
 
 <div class="container-page py-14 sm:py-16 lg:py-20">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14">

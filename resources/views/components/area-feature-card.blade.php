@@ -31,8 +31,9 @@
                     {{ $area->location }}
                 @endif
             </span>
-            <span class="inline-flex items-center gap-1.5 font-semibold shrink-0">
-                Explore <x-icon name="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+            <span class="inline-flex items-center gap-1.5 shrink-0 rounded-full bg-white/15 ring-1 ring-white/30 backdrop-blur-sm px-3.5 py-1.5 font-semibold
+                         transition-colors duration-300 group-hover:bg-white group-hover:text-forest-950">
+                Explore <x-icon name="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
             </span>
         </div>
     </div>
