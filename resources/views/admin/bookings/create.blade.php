@@ -5,8 +5,9 @@
 
 @section('content')
 
-<div class="max-w-3xl" x-data="adminBookingForm()">
-    <form action="{{ route('admin.bookings.store') }}" method="POST" class="space-y-6">
+<div class="max-w-3xl" x-data="adminBookingForm()" x-init="queueCheck()">
+    <form action="{{ route('admin.bookings.store') }}" method="POST" class="space-y-6" x-ref="form"
+          @change="queueCheck()" @input.debounce.600ms="queueCheck()">
         @csrf
 
         @if($errors->any())
@@ -152,6 +153,15 @@
                     <input type="text" name="contact_nationality" class="form-input" value="{{ old('contact_nationality', 'Malaysian') }}" required>
                 </div>
                 <div>
+                    <label class="form-label" for="channel">Received by <span class="text-red-500">*</span></label>
+                    <select id="channel" name="channel" class="form-input" required>
+                        <option value="">— How did the booking reach us? —</option>
+                        @foreach(\App\Models\Booking::CHANNELS as $value => $label)
+                        <option value="{{ $value }}" @selected(old('channel') === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
                     <label class="form-label">Assign to Staff</label>
                     <select name="assigned_to" class="form-input">
                         <option value="">— Unassigned —</option>
@@ -167,14 +177,63 @@
             </div>
         </div>
 
+        {{-- Live check: same availability rules as the public site --}}
+        <div class="bg-white rounded-xl border border-gray-200 p-6" aria-live="polite">
+            <h2 class="font-display font-bold text-gray-900 mb-3">Availability and price</h2>
+            <p class="text-sm text-gray-500" x-show="checkState === 'idle'">Choose the area, type, dates and guests to check availability before saving.</p>
+            <p class="text-sm text-gray-500" x-show="checkState === 'loading'">Checking…</p>
+            <p class="text-sm text-red-700" x-show="checkState === 'paused'" x-cloak>Booking changes are paused while the system is being updated.</p>
+            <div x-show="checkState === 'done'" x-cloak class="space-y-3 text-sm">
+                <template x-if="check.availability === null">
+                    <p class="text-gray-600">No capacity limit applies here (no package or accommodation selected, as for day visits and customised tours).</p>
+                </template>
+                <template x-if="check.availability && check.availability.available">
+                    <p class="rounded-lg bg-green-50 border border-green-200 text-green-800 px-3 py-2">
+                        <strong>Available.</strong> <span x-text="remainingText()"></span>
+                    </p>
+                </template>
+                <template x-if="check.availability && !check.availability.available">
+                    <p class="rounded-lg bg-red-50 border border-red-200 text-red-800 px-3 py-2">
+                        <strong>Not available.</strong> <span x-text="check.availability.message"></span>
+                        @if(auth()->user()->isAdmin()) It can only be saved with an override and a reason (below). @else An Admin can override this. @endif
+                    </p>
+                </template>
+                <template x-if="check.duplicate">
+                    <p class="rounded-lg bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2">
+                        <strong>Possible duplicate:</strong> booking <a :href="check.duplicate.url" class="underline font-semibold" target="_blank" x-text="check.duplicate.ref"></a>
+                        (<span x-text="check.duplicate.status"></span>) already exists for this email, area and dates.
+                    </p>
+                </template>
+                <div x-show="check.overlapping && check.overlapping.length">
+                    <p class="text-gray-600 mb-1">Other active bookings on these dates for the same package/accommodation:</p>
+                    <ul class="divide-y divide-gray-100 border border-gray-100 rounded-lg">
+                        <template x-for="b in check.overlapping" :key="b.ref">
+                            <li class="px-3 py-1.5 flex flex-wrap gap-x-3 text-xs">
+                                <a :href="b.url" target="_blank" class="font-semibold text-forest-700" x-text="b.ref"></a>
+                                <span x-text="b.name"></span><span class="text-gray-500" x-text="b.dates"></span>
+                                <span class="text-gray-500" x-text="b.pax + ' pax'"></span><span class="capitalize" x-text="b.status"></span>
+                            </li>
+                        </template>
+                    </ul>
+                </div>
+                <p x-show="check.quote" class="text-gray-800">
+                    Price: <strong x-text="check.quote ? 'RM ' + Number(check.quote.total).toLocaleString('en-MY', { minimumFractionDigits: 2 }) : ''"></strong>
+                    <span class="text-gray-500" x-text="check.quote && check.quote.tax_label ? '(' + check.quote.tax_label + ')' : ''"></span>
+                    <span class="text-gray-500" x-show="check.quote && ['quote_request','to_confirm'].includes(check.quote.method)">: to be priced by the team</span>
+                </p>
+                <p x-show="check.quote_error" class="text-red-700" x-text="check.quote_error"></p>
+            </div>
+            <p class="text-sm text-amber-800" x-show="checkState === 'incomplete'" x-cloak x-text="checkHint"></p>
+        </div>
+
         @if(auth()->user()->isAdmin())
         <div class="bg-amber-50 border border-amber-200 rounded-xl p-6">
             <label class="flex items-start gap-3">
                 <input type="hidden" name="override" value="0">
                 <input type="checkbox" name="override" value="1" x-model="override" class="mt-1 w-4 h-4 text-amber-600 rounded">
                 <div>
-                    <span class="font-semibold text-amber-900 text-sm">Override availability check</span>
-                    <p class="text-xs text-amber-700 mt-0.5">Only use this for a genuine operational reason (e.g. a confirmed arrangement outside the system). This is logged in the audit trail with your reason.</p>
+                    <span class="font-semibold text-amber-900 text-sm">Override availability and duplicate checks</span>
+                    <p class="text-xs text-amber-700 mt-0.5">Only use this for a genuine operational reason (e.g. a confirmed arrangement outside the system). It can overbook existing confirmed reservations. It is logged in the audit trail with your reason.</p>
                 </div>
             </label>
             <div x-show="override" class="mt-3">
@@ -227,6 +286,39 @@ function adminBookingForm() {
             return '';
         },
         addOns() { return this.card()?.addOns?.[this.areaId] || []; },
+
+        // Live availability/duplicate/price check (POST admin/bookings/check).
+        checkState: 'idle', check: {}, checkHint: '', checkTimer: null, checkTicket: 0,
+        queueCheck() {
+            clearTimeout(this.checkTimer);
+            this.checkTimer = setTimeout(() => this.runCheck(), 300);
+        },
+        async runCheck() {
+            if (!this.areaId || !this.checkIn) { this.checkState = 'idle'; return; }
+            const ticket = ++this.checkTicket;
+            this.checkState = 'loading';
+            const body = new FormData(this.$refs.form);
+            if (this.bookingType === 'day_trip') body.set('check_out_date', this.checkIn);
+            try {
+                const res = await fetch(@js(route('admin.bookings.check')), { method: 'POST', body, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                if (ticket !== this.checkTicket) return;
+                if (res.status === 503) { this.checkState = 'paused'; return; }
+                const data = await res.json();
+                if (ticket !== this.checkTicket) return;
+                if (!data.ready) { this.checkState = 'incomplete'; this.checkHint = (data.errors || [])[0] || ''; return; }
+                this.check = data;
+                this.checkState = 'done';
+            } catch (e) {
+                if (ticket === this.checkTicket) this.checkState = 'idle';
+            }
+        },
+        remainingText() {
+            const a = this.check.availability || {};
+            const parts = [];
+            if (a.accommodation) parts.push(`${a.accommodation.remaining_units} of ${a.accommodation.total_units} unit(s) free; this booking needs ${a.accommodation.units_required}.`);
+            if (a.package && a.package.capacity !== null) parts.push(`${a.package.remaining} of ${a.package.capacity} place(s) free.`);
+            return parts.join(' ');
+        },
     }
 }
 </script>

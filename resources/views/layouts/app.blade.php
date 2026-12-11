@@ -63,6 +63,8 @@
 
     @include('partials.footer')
 
+    @include('partials.system-status-banner', ['audience' => 'public'])
+
     @stack('scripts')
 </body>
 </html>

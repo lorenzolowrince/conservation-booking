@@ -3,9 +3,11 @@
 namespace App\Imports;
 
 use App\Models\AccommodationType;
+use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\ConservationArea;
 use App\Models\Package;
+use App\Services\AvailabilityService;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -124,9 +126,28 @@ class BookingsImport implements ToCollection, WithHeadingRow, WithCustomValueBin
             throw new \RuntimeException("Booking reference \"{$bookingRef}\" already exists.");
         }
 
-        DB::transaction(function () use ($data, $area, $package, $accommodationType, $checkIn, $checkOut, $subtotal, $tax, $totalAmount, $bookingRef) {
-            Booking::create([
+        // Active bookings take up places, so they get the same availability
+        // check as every other booking. Past (completed/cancelled) rows don't.
+        $status = $data['status'] ?? 'pending';
+        if (in_array($status, Booking::ACTIVE_STATUSES, true) && ($package || $accommodationType)) {
+            $availability = app(AvailabilityService::class)->checkAvailability([
+                'package_id' => $package?->id,
+                'accommodation_type_id' => $accommodationType?->id,
+                'check_in_date' => $checkIn->toDateString(),
+                'check_out_date' => $checkOut->toDateString(),
+                'num_adults' => (int) ($data['num_adults'] ?? 1) ?: 1,
+                'num_children' => (int) ($data['num_children'] ?? 0),
+            ]);
+            if (! $availability->available) {
+                throw new \RuntimeException("Not imported: {$availability->message} Create it on the New Booking screen with an override if it is genuine.");
+            }
+        }
+
+        DB::transaction(function () use ($data, $area, $package, $accommodationType, $checkIn, $checkOut, $subtotal, $tax, $totalAmount, $bookingRef, $rowNumber) {
+            $booking = Booking::create([
                 'booking_ref' => $bookingRef,
+                'source' => Booking::SOURCE_IMPORT,
+                'created_by' => auth()->id(),
                 'conservation_area_id' => $area->id,
                 'package_id' => $package?->id,
                 'accommodation_type_id' => $accommodationType?->id,
@@ -147,6 +168,12 @@ class BookingsImport implements ToCollection, WithHeadingRow, WithCustomValueBin
                 'payment_method' => $data['payment_method'] ?? null,
                 'special_requests' => $data['special_requests'] ?? null,
             ]);
+
+            ActivityLog::record(
+                ActivityLog::ACTION_BOOKING_IMPORTED,
+                $booking,
+                "Booking {$booking->booking_ref} imported from Excel (row {$rowNumber})."
+            );
         });
     }
 

@@ -17,5 +17,7 @@ Schedule::command('backup:run --type=scheduled')
 // Release inventory held by pending bookings that exceeded the hold window
 Schedule::command('bookings:expire-stale')
     ->everyFiveMinutes()
+    // Leave bookings alone while an update or maintenance is under way.
+    ->skip(fn () => ! app(\App\Services\SystemStatus::class)->isNormal())
     ->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/bookings-expire.log'));

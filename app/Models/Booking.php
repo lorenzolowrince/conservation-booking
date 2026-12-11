@@ -15,8 +15,27 @@ class Booking extends Model
     /** Statuses that consume package/accommodation inventory. */
     public const ACTIVE_STATUSES = ['pending', 'confirmed'];
 
+    /** Where the booking came from. */
+    public const SOURCE_PUBLIC = 'public';
+    public const SOURCE_ADMIN = 'admin';
+    public const SOURCE_IMPORT = 'import';
+
+    public const SOURCES = [
+        self::SOURCE_PUBLIC => 'Public website',
+        self::SOURCE_ADMIN => 'Admin (manual)',
+        self::SOURCE_IMPORT => 'Admin (import)',
+    ];
+
+    /** How a manual (admin) booking reached us. */
+    public const CHANNELS = [
+        'walk_in' => 'Walk-in',
+        'phone' => 'Telephone',
+        'email' => 'Email',
+        'other' => 'Other',
+    ];
+
     protected $fillable = [
-        'booking_ref', 'user_id', 'assigned_to', 'conservation_area_id', 'package_id',
+        'booking_ref', 'user_id', 'assigned_to', 'created_by', 'source', 'channel', 'conservation_area_id', 'package_id',
         'accommodation_type_id', 'contact_name', 'contact_email',
         'contact_phone', 'contact_nationality', 'booking_type',
         'check_in_date', 'check_out_date', 'num_adults', 'num_children',
@@ -43,6 +62,21 @@ class Booking extends Model
     public function assignedTo(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function sourceLabel(): string
+    {
+        return self::SOURCES[$this->source] ?? ucfirst((string) $this->source);
+    }
+
+    public function channelLabel(): ?string
+    {
+        return $this->channel ? (self::CHANNELS[$this->channel] ?? ucfirst($this->channel)) : null;
     }
 
     public function conservationArea(): BelongsTo

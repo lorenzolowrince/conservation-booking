@@ -11,7 +11,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One status lookup per request (reset between requests and jobs).
+        $this->app->scoped(\App\Services\SystemStatus::class);
     }
 
     /**

@@ -16,6 +16,14 @@ class ActivityLog extends Model
     public const ACTION_PAYMENT_UPDATED = 'payment.updated';
     public const ACTION_AVAILABILITY_BLOCKED = 'availability.blocked';
     public const ACTION_AVAILABILITY_UNBLOCKED = 'availability.unblocked';
+    public const ACTION_BOOKING_UPDATED = 'booking.updated';
+    public const ACTION_BOOKING_IMPORTED = 'booking.imported';
+    public const ACTION_SYSTEM_UPDATE_STARTED = 'system.update_started';
+    public const ACTION_SYSTEM_UPDATE_COMPLETED = 'system.update_completed';
+    public const ACTION_SYSTEM_UPDATE_FAILED = 'system.update_failed';
+    public const ACTION_SYSTEM_MAINTENANCE_STARTED = 'system.maintenance_started';
+    public const ACTION_SYSTEM_MAINTENANCE_ENDED = 'system.maintenance_ended';
+    public const ACTION_SYSTEM_RESTORED = 'system.restored';
 
     public const ACTIONS = [
         self::ACTION_BOOKING_CREATED,
@@ -26,6 +34,14 @@ class ActivityLog extends Model
         self::ACTION_PAYMENT_UPDATED,
         self::ACTION_AVAILABILITY_BLOCKED,
         self::ACTION_AVAILABILITY_UNBLOCKED,
+        self::ACTION_BOOKING_UPDATED,
+        self::ACTION_BOOKING_IMPORTED,
+        self::ACTION_SYSTEM_UPDATE_STARTED,
+        self::ACTION_SYSTEM_UPDATE_COMPLETED,
+        self::ACTION_SYSTEM_UPDATE_FAILED,
+        self::ACTION_SYSTEM_MAINTENANCE_STARTED,
+        self::ACTION_SYSTEM_MAINTENANCE_ENDED,
+        self::ACTION_SYSTEM_RESTORED,
     ];
 
     public $timestamps = false;

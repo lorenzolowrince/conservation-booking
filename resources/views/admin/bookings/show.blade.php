@@ -31,6 +31,16 @@
                     <div class="font-semibold capitalize">{{ str_replace('_', ' ', $booking->booking_type) }}</div>
                 </div>
                 <div>
+                    <div class="text-xs text-gray-400 uppercase tracking-wide mb-0.5">Source</div>
+                    <div class="font-semibold">
+                        {{ $booking->sourceLabel() }}@if($booking->channel), {{ $booking->channelLabel() }}@endif
+                    </div>
+                    <div class="text-xs text-gray-500">
+                        Created {{ $booking->created_at->format('d M Y H:i') }}
+                        @if($booking->createdBy) by {{ $booking->createdBy->name }}@elseif($booking->source === 'public') by the guest online @endif
+                    </div>
+                </div>
+                <div>
                     <div class="text-xs text-gray-400 uppercase tracking-wide mb-0.5">Conservation Area</div>
                     <div class="font-semibold">{{ $booking->conservationArea->name }}</div>
                 </div>
@@ -93,6 +103,39 @@
                     <div class="font-semibold">{{ $booking->contact_nationality }}</div>
                 </div>
             </div>
+
+            <details class="mt-5 pt-4 border-t border-gray-100" @if($errors->hasAny(['contact_name', 'contact_email', 'contact_phone', 'contact_nationality', 'special_requests', 'channel'])) open @endif>
+                <summary class="text-sm font-medium text-forest-700 cursor-pointer">Edit guest details</summary>
+                <form action="{{ route('admin.bookings.details', $booking) }}" method="POST" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    @csrf @method('PATCH')
+                    @foreach(['contact_name' => 'Full name', 'contact_email' => 'Email', 'contact_phone' => 'Phone', 'contact_nationality' => 'Nationality'] as $field => $label)
+                    <div>
+                        <label class="form-label text-xs" for="d-{{ $field }}">{{ $label }}</label>
+                        <input id="d-{{ $field }}" type="{{ $field === 'contact_email' ? 'email' : 'text' }}" name="{{ $field }}" class="form-input" required value="{{ old($field, $booking->$field) }}">
+                        @error($field)<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                    </div>
+                    @endforeach
+                    @if($booking->source === 'admin')
+                    <div>
+                        <label class="form-label text-xs" for="d-channel">Received by</label>
+                        <select id="d-channel" name="channel" class="form-input">
+                            <option value="">—</option>
+                            @foreach(\App\Models\Booking::CHANNELS as $value => $label)
+                            <option value="{{ $value }}" @selected(old('channel', $booking->channel) === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @endif
+                    <div class="sm:col-span-2">
+                        <label class="form-label text-xs" for="d-special_requests">Special requests</label>
+                        <textarea id="d-special_requests" name="special_requests" rows="2" class="form-input">{{ old('special_requests', $booking->special_requests) }}</textarea>
+                    </div>
+                    <div class="sm:col-span-2 flex items-center gap-3">
+                        <button type="submit" class="btn-primary text-sm py-2 px-4">Save details</button>
+                        <span class="text-xs text-gray-500">Change dates or guests with Reschedule. Changes are recorded in the timeline.</span>
+                    </div>
+                </form>
+            </details>
         </div>
 
         {{-- Admin Notes --}}

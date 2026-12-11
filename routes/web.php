@@ -21,11 +21,13 @@ use App\Http\Controllers\Admin\Rates\PackagePriceController as RatesPackagePrice
 use App\Http\Controllers\Admin\Rates\QuotationController as RatesQuotationController;
 use App\Http\Controllers\Admin\Rates\RateCardController as RatesRateCardController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Admin\SystemStatusController as AdminSystemStatusController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ConservationAreaController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SystemStatusPollController;
 use App\Http\Middleware\AdminMiddleware;
 use Illuminate\Support\Facades\Route;
 
@@ -41,13 +43,19 @@ Route::prefix('areas')->name('areas.')->group(function () {
     Route::get('/{slug}', [ConservationAreaController::class, 'show'])->name('show');
 });
 
+// System status, polled by the public site and admin panel (no internal detail).
+Route::get('/system-status', SystemStatusPollController::class)->name('system-status')->middleware('throttle:120,1');
+
 // Booking (public)
 Route::prefix('booking')->name('booking.')->group(function () {
-    Route::get('/create', [BookingController::class, 'create'])->name('create');
-    Route::get('/availability', [BookingController::class, 'checkAvailability'])->name('availability');
-    Route::get('/calendar', [BookingController::class, 'calendar'])->name('calendar')->middleware('throttle:60,1');
-    Route::get('/quote', [BookingController::class, 'quote'])->name('quote')->middleware('throttle:60,1');
-    Route::post('/store', [BookingController::class, 'store'])->name('store');
+    // Paused (server-side) while a system update or maintenance is under way.
+    Route::middleware('system.available:public')->group(function () {
+        Route::get('/create', [BookingController::class, 'create'])->name('create');
+        Route::get('/availability', [BookingController::class, 'checkAvailability'])->name('availability');
+        Route::get('/calendar', [BookingController::class, 'calendar'])->name('calendar')->middleware('throttle:60,1');
+        Route::get('/quote', [BookingController::class, 'quote'])->name('quote')->middleware('throttle:60,1');
+        Route::post('/store', [BookingController::class, 'store'])->name('store');
+    });
     Route::get('/confirmation/{ref}', [BookingController::class, 'confirmation'])->name('confirmation');
     Route::get('/track', [BookingController::class, 'track'])->name('track');
 });
@@ -75,17 +83,34 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
     Route::prefix('bookings')->name('bookings.')->group(function () {
         Route::get('/', [AdminBookingController::class, 'index'])->name('index');
         Route::get('/create', [AdminBookingController::class, 'create'])->name('create');
-        Route::post('/', [AdminBookingController::class, 'store'])->name('store');
         Route::get('/import', [AdminBookingController::class, 'importForm'])->name('import.form');
-        Route::post('/import', [AdminBookingController::class, 'import'])->name('import');
         Route::get('/import/template', [AdminBookingController::class, 'downloadTemplate'])->name('import.template');
         Route::get('/{booking}', [AdminBookingController::class, 'show'])->name('show');
         Route::get('/{booking}/reschedule', [AdminBookingController::class, 'editReschedule'])->name('reschedule.edit');
-        Route::patch('/{booking}/reschedule', [AdminBookingController::class, 'reschedule'])->name('reschedule');
         Route::post('/{booking}/note', [AdminBookingController::class, 'addNote'])->name('note');
-        Route::patch('/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('status')->middleware('role:admin');
-        Route::patch('/{booking}/payment', [AdminBookingController::class, 'updatePayment'])->name('payment')->middleware('role:admin');
-        Route::patch('/{booking}/assign', [AdminBookingController::class, 'assign'])->name('assign')->middleware('role:admin');
+
+        // Changes that touch bookings or availability: paused during a system
+        // update or after a failed one (not during manual maintenance).
+        Route::middleware('system.available:admin')->group(function () {
+            Route::post('/check', [AdminBookingController::class, 'check'])->name('check');
+            Route::post('/', [AdminBookingController::class, 'store'])->name('store');
+            Route::post('/import', [AdminBookingController::class, 'import'])->name('import');
+            Route::patch('/{booking}/reschedule', [AdminBookingController::class, 'reschedule'])->name('reschedule');
+            Route::patch('/{booking}/details', [AdminBookingController::class, 'updateDetails'])->name('details');
+            Route::patch('/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('status')->middleware('role:admin');
+            Route::patch('/{booking}/payment', [AdminBookingController::class, 'updatePayment'])->name('payment')->middleware('role:admin');
+            Route::patch('/{booking}/assign', [AdminBookingController::class, 'assign'])->name('assign')->middleware('role:admin');
+        });
+    });
+
+    // System status and maintenance (view: Admin+; controls: Super Admin)
+    Route::prefix('system-status')->name('system-status.')->middleware('role:admin')->group(function () {
+        Route::get('/', [AdminSystemStatusController::class, 'index'])->name('index');
+        Route::middleware('role:super_admin')->group(function () {
+            Route::post('/maintenance', [AdminSystemStatusController::class, 'startMaintenance'])->name('maintenance.start');
+            Route::delete('/maintenance', [AdminSystemStatusController::class, 'endMaintenance'])->name('maintenance.end');
+            Route::post('/restore', [AdminSystemStatusController::class, 'restore'])->name('restore');
+        });
     });
 
     // Availability Calendar (Staff+ -- read-only operational visibility)

@@ -65,7 +65,7 @@ class BookingController extends Controller
         BookingPricer::assertOffered((int) $validated['conservation_area_id'], $validated['booking_type']);
 
         try {
-            $booking = app(BookingCreationService::class)->create($validated);
+            $booking = app(BookingCreationService::class)->create($validated + ['source' => Booking::SOURCE_PUBLIC]);
         } catch (AvailabilityException $e) {
             return back()->withInput()->withErrors(['availability' => $e->getMessage()]);
         }

@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\SystemUpdate;
+use App\Services\SystemStatus;
+use Illuminate\Http\Request;
+
+/**
+ * Admin › System Status: current status, health checks, history, and (Super
+ * Admin only) maintenance controls. Deployments are recorded by
+ * deploy/hostinger.sh through `php artisan system:update`.
+ */
+class SystemStatusController extends Controller
+{
+    public function index(SystemStatus $status)
+    {
+        $current = $status->current();
+        $state = $status->state();
+        $checks = $status->healthChecks();
+        $stale = $current
+            && $current->status === SystemUpdate::STATUS_IN_PROGRESS
+            && $current->isDeployment()
+            && $current->started_at->lt(now()->subMinutes(SystemStatus::STALE_AFTER_MINUTES));
+
+        $history = SystemUpdate::with(['startedBy', 'finishedBy', 'resolvedBy'])->latest('id')->limit(50)->get();
+
+        return view('admin.system-status.index', compact('current', 'state', 'checks', 'stale', 'history'));
+    }
+
+    public function startMaintenance(Request $request, SystemStatus $status)
+    {
+        $data = $request->validate(['reason' => 'required|string|max:255']);
+
+        if (! $status->isNormal()) {
+            return back()->with('error', 'The system is not in normal operation. Finish the current update or maintenance first.');
+        }
+
+        $status->startMaintenance($request->user(), $data['reason']);
+
+        return back()->with('success', 'Maintenance mode is on. Public booking is paused; staff can still create bookings.');
+    }
+
+    public function endMaintenance(Request $request, SystemStatus $status)
+    {
+        $data = $request->validate(['note' => 'nullable|string|max:500']);
+        $current = $status->current();
+
+        if (! $current || $current->kind !== SystemUpdate::KIND_MAINTENANCE || $current->status !== SystemUpdate::STATUS_IN_PROGRESS) {
+            return back()->with('error', 'Maintenance mode is not on.');
+        }
+
+        $checks = $status->healthChecks();
+        if (! $status->healthy($checks)) {
+            return back()->with('error', 'Health checks failed, so maintenance mode stays on: ' . $this->failures($checks));
+        }
+
+        $status->endMaintenance($current, $request->user(), $data['note'] ?? null);
+
+        return back()->with('success', 'Maintenance mode is off. Normal operation restored.');
+    }
+
+    /** After a failed or stuck update: verify the system and restore normal operation. */
+    public function restore(Request $request, SystemStatus $status)
+    {
+        $data = $request->validate([
+            'note' => 'required|string|max:500',
+            'confirm' => 'accepted',
+        ], ['confirm.accepted' => 'Tick the box to confirm you have checked the system.']);
+
+        $current = $status->current();
+        if (! $current || ! $current->isDeployment()) {
+            return back()->with('error', 'There is no failed or running update to resolve.');
+        }
+
+        $checks = $status->healthChecks();
+        if (! $status->healthy($checks)) {
+            return back()->with('error', 'Health checks failed, so normal operation was not restored: ' . $this->failures($checks));
+        }
+
+        $status->restore($current, $request->user(), $data['note']);
+
+        return back()->with('success', 'System verified. Normal operation restored.');
+    }
+
+    private function failures(array $checks): string
+    {
+        return collect($checks)->reject(fn ($c) => $c['ok'])->map(fn ($c, $name) => "{$name} ({$c['detail']})")->implode(', ');
+    }
+}

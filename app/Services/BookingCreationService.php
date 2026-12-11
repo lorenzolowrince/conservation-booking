@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\AvailabilityException;
+use App\Exceptions\DuplicateBookingException;
 use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\ConservationArea;
@@ -34,6 +35,10 @@ class BookingCreationService
             throw new AvailabilityException($precheck->message);
         }
 
+        if ($duplicate = $this->findDuplicate($data)) {
+            throw new DuplicateBookingException($duplicate);
+        }
+
         return $this->persist($data, $availabilityParams);
     }
 
@@ -47,8 +52,19 @@ class BookingCreationService
     {
         $availabilityParams = $this->availabilityParams($data);
         $precheck = $this->availability->checkAvailability($availabilityParams);
+        $duplicate = $this->findDuplicate($data);
 
         $booking = $this->persist($data, $availabilityParams, forceCreate: true);
+
+        if ($duplicate) {
+            ActivityLog::record(
+                ActivityLog::ACTION_BOOKING_OVERRIDE,
+                $booking,
+                "Booking {$booking->booking_ref} created although {$duplicate->booking_ref} already exists for the same guest and dates (overridden).",
+                changes: ['duplicate_of' => $duplicate->booking_ref],
+                reason: $overrideReason,
+            );
+        }
 
         if (! $precheck->available) {
             ActivityLog::record(
@@ -77,10 +93,23 @@ class BookingCreationService
                 throw new AvailabilityException($recheck->message);
             }
 
+            // Duplicate check under a lock on the area row, so two identical
+            // submissions at the same moment (a double click, or the public
+            // form and staff at once) cannot both get through -- including
+            // day visits, which have no package/accommodation row to lock.
+            // Locked after the package/accommodation rows: same order everywhere.
+            DB::statement('UPDATE conservation_areas SET id = id WHERE id = ?', [$area->id]);
+            if (! $forceCreate && ($duplicate = $this->findDuplicate($data))) {
+                throw new DuplicateBookingException($duplicate);
+            }
+
             $booking = Booking::create([
                 'booking_ref' => Booking::generateRef($area->code),
-                'user_id' => $data['user_id'] ?? auth()->id(),
+                'user_id' => array_key_exists('user_id', $data) ? $data['user_id'] : auth()->id(),
                 'assigned_to' => $data['assigned_to'] ?? null,
+                'created_by' => $data['created_by'] ?? null,
+                'source' => $data['source'] ?? Booking::SOURCE_PUBLIC,
+                'channel' => $data['channel'] ?? null,
                 'conservation_area_id' => $data['conservation_area_id'],
                 'package_id' => $data['package_id'] ?? null,
                 'accommodation_type_id' => $data['accommodation_type_id'] ?? null,
@@ -125,7 +154,9 @@ class BookingCreationService
             ActivityLog::record(
                 ActivityLog::ACTION_BOOKING_CREATED,
                 $booking,
-                "Booking {$booking->booking_ref} created."
+                "Booking {$booking->booking_ref} created ({$booking->sourceLabel()}"
+                    . ($booking->channel ? ', ' . $booking->channelLabel() : '') . ').',
+                changes: ['source' => $booking->source, 'channel' => $booking->channel],
             );
 
             return $booking;
@@ -149,6 +180,24 @@ class BookingCreationService
             'lines' => BookingPricer::presentLines($price['lines']),
             'notes' => $price['notes'],
         ];
+    }
+
+    /**
+     * An active (pending or confirmed) booking for the same guest email, area,
+     * booking type, package/accommodation and dates.
+     */
+    public function findDuplicate(array $data): ?Booking
+    {
+        return Booking::query()
+            ->whereIn('status', Booking::ACTIVE_STATUSES)
+            ->whereRaw('LOWER(contact_email) = ?', [mb_strtolower(trim($data['contact_email'] ?? ''))])
+            ->where('conservation_area_id', $data['conservation_area_id'])
+            ->where('booking_type', $data['booking_type'])
+            ->whereDate('check_in_date', $data['check_in_date'])
+            ->whereDate('check_out_date', $data['check_out_date'])
+            ->when($data['package_id'] ?? null, fn ($q, $id) => $q->where('package_id', $id), fn ($q) => $q->whereNull('package_id'))
+            ->when($data['accommodation_type_id'] ?? null, fn ($q, $id) => $q->where('accommodation_type_id', $id), fn ($q) => $q->whereNull('accommodation_type_id'))
+            ->first();
     }
 
     private function availabilityParams(array $data): array
