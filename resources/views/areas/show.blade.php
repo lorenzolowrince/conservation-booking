@@ -184,7 +184,7 @@
 
 {{-- Gallery --}}
 @if($gallery->isNotEmpty())
-<section class="section bg-(--tint) text-white overflow-hidden" style="--tint: {{ $identity['tint'] }}" aria-labelledby="gallery-heading">
+<section class="defer-render section bg-(--tint) text-white overflow-hidden" style="--tint: {{ $identity['tint'] }}" aria-labelledby="gallery-heading">
     <div class="container-page">
         <p class="eyebrow text-earth-300!"><span class="w-6 h-px bg-earth-300/70" aria-hidden="true"></span>Gallery</p>
         <h2 id="gallery-heading" class="text-display-md font-display font-semibold mt-4">{{ $area->short_name }} in pictures</h2>
@@ -195,7 +195,7 @@
 
 {{-- Related areas --}}
 @if($related->isNotEmpty())
-<section class="section bg-canvas {{ $gallery->isEmpty() ? 'border-t border-gray-200/80' : '' }}" aria-labelledby="related-heading">
+<section class="defer-render section bg-canvas {{ $gallery->isEmpty() ? 'border-t border-gray-200/80' : '' }}" aria-labelledby="related-heading">
     <div class="container-page">
         <div class="flex items-end justify-between gap-6">
             <h2 id="related-heading" class="section-title">More to explore</h2>

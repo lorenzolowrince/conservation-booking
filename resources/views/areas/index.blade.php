@@ -18,7 +18,7 @@
         <ol class="space-y-16 sm:space-y-20 lg:space-y-28">
             @foreach($featured->values() as $area)
             @php($id = $area->identity)
-            <li class="grid lg:grid-cols-12 gap-7 lg:gap-14 items-center" style="--tint: {{ $id['tint'] }}"
+            <li class="grid lg:grid-cols-12 gap-7 lg:gap-14 items-center {{ $loop->index >= 2 ? 'defer-render [contain-intrinsic-size:auto_720px]' : '' }}" style="--tint: {{ $id['tint'] }}"
                 data-reveal x-intersect.once="$el.classList.add('is-visible')">
                 <a href="{{ route('areas.show', $area->slug) }}" tabindex="-1" aria-hidden="true"
                    class="group relative block overflow-hidden rounded-2xl aspect-[4/3] lg:aspect-[5/4] shadow-soft lg:col-span-7 {{ $loop->odd ? '' : 'lg:order-2' }}">
@@ -65,7 +65,7 @@
 
     {{-- Rehabilitation & restoration projects --}}
     @if($others->isNotEmpty())
-    <section class="border-t border-gray-200/80 bg-paper" aria-labelledby="projects-heading">
+    <section class="defer-render border-t border-gray-200/80 bg-paper" aria-labelledby="projects-heading">
         <div class="container-page py-14 sm:py-16 lg:py-20">
             <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>Restoration</p>
             <h2 id="projects-heading" class="section-title mt-4">Rehabilitation &amp; restoration projects</h2>

@@ -213,7 +213,7 @@
     $lead = $wildlife->take(6);
     $rest = $wildlife->slice(6);
 @endphp
-<section class="relative isolate overflow-hidden bg-forest-950 text-white" aria-labelledby="wildlife-heading">
+<section class="defer-render relative isolate overflow-hidden bg-forest-950 text-white" aria-labelledby="wildlife-heading">
     <div class="absolute inset-0 -z-10 bg-[radial-gradient(50%_70%_at_100%_0%,rgb(100_141_145/0.18),transparent_65%),radial-gradient(45%_60%_at_0%_100%,rgb(192_117_57/0.12),transparent_65%)]" aria-hidden="true"></div>
     <div class="container-page section">
         <div class="grid lg:grid-cols-12 gap-8 lg:gap-16 items-end">
@@ -259,7 +259,7 @@
 @endif
 
 {{-- ===================== Conservation & sustainability ===================== --}}
-<section class="section bg-canvas" aria-labelledby="impact-heading">
+<section class="defer-render section bg-canvas" aria-labelledby="impact-heading">
     <div class="container-page">
         <div class="max-w-3xl" data-reveal x-intersect.once="$el.classList.add('is-visible')">
             <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>Conservation</p>
@@ -335,7 +335,7 @@
 
 {{-- ============================== Experiences ============================== --}}
 @if($packages->isNotEmpty())
-<section class="section bg-paper border-y border-gray-200/70" aria-labelledby="experiences-heading">
+<section class="defer-render section bg-paper border-y border-gray-200/70" aria-labelledby="experiences-heading">
     <div class="container-page">
         <div class="flex items-end justify-between gap-6" data-reveal x-intersect.once="$el.classList.add('is-visible')">
             <div class="max-w-2xl">
@@ -374,7 +374,7 @@
 
 {{-- ============================== Gallery ============================== --}}
 @if($photos->isNotEmpty())
-<section class="section bg-forest-950 text-white overflow-hidden" aria-labelledby="gallery-heading">
+<section class="defer-render section bg-forest-950 text-white overflow-hidden" aria-labelledby="gallery-heading">
     <div class="container-page">
         <div class="max-w-2xl" data-reveal x-intersect.once="$el.classList.add('is-visible')">
             <p class="eyebrow text-earth-300!"><span class="w-6 h-px bg-earth-300/70" aria-hidden="true"></span>Gallery</p>
@@ -386,7 +386,7 @@
 @endif
 
 {{-- ============================ How it works ============================ --}}
-<section class="section bg-paper border-y border-gray-200/70" aria-labelledby="how-heading">
+<section class="defer-render section bg-paper border-y border-gray-200/70" aria-labelledby="how-heading">
     <div class="container-page">
         <div class="max-w-2xl" data-reveal x-intersect.once="$el.classList.add('is-visible')">
             <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>How booking works</p>
@@ -415,7 +415,7 @@
 </section>
 
 {{-- ============================ CTA + tracking ============================ --}}
-<section class="relative isolate overflow-hidden bg-forest-900 text-white" aria-labelledby="cta-heading">
+<section class="defer-render relative isolate overflow-hidden bg-forest-900 text-white" aria-labelledby="cta-heading">
     <div class="absolute inset-0 -z-10 bg-[radial-gradient(60%_90%_at_90%_10%,rgb(192_117_57/0.22),transparent_60%)]" aria-hidden="true"></div>
     <div class="container-page py-16 sm:py-20 lg:py-24 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
         <div>

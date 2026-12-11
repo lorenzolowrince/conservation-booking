@@ -462,3 +462,18 @@
         linear-gradient(to right, color-mix(in oklab, var(--tint) 92%, transparent) 0%, color-mix(in oklab, var(--tint) 55%, transparent) 50%, color-mix(in oklab, var(--tint) 10%, transparent) 100%),
         linear-gradient(to top, color-mix(in oklab, var(--tint) 60%, transparent) 0%, transparent 40%);
 }
+
+/* Long pages: let the browser skip layout and paint of sections that are
+   still far below the screen (cuts start-up main-thread work on phones).
+   The intrinsic size is a placeholder height, remembered once rendered. */
+.defer-render {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 900px;
+}
+/* The scroll-reveal fade (x-intersect) can't see into a skipped section, so
+   content there would stay hidden: show it without the fade instead. */
+.js .defer-render [data-reveal],
+.js [data-reveal].defer-render {
+    opacity: 1;
+    transform: none;
+}

@@ -1,4 +1,4 @@
-<footer class="bg-forest-950 text-white mt-auto">
+<footer class="defer-render bg-forest-950 text-white mt-auto">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-[max(2rem,env(safe-area-inset-bottom))]">
         <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-12 gap-x-6 gap-y-10">
 
