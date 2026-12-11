@@ -63,7 +63,7 @@
                 <span class="absolute left-[15px] top-8 bottom-0 w-px {{ $s['done'] ? 'bg-forest-300' : 'bg-gray-200' }}" aria-hidden="true"></span>
                 @endunless
                 <span class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-sm font-semibold
-                    {{ $s['done'] ? 'bg-forest-600 text-white' : ($i === $current ? 'bg-white text-forest-700 ring-2 ring-forest-600' : 'bg-gray-100 text-gray-400') }}">
+                    {{ $s['done'] ? 'bg-forest-600 text-white' : ($i === $current ? 'bg-white text-forest-700 ring-2 ring-forest-600' : 'bg-gray-100 text-gray-500') }}">
                     @if($s['done']) <x-icon name="check" class="w-4 h-4" /> @else {{ $i + 1 }} @endif
                 </span>
                 <div class="pt-1">

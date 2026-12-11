@@ -5,11 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Yayasan Sabah Conservation') — Booking Portal</title>
-    <meta name="description" content="@yield('meta_description', 'Book your conservation experience at Yayasan Sabah\'s pristine conservation areas in Sabah, Borneo.')">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700;800&display=swap" rel="stylesheet">
+    @php
+        $metaDescription = trim($__env->yieldContent('meta_description'))
+            ?: "Book your conservation experience at Yayasan Sabah's pristine conservation areas in Sabah, Borneo.";
+    @endphp
+    <meta name="description" content="{{ $metaDescription }}">
+    <meta name="theme-color" content="#052e16">
+    <link rel="canonical" href="{{ url()->current() }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Yayasan Sabah Conservation">
+    <meta property="og:title" content="@yield('title', 'Yayasan Sabah Conservation')">
+    <meta property="og:description" content="{{ $metaDescription }}">
+    <meta property="og:url" content="{{ url()->current() }}">
+    @hasSection('og_image')
+        <meta property="og:image" content="@yield('og_image')">
+        <meta name="twitter:card" content="summary_large_image">
+    @else
+        <meta name="twitter:card" content="summary">
+    @endif
 
     <script>document.documentElement.classList.add('js')</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -17,15 +30,17 @@
 </head>
 <body class="bg-gray-50 min-h-screen flex flex-col" x-data>
 
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:bg-white focus:text-forest-900 focus:px-4 focus:py-2.5 focus:rounded-xl focus:shadow-lift focus:font-semibold">Skip to content</a>
+
     @include('partials.navbar')
 
-    <main class="flex-1">
+    <main id="main" class="flex-1" tabindex="-1">
         @if(session('success'))
             <div x-data="{ show: true }" x-show="show" x-transition
-                 class="fixed top-20 right-4 z-50 max-w-sm bg-green-600 text-white px-5 py-3 rounded-xl shadow-xl flex items-center gap-3">
+                 role="status" class="fixed top-20 left-4 right-4 sm:left-auto z-50 sm:max-w-sm bg-forest-700 text-white px-5 py-3 rounded-xl shadow-xl flex items-center gap-3">
                 <svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
                 <span class="text-sm font-medium">{{ session('success') }}</span>
-                <button @click="show = false" class="ml-auto text-white/70 hover:text-white">
+                <button type="button" @click="show = false" aria-label="Dismiss message" class="ml-auto -mr-2 p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10">
                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
                 </button>
             </div>

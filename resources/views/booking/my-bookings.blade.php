@@ -43,7 +43,7 @@
                 </div>
                 <div class="text-right">
                     <div class="text-lg font-bold text-forest-700">RM {{ number_format($booking->total_amount, 2) }}</div>
-                    <div class="text-xs text-gray-400 mb-2">Total incl. SST</div>
+                    <div class="text-xs text-gray-500 mb-2">Total incl. SST</div>
                     <a href="{{ route('booking.track', ['ref' => $booking->booking_ref]) }}"
                        class="text-forest-700 text-sm font-semibold hover:underline flex items-center gap-1 justify-end">
                         View Details

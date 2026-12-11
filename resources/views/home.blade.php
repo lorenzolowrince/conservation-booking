@@ -6,8 +6,6 @@
     // Drop an official photo at public/images/hero.jpg to use it as the hero background.
     $heroImage = is_file(public_path('images/hero.jpg')) ? asset('images/hero.jpg') : null;
     $maxHectares = max(1, (int) $areas->max('area_hectares'));
-    // Placeholder tints (used until official photos are added), cycled per card.
-    $tints = ['from-forest-800 via-forest-700 to-[#0f5132]', 'from-teal-900 via-teal-700 to-emerald-700', 'from-[#1f3d2b] via-[#2f5d3a] to-[#5b7a3a]', 'from-emerald-900 via-emerald-700 to-teal-600', 'from-[#3b3a1f] via-[#5c5a2c] to-[#2f5d3a]'];
     $compact = fn(int $n) => $n >= 1000 ? rtrim(rtrim(number_format($n / 1000, 1), '0'), '.') . 'K' : (string) $n;
 @endphp
 
@@ -141,25 +139,16 @@
             </a>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {{-- Phones: swipeable row with scroll-snap (no JS). sm+: regular grid. --}}
+        <div class="-mx-4 px-4 flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-px-4 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden
+                    pt-1 sm:mx-0 sm:px-0 sm:pt-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-6 sm:overflow-visible"
+>
             @foreach($areas as $area)
             <a href="{{ route('areas.show', $area->slug) }}"
-               class="group card flex flex-col hover:-translate-y-0.5 transition-[transform,box-shadow] duration-300"
+               class="group card flex flex-col w-[82%] max-w-[20rem] shrink-0 snap-start sm:w-auto sm:max-w-none hover:-translate-y-0.5 transition-[transform,box-shadow] duration-300"
                data-reveal x-intersect.once="$el.classList.add('is-visible')" style="transition-delay: {{ ($loop->index % 3) * 70 }}ms">
-                <div class="relative h-52 overflow-hidden">
-                    @if($area->cover_image_url)
-                        <img src="{{ $area->cover_image_url }}" alt="{{ $area->short_name }}" loading="lazy"
-                             class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700">
-                        <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-black/0"></div>
-                    @else
-                        <div class="absolute inset-0 bg-gradient-to-br {{ $tints[$loop->index % count($tints)] }}"></div>
-                        <svg class="absolute inset-0 w-full h-full text-white/10 group-hover:scale-105 transition-transform duration-700" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 400 200" fill="none" stroke="currentColor">
-                            @for($i = 0; $i < 9; $i++)
-                                <path d="M-10 {{ 30 + $i * 22 + ($loop->index % 3) * 6 }} Q 100 {{ 5 + $i * 22 }}, 200 {{ 35 + $i * 22 }} T 410 {{ 25 + $i * 22 }}"/>
-                            @endfor
-                        </svg>
-                        <span class="absolute bottom-3 right-4 font-display font-bold text-5xl text-white/15 tracking-tight select-none" aria-hidden="true">{{ $area->code }}</span>
-                    @endif
+                <div class="relative h-44 sm:h-52 overflow-hidden">
+                    <x-area-cover :area="$area" :index="$loop->index" />
                     <div class="absolute top-3 left-3 flex gap-1.5">
                         <span class="bg-white/90 text-forest-900 text-[11px] font-bold px-2 py-0.5 rounded-full">{{ $area->code }}</span>
                         @if($area->difficulty_level)
@@ -203,7 +192,7 @@
             <h2 class="section-title">From idea to confirmed visit in four steps</h2>
         </div>
 
-        <ol class="grid grid-cols-1 md:grid-cols-4 gap-8 md:gap-6 relative">
+        <ol class="grid grid-cols-1 md:grid-cols-4 gap-6 relative">
             <div class="hidden md:block absolute top-7 left-[12.5%] right-[12.5%] h-px bg-gradient-to-r from-forest-200 via-forest-300 to-forest-200" aria-hidden="true"></div>
             @foreach([
                 ['icon' => 'search', 'title' => 'Choose an area', 'desc' => 'Compare landscapes, wildlife and difficulty across our conservation areas.'],
@@ -211,13 +200,15 @@
                 ['icon' => 'calendar', 'title' => 'Select dates', 'desc' => 'See availability for your group on the calendar and send your request.'],
                 ['icon' => 'mail', 'title' => 'Get confirmed', 'desc' => 'Our team reviews it and emails confirmation and payment details.'],
             ] as $i => $s)
-            <li class="relative text-center" data-reveal x-intersect.once="$el.classList.add('is-visible')" style="transition-delay: {{ $i * 80 }}ms">
-                <div class="relative w-14 h-14 mx-auto rounded-2xl bg-white border border-forest-200 shadow-soft flex items-center justify-center text-forest-700">
+            <li class="relative flex gap-4 text-left md:block md:text-center" data-reveal x-intersect.once="$el.classList.add('is-visible')" style="transition-delay: {{ $i * 80 }}ms">
+                <div class="relative w-14 h-14 shrink-0 md:mx-auto rounded-2xl bg-white border border-forest-200 shadow-soft flex items-center justify-center text-forest-700">
                     <x-icon :name="$s['icon']" class="w-6 h-6" />
                     <span class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-forest-700 text-white text-xs font-bold flex items-center justify-center">{{ $i + 1 }}</span>
                 </div>
-                <h3 class="font-sans font-semibold text-gray-900 mt-5">{{ $s['title'] }}</h3>
-                <p class="text-sm text-gray-500 mt-1.5 max-w-[16rem] mx-auto">{{ $s['desc'] }}</p>
+                <div class="pt-1 md:pt-0">
+                    <h3 class="font-sans font-semibold text-gray-900 md:mt-5">{{ $s['title'] }}</h3>
+                    <p class="text-sm text-gray-500 mt-1 md:mt-1.5 md:max-w-[16rem] md:mx-auto">{{ $s['desc'] }}</p>
+                </div>
             </li>
             @endforeach
         </ol>
@@ -291,7 +282,7 @@
         </div>
         <form action="{{ route('booking.track') }}" method="GET" class="bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-sm">
             <label for="track-ref" class="block text-white font-semibold mb-1">Track a booking</label>
-            <p class="text-forest-200/70 text-sm mb-4">Enter the reference from your confirmation, e.g. DVCA-20261102-0001.</p>
+            <p class="text-forest-100/85 text-sm mb-4">Enter the reference from your confirmation, e.g. DVCA-20261102-0001.</p>
             <div class="flex flex-col sm:flex-row gap-3">
                 <input id="track-ref" type="text" name="ref" required autocomplete="off"
                        class="flex-1 rounded-xl bg-white px-4 py-3 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-earth-400"

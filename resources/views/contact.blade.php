@@ -1,65 +1,79 @@
 @extends('layouts.app')
 
 @section('title', 'Contact — Yayasan Sabah Conservation')
+@section('meta_description', "Contact Yayasan Sabah's Conservation Division by phone or email about visits, bookings and conservation programmes in Sabah, Borneo.")
+
+@php
+    $phone = '+60 87-870 000';
+    $email = 'conservation@yayasansabah.org';
+    $contacts = [
+        ['icon' => 'phone', 'label' => 'Phone', 'value' => $phone, 'href' => 'tel:'.preg_replace('/[^+\d]/', '', $phone)],
+        ['icon' => 'mail', 'label' => 'Email', 'value' => $email, 'href' => 'mailto:'.$email],
+        ['icon' => 'location', 'label' => 'Address', 'value' => 'Wisma Yayasan Sabah, Kota Kinabalu, Sabah, Malaysia', 'href' => null],
+    ];
+@endphp
 
 @section('content')
 
-<div class="bg-forest-950 pt-28 pb-16">
-    <div class="max-w-3xl mx-auto px-4 text-center">
-        <h1 class="text-4xl font-display font-bold text-white mb-3">Contact Us</h1>
-        <p class="text-gray-300">Get in touch with Yayasan Sabah's Conservation Division.</p>
+<header class="relative overflow-hidden bg-forest-950 pt-28 pb-14 md:pb-16">
+    <div class="absolute -top-32 right-0 w-[28rem] h-[28rem] bg-forest-600/20 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
+    <div class="relative max-w-3xl mx-auto px-4 text-center">
+        <h1 class="text-[clamp(2rem,1.4rem+2.8vw,3rem)] leading-tight font-display font-bold text-white">Contact Us</h1>
+        <p class="text-forest-100/80 mt-3 text-base sm:text-lg">Get in touch with Yayasan Sabah's Conservation Division.</p>
     </div>
-</div>
+</header>
 
-<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 md:grid-cols-2 gap-10">
+<div class="bg-canvas">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 grid grid-cols-1 md:grid-cols-5 gap-6 md:gap-8">
 
-    <div class="space-y-6">
-        <h2 class="text-2xl font-display font-bold text-gray-900">Get in Touch</h2>
+        <section class="md:col-span-3 panel p-5 sm:p-7" aria-labelledby="get-in-touch">
+            <h2 id="get-in-touch" class="text-2xl font-display font-bold text-gray-900">Get in touch</h2>
+            <p class="text-gray-600 text-sm mt-1">Reach the Conservation Division team by phone or email.</p>
 
-        @foreach([
-            ['icon' => 'M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z', 'label' => 'Phone', 'value' => '+60 87-870 000'],
-            ['icon' => 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z', 'label' => 'Email', 'value' => 'conservation@yayasansabah.org'],
-            ['icon' => 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z', 'label' => 'Address', 'value' => 'Wisma Yayasan Sabah, Kota Kinabalu, Sabah, Malaysia'],
-        ] as $contact)
-        <div class="flex gap-4">
-            <div class="w-10 h-10 bg-forest-100 rounded-lg flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5 text-forest-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $contact['icon'] }}"/></svg>
-            </div>
-            <div>
-                <div class="font-semibold text-gray-900">{{ $contact['label'] }}</div>
-                <div class="text-gray-600 text-sm">{{ $contact['value'] }}</div>
-            </div>
-        </div>
-        @endforeach
+            <ul class="mt-6 divide-y divide-gray-100">
+                @foreach($contacts as $c)
+                <li>
+                    @if($c['href'])
+                        <a href="{{ $c['href'] }}" class="group flex items-center gap-4 py-4 -mx-2 px-2 rounded-xl hover:bg-forest-50/60 transition-colors">
+                    @else
+                        <div class="flex items-center gap-4 py-4">
+                    @endif
+                        <span class="w-11 h-11 bg-forest-50 ring-1 ring-forest-100 rounded-xl flex items-center justify-center shrink-0 text-forest-700">
+                            <x-icon :name="$c['icon']" class="w-5 h-5" />
+                        </span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $c['label'] }}</span>
+                            <span class="block text-gray-900 font-medium break-words">{{ $c['value'] }}</span>
+                        </span>
+                    @if($c['href'])
+                            <x-icon name="chevron-right" class="w-4 h-4 text-gray-400 group-hover:text-forest-700 shrink-0" />
+                        </a>
+                    @else
+                        </div>
+                    @endif
+                </li>
+                @endforeach
+            </ul>
+        </section>
 
-        <div class="bg-forest-50 border border-forest-200 rounded-xl p-5">
-            <div class="font-semibold text-forest-800 mb-2">Booking Enquiries</div>
-            <p class="text-forest-700 text-sm">For booking-related enquiries, please use our <a href="{{ route('booking.track') }}" class="underline font-medium">booking tracker</a> or email us directly with your booking reference number.</p>
-        </div>
-    </div>
+        <aside class="md:col-span-2 space-y-5">
+            <div class="rounded-2xl bg-forest-900 text-white p-6 sm:p-7 relative overflow-hidden">
+                <div class="absolute -right-16 -top-16 w-48 h-48 bg-forest-700/40 rounded-full blur-2xl pointer-events-none" aria-hidden="true"></div>
+                <h2 class="relative text-xl font-display font-bold">Send us an email</h2>
+                <p class="relative text-forest-100/80 text-sm mt-2">Tell us your preferred dates, group size and the area you're interested in.</p>
+                <a href="mailto:{{ $email }}?subject={{ rawurlencode('Enquiry from the booking website') }}" class="relative btn-earth w-full justify-center mt-5">
+                    <x-icon name="mail" class="w-5 h-5" /> Email the team
+                </a>
+            </div>
 
-    <div class="bg-white rounded-2xl border border-gray-200 p-6">
-        <h3 class="font-display font-bold text-lg text-gray-900 mb-5">Send a Message</h3>
-        <form class="space-y-4">
-            <div>
-                <label class="form-label">Name</label>
-                <input type="text" class="form-input" placeholder="Your full name">
+            <div class="rounded-2xl bg-white ring-1 ring-forest-200 p-6">
+                <h2 class="font-sans font-semibold text-forest-900">Already booked?</h2>
+                <p class="text-gray-600 text-sm mt-1.5">Check your booking's status with the reference from your confirmation, or quote it when you email us.</p>
+                <a href="{{ route('booking.track') }}" class="btn-secondary w-full justify-center mt-4">
+                    <x-icon name="search" class="w-4 h-4" /> Track a booking
+                </a>
             </div>
-            <div>
-                <label class="form-label">Email</label>
-                <input type="email" class="form-input" placeholder="your@email.com">
-            </div>
-            <div>
-                <label class="form-label">Subject</label>
-                <input type="text" class="form-input" placeholder="Booking enquiry, general info...">
-            </div>
-            <div>
-                <label class="form-label">Message</label>
-                <textarea class="form-input" rows="4" placeholder="Your message..."></textarea>
-            </div>
-            <button type="button" class="btn-primary w-full justify-center">Send Message</button>
-            <p class="text-xs text-gray-400 text-center">Contact form coming soon. Please email us directly in the meantime.</p>
-        </form>
+        </aside>
     </div>
 </div>
 

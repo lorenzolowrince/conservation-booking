@@ -15,7 +15,7 @@
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
         <div>
-            <div class="inline-flex items-center gap-2 text-forest-600 text-sm font-semibold uppercase tracking-wider mb-4">
+            <div class="inline-flex items-center gap-2 text-forest-700 text-sm font-semibold uppercase tracking-wider mb-4">
                 <span class="w-8 h-px bg-forest-600"></span>
                 Our Mission
             </div>
@@ -29,7 +29,7 @@
                 @foreach([['200K+', 'Hectares Protected'], ['7', 'Conservation Areas'], ['500+', 'Wildlife Species'], ['30+', 'Years of Conservation']] as [$n, $l])
                 <div class="text-center">
                     <div class="text-3xl font-bold font-display text-forest-300">{{ $n }}</div>
-                    <div class="text-gray-400 text-xs mt-1">{{ $l }}</div>
+                    <div class="text-forest-200/80 text-xs mt-1">{{ $l }}</div>
                 </div>
                 @endforeach
             </div>

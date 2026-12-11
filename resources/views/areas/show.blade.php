@@ -1,36 +1,32 @@
 @extends('layouts.app')
 
 @section('title', $area->name . ' — Yayasan Sabah Conservation')
-@section('meta_description', $area->description)
+@section('meta_description', \Illuminate\Support\Str::limit(strip_tags((string) $area->description), 155))
+@if($area->cover_image_url)
+    @section('og_image', $area->cover_image_url)
+@endif
 
 @section('content')
 
-@php
-    $gradients = [
-        'DVCA'    => 'from-green-900 via-forest-800 to-emerald-700',
-        'MBCA'    => 'from-teal-900 via-teal-800 to-cyan-700',
-        'ICCA'    => 'from-forest-900 via-forest-800 to-forest-700',
-        'SCCA'    => 'from-blue-900 via-blue-800 to-cyan-700',
-        'TRCA'    => 'from-emerald-900 via-emerald-800 to-teal-700',
-        'INFAPRO' => 'from-lime-900 via-lime-800 to-green-700',
-        'INIKEA'  => 'from-green-900 via-green-800 to-lime-700',
-    ];
-    $grad = $gradients[$area->code] ?? 'from-forest-900 via-forest-800 to-forest-700';
-@endphp
-
 {{-- Hero --}}
-<div class="bg-gradient-to-br {{ $grad }} pt-28 pb-20 relative overflow-hidden">
-    <div class="absolute inset-0 opacity-5" style="background-image: radial-gradient(circle, white 1px, transparent 1px); background-size: 24px 24px;"></div>
+<div class="bg-forest-950 pt-24 md:pt-28 pb-14 md:pb-20 relative overflow-hidden">
+    @if($area->cover_image_url)
+        <img src="{{ $area->cover_image_url }}" alt="" fetchpriority="high" decoding="async" width="1600" height="900" class="absolute inset-0 w-full h-full object-cover">
+        <div class="absolute inset-0 bg-gradient-to-r from-forest-950/95 via-forest-950/80 to-forest-950/40" aria-hidden="true"></div>
+    @else
+        <div class="absolute inset-0 bg-gradient-to-br from-forest-950 via-forest-900 to-[#0f5132]" aria-hidden="true"></div>
+        <div class="absolute -top-32 right-0 w-[32rem] h-[32rem] bg-forest-600/20 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
+    @endif
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
         <div class="mb-4">
-            <a href="{{ route('areas.index') }}" class="text-white/60 hover:text-white text-sm flex items-center gap-1 w-fit">
+            <a href="{{ route('areas.index') }}" class="-ml-1 px-1 min-h-11 text-white/75 hover:text-white text-sm flex items-center gap-1 w-fit">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                 All Conservation Areas
             </a>
         </div>
         <span class="inline-block bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full mb-3">{{ $area->code }}</span>
-        <h1 class="text-4xl md:text-5xl font-display font-bold text-white mb-3 max-w-3xl">{{ $area->name }}</h1>
-        <div class="flex flex-wrap gap-4 text-white/70 text-sm mb-6">
+        <h1 class="text-[clamp(2rem,1.4rem+2.8vw,3rem)] leading-[1.1] font-display font-bold text-white mb-3 max-w-3xl text-balance">{{ $area->name }}</h1>
+        <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-white/80 text-sm mb-6">
             <span class="flex items-center gap-1.5">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
                 {{ $area->location }}
@@ -121,16 +117,16 @@
                                     <span class="bg-green-50 text-green-700 text-xs px-2 py-0.5 rounded-full">&#10003; {{ $inc }}</span>
                                     @endforeach
                                     @if(count($package->inclusions) > 4)
-                                    <span class="text-gray-400 text-xs py-0.5">+{{ count($package->inclusions) - 4 }} more</span>
+                                    <span class="text-gray-500 text-xs py-0.5">+{{ count($package->inclusions) - 4 }} more</span>
                                     @endif
                                 </div>
                                 @endif
                             </div>
                             <div class="text-right shrink-0">
                                 <div class="text-2xl font-bold text-forest-700 font-display">RM {{ number_format($package->price_per_person, 0) }}</div>
-                                <div class="text-gray-400 text-xs">per person (Malaysian)</div>
+                                <div class="text-gray-500 text-xs">per person (Malaysian)</div>
                                 @if($package->price_per_person_foreigner)
-                                <div class="text-gray-500 text-sm mt-0.5">RM {{ number_format($package->price_per_person_foreigner, 0) }} <span class="text-xs text-gray-400">(Foreigner)</span></div>
+                                <div class="text-gray-500 text-sm mt-0.5">RM {{ number_format($package->price_per_person_foreigner, 0) }} <span class="text-xs text-gray-500">(Foreigner)</span></div>
                                 @endif
                                 <a href="{{ route('booking.create', ['area' => $area->slug, 'package' => $package->id]) }}"
                                    class="mt-3 btn-primary text-sm px-4 py-2 inline-flex">
@@ -190,8 +186,8 @@
                     <div class="border-b border-gray-100 pb-3 last:border-0 last:pb-0">
                         <div class="font-medium text-gray-900 text-sm">{{ $acc->name }}</div>
                         <div class="flex justify-between items-center mt-1">
-                            <span class="text-gray-400 text-xs capitalize">{{ $acc->type }} &middot; max {{ $acc->capacity }} pax</span>
-                            <span class="text-forest-700 font-semibold text-sm">RM {{ number_format($acc->price_per_night, 0) }}<span class="text-gray-400 font-normal text-xs">/night</span></span>
+                            <span class="text-gray-500 text-xs capitalize">{{ $acc->type }} &middot; max {{ $acc->capacity }} pax</span>
+                            <span class="text-forest-700 font-semibold text-sm">RM {{ number_format($acc->price_per_night, 0) }}<span class="text-gray-500 font-normal text-xs">/night</span></span>
                         </div>
                     </div>
                     @endforeach

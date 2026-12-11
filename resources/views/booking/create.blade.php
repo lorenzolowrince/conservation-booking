@@ -98,7 +98,7 @@
                                     class="flex items-center gap-2 group disabled:cursor-not-allowed">
                                 <span class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-colors shrink-0"
                                       :class="step === {{ $n }} ? 'bg-forest-700 text-white ring-4 ring-forest-100'
-                                             : ({{ $n }} < step || {{ $n }} <= maxStep ? 'bg-forest-100 text-forest-800 group-hover:bg-forest-200' : 'bg-gray-100 text-gray-400')">
+                                             : ({{ $n }} < step || {{ $n }} <= maxStep ? 'bg-forest-100 text-forest-800 group-hover:bg-forest-200' : 'bg-gray-100 text-gray-500')">
                                     <template x-if="{{ $n }} < step"><x-icon name="check" class="w-4 h-4" /></template>
                                     <template x-if="{{ $n }} >= step"><span>{{ $n }}</span></template>
                                 </span>
@@ -353,7 +353,7 @@
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" x-show="checkIn">
                             <span class="font-medium text-gray-900" x-text="formatDate(checkIn)"></span>
                             <x-icon name="arrow-right" class="w-4 h-4 text-gray-400" />
-                            <span class="font-medium" :class="checkOut ? 'text-gray-900' : 'text-gray-400'" x-text="checkOut ? formatDate(checkOut) : 'Select check-out'"></span>
+                            <span class="font-medium" :class="checkOut ? 'text-gray-900' : 'text-gray-500'" x-text="checkOut ? formatDate(checkOut) : 'Select check-out'"></span>
                             <span class="badge bg-gray-100 text-gray-600" x-show="nights() > 0" x-text="`${nights()} ${nights() === 1 ? 'night' : 'nights'}`"></span>
                             <button type="button" class="text-xs text-gray-500 underline hover:text-gray-800 ml-auto" @click="clearDates()">Clear dates</button>
                         </div>
@@ -426,8 +426,8 @@
                         </div>
                         <div class="md:col-span-2" x-data="{ count: {{ strlen(old('special_requests', '')) }} }">
                             <div class="flex justify-between items-baseline">
-                                <label for="special_requests" class="form-label">Special requests <span class="font-normal text-gray-400">(optional)</span></label>
-                                <span class="text-xs text-gray-400" x-cloak><span x-text="count"></span>/1000</span>
+                                <label for="special_requests" class="form-label">Special requests <span class="font-normal text-gray-500">(optional)</span></label>
+                                <span class="text-xs text-gray-500" x-cloak><span x-text="count"></span>/1000</span>
                             </div>
                             <textarea id="special_requests" name="special_requests" class="form-input" rows="3" maxlength="1000"
                                       @input="count = $event.target.value.length"
