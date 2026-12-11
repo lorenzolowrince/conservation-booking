@@ -10,6 +10,16 @@ use App\Http\Controllers\Admin\BackupController as AdminBackupController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\PackageController as AdminPackageController;
+use App\Http\Controllers\Admin\Rates\AddOnController as RatesAddOnController;
+use App\Http\Controllers\Admin\Rates\BookingTypeController as RatesBookingTypeController;
+use App\Http\Controllers\Admin\Rates\ChargesController as RatesChargesController;
+use App\Http\Controllers\Admin\Rates\CustomisedRateController as RatesCustomisedRateController;
+use App\Http\Controllers\Admin\Rates\DayVisitRateController as RatesDayVisitRateController;
+use App\Http\Controllers\Admin\Rates\PackageComponentController as RatesPackageComponentController;
+use App\Http\Controllers\Admin\Rates\PackageItemRateController as RatesPackageItemRateController;
+use App\Http\Controllers\Admin\Rates\PackagePriceController as RatesPackagePriceController;
+use App\Http\Controllers\Admin\Rates\QuotationController as RatesQuotationController;
+use App\Http\Controllers\Admin\Rates\RateCardController as RatesRateCardController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\BookingController;
@@ -133,6 +143,54 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
         Route::post('/', [AdminBackupController::class, 'create'])->name('create');
         Route::get('/{backup}/download', [AdminBackupController::class, 'download'])->name('download');
         Route::delete('/{backup}', [AdminBackupController::class, 'destroy'])->name('destroy');
+    });
+
+    // Visitor Rates (Admin+ only). See docs/visitor-rates.md.
+    Route::prefix('rates')->name('rates.')->middleware('role:admin')->group(function () {
+        Route::get('/', [RatesRateCardController::class, 'index'])->name('cards.index');
+        Route::post('/cards', [RatesRateCardController::class, 'store'])->name('cards.store');
+        Route::post('/cards/{rateCard}/clone', [RatesRateCardController::class, 'clone'])->name('cards.clone');
+        Route::post('/cards/{rateCard}/activate', [RatesRateCardController::class, 'activate'])->name('cards.activate');
+        Route::delete('/cards/{rateCard}', [RatesRateCardController::class, 'destroy'])->name('cards.destroy');
+
+        Route::get('/booking-types', [RatesBookingTypeController::class, 'index'])->name('booking-types.index');
+        Route::put('/booking-types', [RatesBookingTypeController::class, 'update'])->name('booking-types.update');
+
+        Route::get('/charges', [RatesChargesController::class, 'edit'])->name('charges.edit');
+        Route::put('/charges', [RatesChargesController::class, 'update'])->name('charges.update');
+
+        Route::get('/day-visit', [RatesDayVisitRateController::class, 'index'])->name('day-visit.index');
+        Route::put('/day-visit', [RatesDayVisitRateController::class, 'update'])->name('day-visit.update');
+        Route::post('/day-visit', [RatesDayVisitRateController::class, 'store'])->name('day-visit.store');
+        Route::post('/day-visit/copy', [RatesDayVisitRateController::class, 'copy'])->name('day-visit.copy');
+        Route::delete('/day-visit/{dayVisitRate}', [RatesDayVisitRateController::class, 'destroy'])->name('day-visit.destroy');
+
+        Route::get('/package-rates', [RatesPackageItemRateController::class, 'index'])->name('package-rates.index');
+        Route::put('/package-rates', [RatesPackageItemRateController::class, 'update'])->name('package-rates.update');
+        Route::post('/package-rates', [RatesPackageItemRateController::class, 'store'])->name('package-rates.store');
+        Route::post('/package-rates/increase', [RatesPackageItemRateController::class, 'increase'])->name('package-rates.increase');
+        Route::delete('/package-rates/{packageItemRate}', [RatesPackageItemRateController::class, 'destroy'])->name('package-rates.destroy');
+
+        Route::get('/package-formula', [RatesPackageComponentController::class, 'index'])->name('package-formula.index');
+        Route::put('/package-formula', [RatesPackageComponentController::class, 'update'])->name('package-formula.update');
+        Route::post('/package-formula', [RatesPackageComponentController::class, 'store'])->name('package-formula.store');
+        Route::delete('/package-formula/{packageComponent}', [RatesPackageComponentController::class, 'destroy'])->name('package-formula.destroy');
+
+        Route::get('/package-prices', [RatesPackagePriceController::class, 'index'])->name('package-prices.index');
+        Route::get('/package-prices/export', [RatesPackagePriceController::class, 'export'])->name('package-prices.export');
+        Route::post('/package-prices/regenerate', [RatesPackagePriceController::class, 'regenerate'])->name('package-prices.regenerate');
+        Route::put('/package-prices/{packagePrice}/override', [RatesPackagePriceController::class, 'override'])->name('package-prices.override');
+        Route::delete('/package-prices/{packagePrice}/override', [RatesPackagePriceController::class, 'clearOverride'])->name('package-prices.override.clear');
+
+        Route::get('/add-ons', [RatesAddOnController::class, 'index'])->name('add-ons.index');
+        Route::put('/add-ons', [RatesAddOnController::class, 'update'])->name('add-ons.update');
+        Route::post('/add-ons', [RatesAddOnController::class, 'store'])->name('add-ons.store');
+
+        Route::get('/customised', [RatesCustomisedRateController::class, 'index'])->name('customised.index');
+        Route::put('/customised', [RatesCustomisedRateController::class, 'update'])->name('customised.update');
+        Route::post('/customised', [RatesCustomisedRateController::class, 'store'])->name('customised.store');
+
+        Route::resource('quotations', RatesQuotationController::class);
     });
 
     // Users (Super Admin only)

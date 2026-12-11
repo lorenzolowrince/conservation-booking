@@ -15,6 +15,11 @@ class PackageComponent extends Model
 
     protected $casts = ['qty_fixed' => 'decimal:2'];
 
+    public function rateCard(): BelongsTo
+    {
+        return $this->belongsTo(RateCard::class);
+    }
+
     public function rateItem(): BelongsTo
     {
         return $this->belongsTo(RateItem::class);

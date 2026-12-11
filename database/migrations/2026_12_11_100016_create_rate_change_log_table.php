@@ -11,9 +11,10 @@ return new class extends Migration
     {
         Schema::create('rate_change_log', function (Blueprint $table) {
             // Field-level audit of every rate change. No foreign key on the
-            // rate card, so the history survives a deleted draft.
+            // rate card, so the history survives a deleted draft. NULL for
+            // changes not tied to one card (booking types per area).
             $table->id();
-            $table->unsignedBigInteger('rate_card_id')->index();
+            $table->unsignedBigInteger('rate_card_id')->nullable()->index();
             $table->string('table_name', 60);
             $table->unsignedBigInteger('record_id');
             $table->string('field_name', 60);

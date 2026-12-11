@@ -61,6 +61,41 @@
                 </a>
                 @endforeach
 
+                @if(auth()->user()->isAdmin())
+                @php
+                    $rateItems = [
+                        ['route' => 'admin.rates.cards.index', 'match' => 'admin.rates.cards.*', 'label' => 'Rate Cards'],
+                        ['route' => 'admin.rates.booking-types.index', 'match' => 'admin.rates.booking-types.*', 'label' => 'Booking Types'],
+                        ['route' => 'admin.rates.charges.edit', 'match' => 'admin.rates.charges.*', 'label' => 'Charges & Tax'],
+                        ['route' => 'admin.rates.day-visit.index', 'match' => 'admin.rates.day-visit.*', 'label' => 'Day Visit Rates'],
+                        ['route' => 'admin.rates.package-rates.index', 'match' => 'admin.rates.package-rates.*', 'label' => 'Package Item Rates'],
+                        ['route' => 'admin.rates.package-formula.index', 'match' => 'admin.rates.package-formula.*', 'label' => 'Package Formula'],
+                        ['route' => 'admin.rates.package-prices.index', 'match' => 'admin.rates.package-prices.*', 'label' => 'Package Prices'],
+                        ['route' => 'admin.rates.add-ons.index', 'match' => 'admin.rates.add-ons.*', 'label' => 'Add-ons'],
+                        ['route' => 'admin.rates.customised.index', 'match' => 'admin.rates.customised.*', 'label' => 'Customised Tour Rates'],
+                        ['route' => 'admin.rates.quotations.index', 'match' => 'admin.rates.quotations.*', 'label' => 'Quotations'],
+                    ];
+                    $ratesOpen = request()->routeIs('admin.rates.*');
+                @endphp
+                <div class="pt-3" x-data="{ open: {{ $ratesOpen ? 'true' : 'false' }} }">
+                    <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-controls="nav-rates"
+                            class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors {{ $ratesOpen ? 'text-white' : 'text-forest-300 hover:bg-forest-900 hover:text-white' }}">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5a1.99 1.99 0 011.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+                        <span class="flex-1 text-left">Visitor Rates</span>
+                        <svg class="w-4 h-4 shrink-0 transition-transform" :class="open && 'rotate-90'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                    <div id="nav-rates" x-show="open" @if(!$ratesOpen) x-cloak @endif class="mt-1 ml-5 pl-3 border-l border-forest-800 space-y-0.5">
+                        @foreach($rateItems as $item)
+                        <a href="{{ route($item['route']) }}"
+                           @if(request()->routeIs($item['match'])) aria-current="page" @endif
+                           class="block px-3 py-1.5 rounded-lg text-[13px] transition-colors {{ request()->routeIs($item['match']) ? 'bg-forest-800 text-white font-medium' : 'text-forest-300 hover:bg-forest-900 hover:text-white' }}">
+                            {{ $item['label'] }}
+                        </a>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
+
                 <div class="pt-4 border-t border-forest-900 mt-4">
                     <a href="{{ route('home') }}"
                        class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-forest-300 hover:bg-forest-900 hover:text-white transition-colors">
