@@ -23,6 +23,7 @@ return [
             ],
             'portrait' => [
                 'images/hero/danum-fog-portrait-600.webp' => 600,
+                'images/hero/danum-fog-portrait-720.webp' => 720,
                 'images/hero/danum-fog-portrait-900.webp' => 900,
                 'images/hero/danum-fog-portrait-1200.webp' => 1200,
             ],
