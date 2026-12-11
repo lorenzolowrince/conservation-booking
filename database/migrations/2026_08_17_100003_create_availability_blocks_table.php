@@ -19,7 +19,8 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['package_id', 'start_date', 'end_date']);
-            $table->index(['accommodation_type_id', 'start_date', 'end_date']);
+            // Explicit name: the generated one exceeds MySQL's 64-character identifier limit.
+            $table->index(['accommodation_type_id', 'start_date', 'end_date'], 'availability_blocks_accommodation_dates_idx');
         });
     }
 
