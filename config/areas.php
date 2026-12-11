@@ -31,7 +31,7 @@ return [
         'DVCA' => [
             'photo' => [
                 'src' => 'images/areas/danum-canopy',
-                'widths' => [640, 1280, 1920],
+                'widths' => [640, 960, 1280, 1920],
                 'position' => '50% 85%',
                 'credit' => [
                     'title' => 'Primary Rainforest',
@@ -73,7 +73,7 @@ return [
         'SCCA' => [
             'photo' => [
                 'src' => 'images/areas/silam-darvel-bay',
-                'widths' => [640, 1280, 1920],
+                'widths' => [640, 960, 1280, 1920],
                 'position' => '50% 50%',
                 'credit' => [
                     'title' => 'Panoramic view from Tower of Heaven on Mount Silam over Darvel Bay (cropped)',
@@ -103,7 +103,7 @@ return [
         'INIKEA' => [
             'photo' => [
                 'src' => 'images/areas/inikea-project',
-                'widths' => [640, 1280, 1920],
+                'widths' => [640, 960, 1280, 1920],
                 'position' => '30% 60%',
                 'credit' => [
                     'title' => 'Forest Rehabilitation Project of Sabah Foundation, sponsored by IKEA',
