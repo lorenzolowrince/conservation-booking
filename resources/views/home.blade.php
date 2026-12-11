@@ -12,7 +12,7 @@
 @if($hero)
     @push('styles')
         @if($hero['portrait'])
-            <link rel="preload" as="image" media="(orientation: portrait)" imagesrcset="{{ $hero['portrait'] }}" imagesizes="100vw" fetchpriority="high">
+            <link rel="preload" as="image" media="(orientation: portrait)" imagesrcset="{{ $hero['portrait'] }}" imagesizes="75vw" fetchpriority="high">
             <link rel="preload" as="image" media="(orientation: landscape)" imagesrcset="{{ $hero['srcset'] }}" imagesizes="100vw" fetchpriority="high">
         @else
             <link rel="preload" as="image" href="{{ $hero['src'] }}" @if($hero['srcset']) imagesrcset="{{ $hero['srcset'] }}" imagesizes="(orientation: portrait) 230vw, 100vw" @endif fetchpriority="high">
@@ -28,11 +28,13 @@
         {{-- Photographic hero. Layers, back to front: photo (slow settle-in,
              desktop parallax) → forest-green grade → left shade for the
              headline → top shade for the navigation → vignette → mist that
-             fades into the page below. Focal points: config/site.php. --}}
+             fades into the page below. Focal points: config/site.php.
+             Portrait phones ask for ~75% resolution (sizes="75vw"): the photo
+             sits under shading, and this halves the bytes on high-DPR phones. --}}
         <div class="hero-media absolute inset-0 -z-10" data-hero-media aria-hidden="true">
             <picture>
                 @if($hero['portrait'])
-                    <source media="(orientation: portrait)" srcset="{{ $hero['portrait'] }}" sizes="100vw">
+                    <source media="(orientation: portrait)" srcset="{{ $hero['portrait'] }}" sizes="75vw">
                     <source srcset="{{ $hero['srcset'] }}" sizes="100vw">
                 @endif
                 <img src="{{ $hero['src'] }}"
