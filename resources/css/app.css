@@ -151,24 +151,29 @@
     .js [data-reveal] { opacity: 1; transform: none; }
 }
 
-/* Homepage hero entrance. Text uses CSS (paints immediately, no JS wait);
-   the far ridges and the sun start lowered/hidden and are raised by
-   resources/js/hero.js (GSAP). Only when motion is allowed. */
+/* Homepage hero entrance, all CSS: only transform/opacity on elements with
+   their own compositor layer (the far-ridge SVG and the sun), so the browser
+   never repaints the large SVG or the sun's glow per frame. Fill mode is
+   `backwards` so that once finished, the desktop parallax in
+   resources/js/hero.js (GSAP) can own `transform`. */
+@keyframes ridge-rise {
+    from { opacity: 0; transform: translateY(48px); }
+}
+@keyframes sun-rise {
+    from { opacity: 0; transform: translateY(30px) scale(0.85); }
+}
+[data-ridge-back],
+[data-hero-sun] {
+    will-change: transform;
+}
 @media (prefers-reduced-motion: no-preference) {
     [data-hero-item] { animation: var(--animate-fade-up); }
     [data-hero-item]:nth-child(2) { animation-delay: 80ms; }
     [data-hero-item]:nth-child(3) { animation-delay: 160ms; }
     [data-hero-item]:nth-child(4) { animation-delay: 240ms; }
 
-    .js [data-hero-ridges] [data-ridge-layer="1"],
-    .js [data-hero-ridges] [data-ridge-layer="2"] {
-        opacity: 0;
-        transform: translateY(48px);
-    }
-    .js [data-hero-sun] {
-        opacity: 0;
-        transform: translateY(30px) scale(0.85);
-    }
+    [data-hero] [data-ridge-back] { animation: ridge-rise 1.6s var(--ease-out-soft) 0.15s backwards; }
+    [data-hero-sun] { animation: sun-rise 1.8s var(--ease-out-soft) 0.1s backwards; }
 }
 
 @layer components {

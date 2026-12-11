@@ -21,10 +21,11 @@ window.Alpine = Alpine;
 
 Alpine.start();
 
-// Homepage hero motion (GSAP). Its own chunk, fetched only when the page has
-// a hero and the visitor hasn't asked for reduced motion, after the page is idle.
+// Homepage hero parallax (GSAP). Its own chunk, fetched only when the page has
+// a hero, on desktop-class devices that allow motion, after the page is idle.
+// Phones and tablets never download it; the entrance animation is CSS.
 const hero = document.querySelector('[data-hero]');
-if (hero && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+if (hero && window.matchMedia('(prefers-reduced-motion: no-preference) and (min-width: 1024px) and (pointer: fine)').matches) {
     const run = () => import('./hero').then(({ default: initHero }) => initHero(hero));
     'requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 1200 }) : setTimeout(run, 300);
 }

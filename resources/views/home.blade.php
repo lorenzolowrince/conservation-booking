@@ -50,7 +50,7 @@
         </div>
     </div>
 
-    <x-ridges class="absolute inset-x-0 bottom-0 w-full h-40 sm:h-52 lg:h-64" data-hero-ridges />
+    <x-ridges split class="absolute inset-x-0 bottom-0 w-full h-40 sm:h-52 lg:h-64" />
 </section>
 
 {{-- ======================= Quick search (overlaps hero) ======================= --}}
