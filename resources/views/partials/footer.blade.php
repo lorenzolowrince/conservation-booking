@@ -35,11 +35,10 @@
             <nav aria-labelledby="footer-areas" class="lg:col-span-3">
                 <h2 id="footer-areas" class="font-sans font-semibold text-white mb-3 text-xs uppercase tracking-[0.14em]">Areas</h2>
                 <ul class="text-sm text-forest-100/75">
-                    <li><a href="{{ route('areas.show', 'danum-valley') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Danum Valley</a></li>
-                    <li><a href="{{ route('areas.show', 'maliau-basin') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Maliau Basin</a></li>
-                    <li><a href="{{ route('areas.show', 'imbak-canyon') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Imbak Canyon</a></li>
-                    <li><a href="{{ route('areas.show', 'silam-coast') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Silam Coast</a></li>
-                    <li><a href="{{ route('areas.show', 'taliwas-river') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Taliwas River</a></li>
+                    {{-- Every active area, in the admin sort order, so the list follows changes made in Admin > Areas. --}}
+                    @foreach(\App\Models\ConservationArea::active()->get(['slug', 'short_name']) as $footerArea)
+                    <li><a href="{{ route('areas.show', $footerArea->slug) }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">{{ $footerArea->short_name }}</a></li>
+                    @endforeach
                     <li><a href="{{ route('areas.index') }}" class="inline-flex items-center gap-1 min-h-10 text-forest-300 hover:text-white transition-colors">All areas <x-icon name="arrow-right" class="w-3.5 h-3.5" /></a></li>
                 </ul>
             </nav>
