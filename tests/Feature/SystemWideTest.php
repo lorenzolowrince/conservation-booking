@@ -55,6 +55,8 @@ class SystemWideTest extends TestCase
             'blockedDate' => AvailabilityBlock::create(['accommodation_type_id' => $acc->id, 'start_date' => '2030-07-01', 'end_date' => '2030-07-02', 'reason' => 'Repairs', 'created_by' => $creator->id]),
             'user' => User::factory()->create(['role' => 'staff']),
         ];
+        $this->records['enquiry'] = \App\Models\Enquiry::create(['reference' => 'ENQ-20300101-0001', 'name' => 'Test Visitor', 'email' => 'visitor@example.com',
+            'phone' => '+60123456789', 'nationality' => 'Malaysian', 'destination' => 'Danum Valley', 'visitors' => 2, 'type' => 'general', 'status' => 'new']);
         $this->records['unit'] = \App\Models\AccommodationUnit::create(['accommodation_type_id' => $acc->id, 'conservation_area_id' => $area->id, 'name' => 'Room 1', 'is_active' => true]);
         $this->records['payment'] = Payment::create(['booking_id' => $this->records['booking']->id, 'conservation_area_id' => $area->id,
             'type' => 'payment', 'amount' => 10, 'method' => 'cash', 'paid_on' => '2030-05-01']);

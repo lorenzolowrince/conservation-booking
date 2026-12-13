@@ -12,18 +12,25 @@
                     </span>
                 </a>
                 <p class="text-forest-100/70 text-sm leading-relaxed max-w-sm">
-                    Protecting the Heart of Borneo's extraordinary biodiversity through sustainable conservation and responsible ecotourism across Sabah, Malaysia.
+                    {{ config('site.company.name') }}: a Sabah-based inbound tour operator, wholly owned by Yayasan Sabah, specialising in eco-tourism, rainforest adventures and conservation-related tourism.
                 </p>
-                <a href="{{ route('booking.create') }}" class="btn-earth mt-6 text-sm py-2.5 px-5">
-                    Book a visit <x-icon name="arrow-right" class="w-4 h-4" />
-                </a>
+                <div class="flex flex-wrap gap-2.5 mt-6">
+                    <a href="{{ route('enquiry.create') }}" class="btn-earth text-sm py-2.5 px-5">
+                        <x-icon name="calendar" class="w-4 h-4" /> Plan Your Journey
+                    </a>
+                    <a href="{{ route('booking.create') }}" class="btn-on-dark text-sm py-2.5 px-5">
+                        Book a visit
+                    </a>
+                </div>
             </div>
 
             {{-- Quick links --}}
             <nav aria-labelledby="footer-explore" class="lg:col-span-2">
                 <h2 id="footer-explore" class="font-sans font-semibold text-white mb-3 text-xs uppercase tracking-[0.14em]">Explore</h2>
                 <ul class="text-sm text-forest-100/75">
-                    <li><a href="{{ route('areas.index') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Conservation Areas</a></li>
+                    <li><a href="{{ route('destinations.index') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Destinations</a></li>
+                    <li><a href="{{ route('services') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Services &amp; Capabilities</a></li>
+                    <li><a href="{{ route('enquiry.create') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Make an Enquiry</a></li>
                     <li><a href="{{ route('booking.create') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Book a Visit</a></li>
                     <li><a href="{{ route('booking.track') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Track Booking</a></li>
                     <li><a href="{{ route('about') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">About Us</a></li>
@@ -51,6 +58,9 @@
                     <li><a href="tel:{{ preg_replace('/[^+\d]/', '', $c['phone']) }}" class="inline-flex items-center gap-2 min-h-10 hover:text-white transition-colors"><x-icon name="phone" class="w-4 h-4 text-forest-300" />{{ $c['phone'] }}</a></li>
                     <li><a href="mailto:{{ $c['email'] }}" class="inline-flex items-center gap-2 min-h-10 hover:text-white transition-colors break-all"><x-icon name="mail" class="w-4 h-4 shrink-0 text-forest-300" />{{ $c['email'] }}</a></li>
                     <li class="flex gap-2 pt-2 leading-relaxed"><x-icon name="location" class="w-4 h-4 mt-0.5 shrink-0 text-forest-300" /><span>{{ $c['address'] }}</span></li>
+                    @foreach(config('site.company.offices') as $office)
+                    <li class="flex gap-2 pt-1 leading-relaxed"><x-icon name="location" class="w-4 h-4 mt-0.5 shrink-0 text-forest-300" /><span><span class="text-white/90">{{ $office['label'] }}</span> · {{ $office['city'] }}</span></li>
+                    @endforeach
                 </ul>
             </div>
         </div>

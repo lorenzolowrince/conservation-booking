@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\ConservationArea;
+use Illuminate\Support\Collection;
+
+/**
+ * "Explore Our Destinations" (config/site.php `destinations`), ready for the
+ * cards. A destination linked to a conservation area takes its photo, colours
+ * and description from the area and opens the area's page; one whose area is
+ * inactive or missing is left out. Destinations with no area have their own
+ * page at /destinations/{key}.
+ */
+final class Destinations
+{
+    /**
+     * @return Collection<int, array{key: string, name: string, theme: ?string, summary: ?string, href: string,
+     *     image: ?array{url: string, srcset: ?string, position: string}, tint: string, accent: string,
+     *     enquiry: string, area: ?ConservationArea, has_page: bool}>
+     */
+    public static function all(): Collection
+    {
+        $config = collect(config('site.destinations', []));
+        $areas = ConservationArea::active()->whereIn('slug', $config->pluck('area')->filter())->get()->keyBy('slug');
+
+        return $config->map(function (array $d, string $key) use ($areas) {
+            $area = $d['area'] ? $areas->get($d['area']) : null;
+            if ($d['area'] && ! $area) {
+                return null;
+            }
+
+            return [
+                'key' => $key,
+                'name' => $d['name'],
+                'theme' => $d['theme'] ?? $area?->identity['theme'],
+                'summary' => $d['summary'] ?? $area?->description,
+                'href' => $area ? route('areas.show', $area->slug) : route('destinations.show', $key),
+                'image' => $area ? $area->cover() : self::image($d['image'] ?? null),
+                'tint' => $d['tint'] ?? $area?->identity['tint'] ?? '#16301f',
+                'accent' => $d['accent'] ?? $area?->identity['accent'] ?? '#e0b07e',
+                'enquiry' => $d['enquiry'] ?? 'general',
+                'area' => $area,
+                'has_page' => ! $area,
+            ];
+        })->filter()->values();
+    }
+
+    /** A destination with its own page (no conservation area), or null. */
+    public static function page(string $key): ?array
+    {
+        $d = config('site.destinations.'.$key);
+        if (! is_array($d) || ! empty($d['area'])) {
+            return null;
+        }
+
+        return $d + ['key' => $key, 'image_data' => self::image($d['image'] ?? null)];
+    }
+
+    /** @return array{url: string, srcset: null, position: string}|null */
+    private static function image(?string $path): ?array
+    {
+        return $path && is_file(public_path($path))
+            ? ['url' => asset($path), 'srcset' => null, 'position' => '50% 50%']
+            : null;
+    }
+}

@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\AvailabilityCalendarController as AdminAvailabili
 use App\Http\Controllers\Admin\BackupController as AdminBackupController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\PackageController as AdminPackageController;
 use App\Http\Controllers\Admin\Rates\AddOnController as RatesAddOnController;
 use App\Http\Controllers\Admin\Rates\BookingTypeController as RatesBookingTypeController;
@@ -30,6 +31,8 @@ use App\Http\Controllers\Admin\SystemStatusController as AdminSystemStatusContro
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ConservationAreaController;
+use App\Http\Controllers\DestinationController;
+use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SystemStatusPollController;
@@ -41,6 +44,16 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/about', [HomeController::class, 'about'])->name('about');
 Route::get('/contact', [HomeController::class, 'contact'])->name('contact');
 Route::get('/photo-credits', [HomeController::class, 'credits'])->name('credits');
+Route::get('/destinations', [DestinationController::class, 'index'])->name('destinations.index');
+Route::get('/destinations/{key}', [DestinationController::class, 'show'])->name('destinations.show')->where('key', '[a-z0-9-]+');
+Route::get('/services', [DestinationController::class, 'services'])->name('services');
+
+// "Plan Your Journey" / "Make an Enquiry" (docs/enquiries.md)
+Route::prefix('enquiry')->name('enquiry.')->middleware('system.available:public')->group(function () {
+    Route::get('/', [EnquiryController::class, 'create'])->name('create');
+    Route::post('/', [EnquiryController::class, 'store'])->name('store')->middleware('throttle:5,1');
+    Route::get('/sent', [EnquiryController::class, 'sent'])->name('sent');
+});
 
 // Conservation Areas
 Route::prefix('areas')->name('areas.')->group(function () {
@@ -96,6 +109,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
     Route::put('/area-access', [AdminAccessController::class, 'updateAreas'])->name('area-access.update')->middleware('can:users.edit');
     Route::get('/rooms', [AdminAccommodationUnitController::class, 'overview'])->name('rooms.overview')->middleware('can:units.view');
     Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments.index')->middleware('can:payments.view');
+
+    // Enquiries from the website (docs/enquiries.md)
+    Route::prefix('enquiries')->name('enquiries.')->group(function () {
+        Route::get('/', [AdminEnquiryController::class, 'index'])->name('index')->middleware('can:enquiries.view');
+        Route::get('/{enquiry}', [AdminEnquiryController::class, 'show'])->name('show')->middleware('can:enquiries.view');
+        Route::patch('/{enquiry}', [AdminEnquiryController::class, 'update'])->name('update')->middleware('can:enquiries.edit');
+        Route::delete('/{enquiry}', [AdminEnquiryController::class, 'destroy'])->name('destroy')->middleware('can:enquiries.delete');
+    });
 
     // Bookings
     Route::prefix('bookings')->name('bookings.')->group(function () {

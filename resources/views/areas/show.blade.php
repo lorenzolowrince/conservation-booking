@@ -285,6 +285,9 @@
                         <a href="{{ route('booking.create', ['area' => $area->slug]) }}" class="btn-earth w-full justify-center mt-6">
                             <x-icon name="calendar" class="w-5 h-5" /> Book now
                         </a>
+                        <a href="{{ route('enquiry.create', ['destination' => $area->slug]) }}" class="btn-on-dark w-full justify-center mt-3">
+                            <x-icon name="mail" class="w-5 h-5" /> Plan Your Journey
+                        </a>
                     </div>
                 </div>
 
@@ -377,6 +380,8 @@
     </div>
 </section>
 @endif
+
+@include('partials.brasb.enquiry-cta', ['ctaDestination' => $area->slug, 'ctaTitle' => 'Planning a trip to ' . $area->short_name . '?', 'ctaText' => 'Book a stay or package online, or tell us your plans: dates, group size, transport from Lahad Datu, research or group visits. Our team will reply by email.'])
 
 {{-- Phones: booking bar pinned to the bottom of the screen --}}
 <div class="lg:hidden h-20" aria-hidden="true"></div>

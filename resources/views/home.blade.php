@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Borneo Refugia Adventure — Yayasan Sabah Conservation Areas of Borneo')
-@section('meta_description', "Explore and book visits to Yayasan Sabah's protected rainforests, rivers and coastline in Sabah, Borneo: Danum Valley, Maliau Basin, Imbak Canyon, Silam Coast and Taliwas River.")
+@section('meta_description', "Borneo Refugia Adventure, a Sabah-based inbound tour operator wholly owned by Yayasan Sabah: Kawag Danum Rainforest Lodge, Danum Valley, Maliau Basin, Imbak Canyon, community-based tourism and transport in Sabah, Borneo.")
 
 @php
     $maxHectares = max(1, (int) $areas->max('area_hectares'));
@@ -63,7 +63,7 @@
     <div class="container-page relative {{ $hero ? 'pt-28 sm:pt-36 lg:pt-44 pb-40 sm:pb-56 lg:pb-64 min-h-[88svh] sm:min-h-0 flex flex-col justify-center sm:block' : 'pt-32 sm:pt-36 lg:pt-44 pb-48 sm:pb-56 lg:pb-64' }}">
         <div class="max-w-3xl">
             <p class="inline-flex items-center gap-2.5 text-sand-300 text-xs font-semibold uppercase tracking-[0.18em] [text-shadow:0_1px_12px_rgb(0_0_0/0.35)]" data-hero-item>
-                <span class="w-6 h-px bg-sand-300/70" aria-hidden="true"></span>Yayasan Sabah<span class="hidden sm:inline">&nbsp;· Conservation Division</span>
+                <span class="w-6 h-px bg-sand-300/70" aria-hidden="true"></span>Borneo Refugia Adventure<span class="hidden sm:inline">&nbsp;· Yayasan Sabah</span>
             </p>
 
             <h1 class="text-display-xl font-display font-semibold mt-6 text-[#fbf8f1] [text-shadow:0_2px_24px_rgb(0_0_0/0.35)]" data-hero-item>
@@ -71,15 +71,15 @@
             </h1>
 
             <p class="text-lead text-[#efeadf] max-w-xl mt-6 [text-shadow:0_1px_16px_rgb(0_0_0/0.4)]" data-hero-item>
-                Five protected landscapes — lowland rainforest, a lost-world basin, a hidden canyon, coast and river. Explore them, and help fund the people who look after them.
+                Eco-tourism, rainforest adventures and conservation travel in Sabah, from Kawag Danum Rainforest Lodge to Danum Valley, Maliau Basin and Imbak Canyon.
             </p>
 
             <div class="flex flex-col min-[420px]:flex-row gap-3 mt-9" data-hero-item>
-                <a href="{{ route('booking.create') }}" class="btn-earth justify-center px-7 py-3.5">
-                    <x-icon name="calendar" class="w-5 h-5" /> Book a visit
+                <a href="{{ route('enquiry.create') }}" class="btn-earth justify-center px-7 py-3.5">
+                    <x-icon name="calendar" class="w-5 h-5" /> Plan Your Journey
                 </a>
-                <a href="#areas" class="btn-on-dark justify-center px-7 py-3.5 bg-forest-950/35 backdrop-blur-sm">
-                    Discover the areas <x-icon name="arrow-right" class="w-4 h-4 rotate-90" />
+                <a href="#destinations" class="btn-on-dark justify-center px-7 py-3.5 bg-forest-950/35 backdrop-blur-sm">
+                    Explore destinations <x-icon name="arrow-right" class="w-4 h-4 rotate-90" />
                 </a>
             </div>
         </div>
@@ -148,8 +148,14 @@
     </div>
 </section>
 
+{{-- ========================== BRASB at a Glance ========================== --}}
+@include('partials.brasb.glance', ['sectionClass' => 'pt-14 sm:pt-16 bg-canvas'])
+
+{{-- ====================== Explore Our Destinations ====================== --}}
+@include('partials.brasb.destinations', ['destinations' => $destinations, 'moreAreas' => $moreAreas])
+
 {{-- ============================ Intro + figures ============================ --}}
-<section class="section bg-canvas" aria-labelledby="intro-heading">
+<section class="section bg-canvas pt-0 sm:pt-0 lg:pt-0" aria-labelledby="intro-heading">
     <div class="container-page grid lg:grid-cols-12 gap-12 lg:gap-16 items-end">
         <div class="lg:col-span-7" data-reveal x-intersect.once="$el.classList.add('is-visible')">
             <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>The Heart of Borneo</p>
@@ -175,71 +181,8 @@
     </div>
 </section>
 
-{{-- ======================= The five conservation areas ======================= --}}
-<section id="areas" class="pb-16 sm:pb-20 lg:pb-28 bg-canvas scroll-mt-20" aria-labelledby="areas-heading">
-    <div class="container-page">
-        <div class="flex items-end justify-between gap-6 mb-8 sm:mb-10">
-            <div data-reveal x-intersect.once="$el.classList.add('is-visible')">
-                <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>Explore</p>
-                <h2 id="areas-heading" class="section-title mt-4 max-w-2xl">
-                    {{ $featured->count() === 5 ? 'Five' : $featured->count() }} conservation areas, each a world of its own
-                </h2>
-            </div>
-            <a href="{{ route('areas.index') }}" class="btn-tertiary shrink-0 hidden sm:inline-flex">
-                All areas <x-icon name="arrow-right" class="w-4 h-4" />
-            </a>
-        </div>
-
-        {{-- Phones: swipeable row (scroll-snap, no JS). Tablet: 2 columns.
-             Desktop: editorial grid, the first area large. --}}
-        <ul class="-mx-5 px-5 flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden
-                   sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 sm:gap-5
-                   lg:grid-cols-12 lg:auto-rows-[18.5rem] lg:gap-6">
-            @foreach($featured as $area)
-                @php
-                    $span = match ($loop->index) {
-                        0 => 'sm:col-span-2 lg:col-span-7 lg:row-span-2',
-                        1, 2 => 'lg:col-span-5',
-                        default => 'lg:col-span-6',
-                    };
-                @endphp
-                <li class="w-[85%] max-w-[22rem] shrink-0 snap-start sm:w-auto sm:max-w-none {{ $span }}"
-                    data-reveal x-intersect.once="$el.classList.add('is-visible')" style="transition-delay: {{ ($loop->index % 3) * 70 }}ms">
-                    <x-area-feature-card :area="$area" :large="$loop->first"
-                        :sizes="$loop->first ? '(min-width: 1024px) 58vw, (min-width: 640px) 92vw, 85vw' : '(min-width: 1024px) 42vw, (min-width: 640px) 46vw, 85vw'"
-                        class="h-full aspect-[4/5] sm:aspect-[4/3] {{ $loop->first ? 'sm:aspect-[16/9]' : '' }} lg:aspect-auto" />
-                </li>
-            @endforeach
-        </ul>
-
-        {{-- Rehabilitation & restoration projects --}}
-        @if($others->isNotEmpty())
-        <div class="mt-14 sm:mt-16" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-            <h3 class="font-sans text-xs font-semibold uppercase tracking-[0.16em] text-gray-600">Rehabilitation &amp; restoration projects</h3>
-            <ul class="mt-5 grid sm:grid-cols-2 gap-4 sm:gap-5">
-                @foreach($others as $area)
-                <li>
-                    <a href="{{ route('areas.show', $area->slug) }}" class="group panel flex gap-4 sm:gap-5 p-3 pr-5 hover:shadow-lift transition-shadow duration-300">
-                        <div class="relative w-24 sm:w-32 shrink-0 aspect-square rounded-xl overflow-hidden">
-                            <x-area-cover :area="$area" :show-code="false" sizes="128px" />
-                        </div>
-                        <div class="min-w-0 self-center">
-                            <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-moss-700">{{ $area->identity['theme'] }}</p>
-                            <p class="font-display font-semibold text-lg text-gray-900 mt-1 group-hover:text-forest-700">{{ $area->short_name }}</p>
-                            <p class="text-sm text-gray-600 mt-1 line-clamp-2">{{ $area->description }}</p>
-                        </div>
-                    </a>
-                </li>
-                @endforeach
-            </ul>
-        </div>
-        @endif
-
-        <a href="{{ route('areas.index') }}" class="btn-tertiary mt-8 sm:hidden">
-            All conservation areas <x-icon name="arrow-right" class="w-4 h-4" />
-        </a>
-    </div>
-</section>
+{{-- ===================== Our Services & Capabilities ===================== --}}
+@include('partials.brasb.services')
 
 {{-- ============================== Wildlife ============================== --}}
 @if($wildlife->isNotEmpty())
@@ -454,8 +397,11 @@
     <div class="container-page py-16 sm:py-20 lg:py-24 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
         <div>
             <h2 id="cta-heading" class="text-display-md font-display font-semibold">Ready for your Borneo adventure?</h2>
-            <p class="text-lead text-forest-100/80 mt-4 max-w-lg">Start a new booking request, or check the status of one you've already made.</p>
-            <a href="{{ route('booking.create') }}" class="btn-earth mt-8">Book a visit <x-icon name="arrow-right" class="w-4 h-4" /></a>
+            <p class="text-lead text-forest-100/80 mt-4 max-w-lg">Tell us your plans and our team will put a journey together, or book a conservation-area visit and check one you've already made.</p>
+            <div class="flex flex-col min-[420px]:flex-row gap-3 mt-8">
+                <a href="{{ route('enquiry.create') }}" class="btn-earth justify-center"><x-icon name="calendar" class="w-5 h-5" /> Plan Your Journey</a>
+                <a href="{{ route('booking.create') }}" class="btn-on-dark justify-center">Book a visit <x-icon name="arrow-right" class="w-4 h-4" /></a>
+            </div>
         </div>
         <form action="{{ route('booking.track') }}" method="GET" class="rounded-2xl bg-white/[0.06] ring-1 ring-white/15 p-6 sm:p-7">
             <label for="track-ref" class="block font-display text-xl font-semibold">Track a booking</label>

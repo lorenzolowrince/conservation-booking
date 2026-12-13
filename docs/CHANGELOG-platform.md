@@ -3,6 +3,27 @@
 Changes made under the Borneo Refugia master development brief (multi-area
 platform). Newest first.
 
+## BRASB website: destinations, services and enquiries (2026-12-14)
+
+See `docs/enquiries.md`.
+
+**Added**
+- "BRASB at a Glance" on the homepage, About and Services pages.
+- "Explore Our Destinations" (Kawag Danum Rainforest Lodge as the flagship;
+  Danum Valley, Maliau Basin, Imbak Canyon, Community-Based Tourism), with a
+  Destinations page and pages for Kawag Danum and Community-Based Tourism.
+- "Our Services & Capabilities" on the homepage and a Services page.
+- "Plan Your Journey" / "Make an Enquiry" form at `/enquiry`. Enquiries are
+  saved, acknowledged to the visitor by email and sent to the team.
+- Admin > Enquiries (permissions `enquiries.view/edit/delete`), with status,
+  team note, history and a count of new enquiries in the menu.
+
+**Changed**
+- Navigation: Destinations and Services added, plus a Plan Your Journey
+  button; the full desktop bar now shows from 1280px wide.
+- About, Contact and the footer describe BRASB and list both offices; Contact
+  leads with the enquiry form.
+
 ## Booking emails (2026-12-13)
 
 **Added**

@@ -40,6 +40,7 @@ final class Catalogue
         'finance' => ['Financial information', true, ['view', 'export'], 'Booking value, collected payments, outstanding amounts and revenue figures.'],
         'reports' => ['Reports', true, ['view', 'export'], 'Operational reports and analytics.'],
         'quotations' => ['Quotations', true, ['view', 'create', 'edit', 'delete'], 'Quotations for customised tours.'],
+        'enquiries' => ['Enquiries', false, ['view', 'edit', 'delete'], 'Enquiries sent from the website (travel plans, Kawag Danum, transport, collaborations). Edit = change status and add notes. Enquiries are not tied to an area.'],
         'audit' => ['Audit log', true, ['view'], 'Users see entries for their own areas; entries not tied to an area need "All areas".'],
         'rates' => ['Visitor rates', false, ['view', 'edit', 'approve'], 'Rate cards are shared by all areas. Edit = draft cards and activating them; Approve = change prices on the active (live) card directly.'],
         'users' => ['Users and access', false, ['view', 'create', 'edit', 'delete'], 'User accounts, roles, area assignments and permissions.'],
@@ -64,16 +65,19 @@ final class Catalogue
             'payments' => '*', 'finance' => '*', 'reports' => '*', 'quotations' => '*', 'audit' => '*',
             'rates' => ['view', 'edit'], // draft cards; changing the live card directly (approve) stays with Super Admins
             'settings' => ['view'], // system status page, read only
+            'enquiries' => ['view', 'edit'],
         ],
         'staff' => [
             'areas' => ['view'], 'galleries' => ['view'], 'accommodation' => ['view'], 'units' => ['view'],
             'packages' => ['view'], 'activities' => ['view'], 'availability' => ['view'],
             'bookings' => ['view', 'create', 'edit'], 'quotations' => ['view'],
+            'enquiries' => ['view', 'edit'],
         ],
         'viewer' => [
             'areas' => ['view'], 'galleries' => ['view'], 'accommodation' => ['view'], 'units' => ['view'],
             'packages' => ['view'], 'activities' => ['view'], 'availability' => ['view'],
             'bookings' => ['view'], 'quotations' => ['view'], 'reports' => ['view'],
+            'enquiries' => ['view'],
         ],
         'user' => [],
     ];

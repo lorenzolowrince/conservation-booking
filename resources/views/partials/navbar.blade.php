@@ -1,7 +1,8 @@
 @php
     $navItems = [
-        ['route' => 'home', 'label' => 'Home', 'active' => 'home'],
+        ['route' => 'destinations.index', 'label' => 'Destinations', 'active' => 'destinations.*'],
         ['route' => 'areas.index', 'label' => 'Conservation Areas', 'active' => 'areas.*'],
+        ['route' => 'services', 'label' => 'Services', 'active' => 'services'],
         ['route' => 'booking.create', 'label' => 'Book Now', 'active' => 'booking.create'],
         ['route' => 'booking.track', 'label' => 'Track Booking', 'active' => 'booking.track'],
         ['route' => 'about', 'label' => 'About', 'active' => 'about'],
@@ -26,12 +27,12 @@
             </a>
 
             {{-- Desktop nav --}}
-            <ul class="hidden lg:flex items-center gap-1">
+            <ul class="hidden xl:flex items-center gap-0.5 2xl:gap-1">
                 @foreach($navItems as $item)
                     @php($isActive = request()->routeIs($item['active']))
                     <li>
                         <a href="{{ route($item['route']) }}" @if($isActive) aria-current="page" @endif
-                           class="relative inline-flex items-center h-10 px-3 rounded-lg text-sm font-medium transition-colors
+                           class="relative inline-flex items-center h-10 px-2.5 2xl:px-3 rounded-lg text-sm font-medium whitespace-nowrap transition-colors
                                   {{ $isActive ? 'text-white bg-white/10' : 'text-white/75 hover:text-white hover:bg-white/5' }}">
                             {{ $item['label'] }}
                         </a>
@@ -40,7 +41,11 @@
             </ul>
 
             {{-- Desktop auth --}}
-            <div class="hidden lg:flex items-center gap-2">
+            <div class="hidden xl:flex items-center gap-2">
+                <a href="{{ route('enquiry.create') }}" @if(request()->routeIs('enquiry.*')) aria-current="page" @endif
+                   class="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-sand-200 hover:bg-white text-forest-950 text-sm font-semibold transition-colors">
+                    <x-icon name="calendar" class="w-4 h-4" /> Plan Your Journey
+                </a>
                 @auth
                     @if(auth()->user()->canAccessAdminPanel())
                         <a href="{{ route('admin.dashboard') }}" class="inline-flex items-center h-10 px-3.5 bg-earth-700 hover:bg-earth-800 rounded-lg text-white text-sm font-semibold transition-colors">
@@ -53,8 +58,8 @@
                             <span class="w-8 h-8 bg-forest-600 rounded-full flex items-center justify-center text-white text-xs font-bold" aria-hidden="true">
                                 {{ mb_substr(auth()->user()->name, 0, 1) }}
                             </span>
-                            <span class="hidden xl:block max-w-[10rem] truncate">{{ auth()->user()->name }}</span>
-                            <span class="sr-only xl:hidden">Account menu</span>
+                            <span class="hidden 2xl:block max-w-[10rem] truncate">{{ auth()->user()->name }}</span>
+                            <span class="sr-only 2xl:hidden">Account menu</span>
                             <x-icon name="chevron-down" class="w-4 h-4" />
                         </button>
                         <div x-show="userMenu" x-cloak @click.outside="userMenu = false" x-transition.origin.top.right role="menu"
@@ -83,7 +88,12 @@
             </div>
 
             {{-- Mobile: book shortcut + menu toggle --}}
-            <div class="flex items-center gap-1 lg:hidden">
+            <div class="flex items-center gap-1 xl:hidden">
+                @unless(request()->routeIs('enquiry.*'))
+                    <a href="{{ route('enquiry.create') }}" class="hidden sm:inline-flex items-center gap-1.5 h-10 px-3.5 rounded-lg bg-sand-200 hover:bg-white text-forest-950 text-sm font-semibold">
+                        <x-icon name="calendar" class="w-4 h-4" /> Plan Your Journey
+                    </a>
+                @endunless
                 @unless(request()->routeIs('booking.create'))
                     <a href="{{ route('booking.create') }}" class="inline-flex items-center h-10 px-3.5 rounded-lg bg-earth-700 hover:bg-earth-800 text-white text-sm font-semibold">Book</a>
                 @endunless
@@ -100,9 +110,18 @@
     </div>
 
     {{-- Mobile menu --}}
-    <div id="mobile-menu" x-show="open" x-cloak x-collapse class="lg:hidden border-t border-white/10">
-        <div class="px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-h-[calc(100dvh-4rem)] overflow-y-auto">
+    <div id="mobile-menu" x-show="open" x-cloak x-collapse class="xl:hidden border-t border-white/10">
+        <div class="px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-h-[calc(100dvh-4rem)] overflow-y-auto">
+            <a href="{{ route('enquiry.create') }}" class="flex items-center justify-center gap-2 min-h-12 mb-2 rounded-xl bg-sand-200 text-forest-950 font-semibold hover:bg-white">
+                <x-icon name="calendar" class="w-5 h-5" /> Plan Your Journey
+            </a>
             <ul class="space-y-0.5">
+                <li>
+                    <a href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif
+                       class="flex items-center justify-between min-h-12 px-3 rounded-xl text-base font-medium {{ request()->routeIs('home') ? 'bg-white/10 text-white' : 'text-white/80 hover:bg-white/5 hover:text-white' }}">
+                        Home <x-icon name="chevron-right" class="w-4 h-4 opacity-50" />
+                    </a>
+                </li>
                 @foreach($navItems as $item)
                     @php($isActive = request()->routeIs($item['active']))
                     <li>

@@ -1,17 +1,51 @@
 @extends('layouts.app')
 
 @section('title', 'About — Borneo Refugia Adventure')
-@section('meta_description', "Yayasan Sabah's Conservation Division protects some of Borneo's most ecologically significant rainforest, coastal and river habitats across seven conservation areas.")
+@section('meta_description', "Borneo Refugia Adventure Sdn Bhd (BRASB): established 2015, wholly owned by Yayasan Sabah, a Sabah-based inbound tour operator for eco-tourism, rainforest adventures and conservation-related tourism.")
+
+@php($company = config('site.company'))
 
 @section('content')
 
-<x-page-header eyebrow="Conservation Division" title="About Yayasan Sabah" lead="Protecting the Heart of Borneo — for wildlife, for communities, and for the generations who will inherit these forests." />
+<x-page-header eyebrow="{{ $company['name'] }}" title="About Us" lead="A Sabah-based inbound tour operator, wholly owned by Yayasan Sabah, specialising in eco-tourism, rainforest adventures and conservation-related tourism." />
 
-{{-- Mission --}}
-<section class="section bg-canvas">
+{{-- Who we are --}}
+<section class="section bg-canvas pb-0 sm:pb-0 lg:pb-0" aria-labelledby="who-heading">
+    <div class="container-page grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+        <div class="lg:col-span-7">
+            <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>Who we are</p>
+            <h2 id="who-heading" class="text-display-lg font-display font-semibold text-forest-950 mt-5">Borneo Refugia <em class="italic font-normal text-earth-700">Adventure</em></h2>
+            <div class="lead mt-6 max-w-2xl space-y-4">
+                <p>{{ $company['name'] }} ({{ $company['short'] }}) was established in 2015 and is a wholly-owned company of Yayasan Sabah. From our headquarters in Kota Kinabalu and our branch office in Lahad Datu, we organise tourism experiences for local and international visitors across Sabah.</p>
+                <p>Our flagship is Kawag Danum Rainforest Lodge, on the edge of the Danum Valley Conservation Area. We also arrange visits to the conservation areas managed by Yayasan Sabah, community-based tourism, transport, and programmes with educational and research institutions.</p>
+            </div>
+            <div class="flex flex-col min-[420px]:flex-row gap-3 mt-8">
+                <a href="{{ route('destinations.index') }}" class="btn-primary justify-center">Our destinations <x-icon name="arrow-right" class="w-4 h-4" /></a>
+                <a href="{{ route('services') }}" class="btn-secondary justify-center">Services &amp; capabilities</a>
+            </div>
+        </div>
+        <div class="lg:col-span-5 rounded-2xl bg-white ring-1 ring-gray-200 p-6 sm:p-7">
+            <h3 class="font-sans font-semibold text-gray-900">Our offices</h3>
+            <ul class="mt-4 space-y-3">
+                @foreach($company['offices'] as $o)
+                <li class="flex gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-forest-50 ring-1 ring-forest-100 text-forest-700 flex items-center justify-center shrink-0"><x-icon name="location" class="w-5 h-5" /></span>
+                    <span><span class="block text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $o['label'] }}</span><span class="block font-medium text-gray-900">{{ $o['city'] }}</span></span>
+                </li>
+                @endforeach
+            </ul>
+            <a href="{{ route('contact') }}" class="btn-tertiary mt-5">Contact details <x-icon name="arrow-right" class="w-4 h-4" /></a>
+        </div>
+    </div>
+</section>
+
+@include('partials.brasb.glance', ['sectionClass' => 'section bg-canvas'])
+
+{{-- Yayasan Sabah, the parent organisation --}}
+<section class="section bg-paper border-t border-gray-200/70">
     <div class="container-page grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
         <div class="lg:col-span-7" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-            <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>Our mission</p>
+            <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>Yayasan Sabah · Conservation Division</p>
             <h2 class="text-display-lg font-display font-semibold text-forest-950 mt-5">Guardians of <em class="italic font-normal text-earth-700">Sabah's forests</em></h2>
             <p class="lead mt-6 max-w-2xl">
                 Yayasan Sabah's Conservation Division is entrusted with the management and protection of some of the most ecologically significant forested areas in Borneo. Established to balance conservation with sustainable development, we oversee seven unique conservation areas covering over 200,000 hectares of pristine rainforest, coastal ecosystems, and river corridors.
@@ -30,7 +64,7 @@
 </section>
 
 {{-- Areas --}}
-<section class="pb-16 sm:pb-20 lg:pb-28 bg-canvas" aria-labelledby="about-areas">
+<section class="pb-16 sm:pb-20 lg:pb-28 bg-paper" aria-labelledby="about-areas">
     <div class="container-page">
         <div class="flex items-end justify-between gap-6 border-b border-gray-300 pb-6">
             <h2 id="about-areas" class="section-title">Our conservation areas</h2>
@@ -61,14 +95,6 @@
     </div>
 </section>
 
-{{-- CTA --}}
-<section class="relative isolate overflow-hidden bg-forest-900 text-white">
-    <div class="absolute inset-0 -z-10 bg-[radial-gradient(60%_90%_at_90%_10%,rgb(192_117_57/0.22),transparent_60%)]" aria-hidden="true"></div>
-    <div class="container-page py-16 sm:py-20 text-center">
-        <h2 class="text-display-md font-display font-semibold">Ready to explore?</h2>
-        <p class="text-lead text-forest-100/80 mt-4 max-w-xl mx-auto">Book your conservation experience and contribute to protecting Borneo's natural heritage.</p>
-        <a href="{{ route('booking.create') }}" class="btn-earth mt-8">Book a conservation visit <x-icon name="arrow-right" class="w-4 h-4" /></a>
-    </div>
-</section>
+@include('partials.brasb.enquiry-cta', ['ctaTitle' => 'Ready to explore?', 'ctaText' => 'Plan a journey with us, or contact our team about a collaboration.'])
 
 @endsection

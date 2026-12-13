@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ConservationArea;
 use App\Models\Package;
+use App\Support\Destinations;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -34,7 +35,13 @@ class HomeController extends Controller
             ->sortBy(fn ($p) => [$p->conservationArea->sort_order, $p->sort_order])
             ->values();
 
+        // "Explore Our Destinations", then the active areas those cards don't cover.
+        $destinations = Destinations::all();
+        $moreAreas = $areas->whereNotIn('slug', $destinations->pluck('area.slug')->filter())->values();
+
         return view('home', [
+            'destinations' => $destinations,
+            'moreAreas' => $moreAreas,
             'areas' => $areas,
             'featured' => $featured->values(),
             'others' => $others->values(),

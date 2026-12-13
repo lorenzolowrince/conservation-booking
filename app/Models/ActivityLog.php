@@ -46,6 +46,9 @@ class ActivityLog extends Model
     public const ACTION_PAYMENT_VOIDED = 'payment.voided';
     public const ACTION_EMAIL_SENT = 'email.sent';
     public const ACTION_EMAIL_FAILED = 'email.failed';
+    public const ACTION_ENQUIRY_RECEIVED = 'enquiry.received';
+    public const ACTION_ENQUIRY_UPDATED = 'enquiry.updated';
+    public const ACTION_ENQUIRY_DELETED = 'enquiry.deleted';
 
     public const ACTIONS = [
         self::ACTION_EMAIL_SENT,
@@ -86,6 +89,9 @@ class ActivityLog extends Model
         self::ACTION_ROOMS_ASSIGNED,
         self::ACTION_PAYMENT_RECORDED,
         self::ACTION_PAYMENT_VOIDED,
+        self::ACTION_ENQUIRY_RECEIVED,
+        self::ACTION_ENQUIRY_UPDATED,
+        self::ACTION_ENQUIRY_DELETED,
     ];
 
     public $timestamps = false;

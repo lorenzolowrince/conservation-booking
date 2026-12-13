@@ -147,6 +147,7 @@ class AccessControlTest extends TestCase
             'admin.area-access' => [200, 403, 403, 403, 403],
             'admin.rooms.overview' => [200, 200, 200, 200, 403],
             'admin.payments.index' => [200, 200, 403, 403, 403],
+            'admin.enquiries.index' => [200, 200, 200, 200, 403],
             'admin.backup.index' => [200, 200, 403, 403, 403],
             'admin.system-status.index' => [200, 200, 403, 403, 403],
         ];
