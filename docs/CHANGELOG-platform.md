@@ -3,6 +3,27 @@
 Changes made under the Borneo Refugia master development brief (multi-area
 platform). Newest first.
 
+## Phase 6: system-wide testing (2026-12-14)
+
+**Added**
+- `tests/Feature/SystemWideTest.php`: every admin route refuses visitors and
+  customers; every admin page works or is refused cleanly for each role;
+  dashboard money checked against hand-computed values; booking privacy;
+  booking references.
+- `php artisan data:check`: read-only integrity check of bookings, payments,
+  rooms and user access.
+- `docs/testing.md`: what is tested, mapped to the brief.
+
+**Fixed**
+- Booking confirmation pages could be opened by anyone with the reference.
+  Track Booking now asks for the email address too, and both are rate limited.
+- Refunds and money kept on cancelled bookings now count in Collected and
+  Refunds (dashboard, area dashboard, reports).
+- A booking reference could repeat after a booking was deleted.
+- Security updates: Laravel 13.46, Guzzle 8, CommonMark 2.10, PhpSpreadsheet
+  5.12, Symfony 7.4 LTS components (pinned to PHP 8.4 for the server), Swiper
+  12, Vite and PostCSS.
+
 ## Phase 5: destination pages and activities (2026-12-14)
 
 **Added**

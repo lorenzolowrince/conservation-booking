@@ -70,6 +70,8 @@ class BookingController extends Controller
             return back()->withInput()->withErrors(['availability' => $e->getMessage()]);
         }
 
+        $this->rememberBooking($request, $booking->booking_ref);
+
         return redirect()->route('booking.confirmation', $booking->booking_ref)
             ->with('success', 'Booking submitted successfully!');
     }
@@ -171,24 +173,63 @@ class BookingController extends Controller
         return response()->json(app(BookingCreationService::class)->quote($validated));
     }
 
-    public function confirmation(string $ref)
+    /**
+     * The confirmation page shows the guest's details, and references are
+     * predictable, so it opens only for: the browser that made the booking
+     * (or proved it with Track), the guest's own account, or staff allowed
+     * to see bookings of that area. Anyone else is sent to Track.
+     */
+    public function confirmation(Request $request, string $ref)
     {
         $booking = Booking::where('booking_ref', $ref)
             ->with(['conservationArea', 'package', 'accommodationType', 'priceLines'])
-            ->firstOrFail();
+            ->first();
+
+        if (! $booking || ! $this->mayView($request, $booking)) {
+            return redirect()->route('booking.track', ['ref' => $ref])
+                ->with('info', 'For your privacy, enter the email address used for the booking to see it.');
+        }
 
         return view('booking.confirmation', compact('booking'));
     }
 
+    /** Status of a booking, by its reference AND the email it was made with. */
     public function track(Request $request)
     {
         $booking = null;
-        if ($request->filled('ref')) {
-            $booking = Booking::where('booking_ref', $request->ref)
+        $searched = $request->filled('ref') && $request->filled('email');
+
+        if ($searched) {
+            $request->validate(['ref' => 'string|max:40', 'email' => 'email|max:255']);
+            $booking = Booking::where('booking_ref', strtoupper(trim($request->ref)))
+                ->whereRaw('LOWER(contact_email) = ?', [mb_strtolower(trim($request->email))])
                 ->with(['conservationArea', 'package', 'accommodationType'])
                 ->first();
+            if ($booking) {
+                $this->rememberBooking($request, $booking->booking_ref);
+            }
+        } elseif ($request->filled('ref') && ($own = Booking::where('booking_ref', $request->ref)->first()) && $this->mayView($request, $own)) {
+            // The guest's own booking (session or account): no need to retype the email.
+            $booking = $own->load(['conservationArea', 'package', 'accommodationType']);
         }
-        return view('booking.track', compact('booking'));
+
+        return view('booking.track', compact('booking', 'searched'));
+    }
+
+    private function mayView(Request $request, Booking $booking): bool
+    {
+        $user = $request->user();
+
+        return in_array($booking->booking_ref, $request->session()->get('booking_refs', []), true)
+            || ($user && $booking->user_id && $booking->user_id === $user->id)
+            || ($user && $user->can('bookings.view', $booking));
+    }
+
+    /** Let this browser see the booking's confirmation (last 20 kept). */
+    private function rememberBooking(Request $request, string $ref): void
+    {
+        $refs = array_values(array_unique([...$request->session()->get('booking_refs', []), $ref]));
+        $request->session()->put('booking_refs', array_slice($refs, -20));
     }
 
     public function myBookings()

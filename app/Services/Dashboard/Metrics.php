@@ -24,7 +24,8 @@ use Illuminate\Support\Collection;
  * finance.view.
  *
  * Booking value = the total of bookings that are not cancelled.
- * Collected     = payments received less refunds (payment records).
+ * Collected     = payments received less refunds (payment records), on all
+ *                 bookings including cancelled ones (kept deposits, refunds).
  * Outstanding   = booking value not yet collected, per booking.
  */
 class Metrics
@@ -153,12 +154,12 @@ class Metrics
             return null;
         }
 
-        $base = ($bookings ?? $this->bookings($f))->where('status', '!=', 'cancelled');
-        $base = $this->inAreas($base, $f->financeAreaIds);
-
-        $rows = (clone $base)->get(['id', 'total_amount']);
-        $ids = $rows->pluck('id');
-        $sums = Payment::valid()->whereIn('booking_id', $ids->all() ?: [0])
+        // Value and outstanding: bookings not cancelled. Collected and refunds:
+        // every booking, since money is also received (a kept deposit) and
+        // refunded on cancelled ones.
+        $all = $this->inAreas($bookings ?? $this->bookings($f), $f->financeAreaIds);
+        $rows = (clone $all)->get(['id', 'total_amount', 'status']);
+        $sums = Payment::valid()->whereIn('booking_id', $rows->pluck('id')->all() ?: [0])
             ->selectRaw('booking_id, type, SUM(amount) as s')->groupBy('booking_id', 'type')->get();
         $net = [];
         $refunds = 0.0;
@@ -170,9 +171,10 @@ class Metrics
             }
         }
 
-        $value = (float) $rows->sum('total_amount');
+        $active = $rows->where('status', '!=', 'cancelled');
+        $value = (float) $active->sum('total_amount');
         $collected = array_sum($net);
-        $outstanding = $rows->sum(fn ($b) => max(0, (float) $b->total_amount - ($net[$b->id] ?? 0)));
+        $outstanding = $active->sum(fn ($b) => max(0, (float) $b->total_amount - ($net[$b->id] ?? 0)));
 
         return [
             'value' => round($value, 2),
@@ -336,8 +338,9 @@ class Metrics
             return collect();
         }
         $model = $column === 'package_id' ? Package::class : AccommodationType::class;
-        $rows = $this->inAreas($this->bookings($f)->where('status', '!=', 'cancelled'), $f->financeAreaIds)
-            ->whereNotNull($column)->get(['id', $column, 'total_amount']);
+        // Cancelled bookings add no value, but money kept or refunded on them still counts as collected.
+        $rows = $this->inAreas($this->bookings($f), $f->financeAreaIds)
+            ->whereNotNull($column)->get(['id', $column, 'total_amount', 'status']);
         $net = Payment::valid()->whereIn('booking_id', $rows->pluck('id')->all() ?: [0])->get(['booking_id', 'type', 'amount'])
             ->groupBy('booking_id')->map(fn ($ps) => $ps->sum(fn ($p) => ($p->type === Payment::TYPE_REFUND ? -1 : 1) * (float) $p->amount));
         $names = $model::with('conservationArea:id,short_name')->whereIn('id', $rows->pluck($column)->unique()->all() ?: [0])->get()->keyBy('id');
@@ -345,8 +348,8 @@ class Metrics
         return $rows->groupBy($column)->map(fn ($group, $id) => [
             'label' => $names[$id]?->name ?? 'Removed',
             'area' => $names[$id]?->conservationArea?->short_name,
-            'bookings' => $group->count(),
-            'value' => round((float) $group->sum('total_amount'), 2),
+            'bookings' => $group->where('status', '!=', 'cancelled')->count(),
+            'value' => round((float) $group->where('status', '!=', 'cancelled')->sum('total_amount'), 2),
             'collected' => round((float) $group->sum(fn ($b) => $net[$b->id] ?? 0), 2),
         ])->sortByDesc('value')->values();
     }

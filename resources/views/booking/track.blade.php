@@ -4,31 +4,39 @@
 
 @section('content')
 
-<x-page-header eyebrow="Your booking" title="Track your booking" lead="Enter the reference from your confirmation to see its status." :overlap="true" />
+<x-page-header eyebrow="Your booking" title="Track your booking" lead="Enter your booking reference and the email address you booked with." :overlap="true" />
 
 <div class="bg-canvas pb-16 min-h-[40vh]">
     <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 relative">
 
         <div class="panel shadow-lift p-5 sm:p-6 mb-8">
             <form method="GET" action="{{ route('booking.track') }}">
-                <label for="track-ref-input" class="form-label">Booking reference</label>
-                <div class="flex flex-col sm:flex-row gap-3">
-                    <input id="track-ref-input" type="text" name="ref" value="{{ request('ref') }}"
-                           class="form-input flex-1 py-3" placeholder="e.g. DVCA-20260401-0001"
-                           autocomplete="off" autocapitalize="characters" spellcheck="false" required>
-                    <button type="submit" class="btn-primary justify-center py-3">
-                        <x-icon name="search" class="w-5 h-5" /> Track
-                    </button>
+                @if(session('info'))<p class="mb-4 text-sm text-forest-800 bg-forest-50 ring-1 ring-forest-200 rounded-lg p-3" role="status">{{ session('info') }}</p>@endif
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="track-ref-input" class="form-label">Booking reference</label>
+                        <input id="track-ref-input" type="text" name="ref" value="{{ request('ref') }}"
+                               class="form-input py-3" placeholder="e.g. DVCA-20260401-0001"
+                               autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+                    </div>
+                    <div>
+                        <label for="track-email-input" class="form-label">Email address</label>
+                        <input id="track-email-input" type="email" name="email" value="{{ request('email') }}"
+                               class="form-input py-3" autocomplete="email" required>
+                    </div>
                 </div>
-                <p class="form-hint">It's in your confirmation email and on the confirmation page, e.g. DVCA-20260401-0001.</p>
+                <button type="submit" class="btn-primary justify-center py-3 mt-3 w-full sm:w-auto">
+                    <x-icon name="search" class="w-5 h-5" /> Track
+                </button>
+                <p class="form-hint">The reference is on your confirmation page and in your confirmation email, e.g. DVCA-20260401-0001. Use the email address you gave when booking.</p>
             </form>
         </div>
 
-        @if(request('ref') && !$booking)
+        @if(($searched ?? false) && !$booking)
         <div class="bg-red-50 border border-red-200 rounded-xl p-5 text-center text-red-700">
             <svg class="w-8 h-8 mx-auto mb-2 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             <div class="font-semibold">Booking not found</div>
-            <div class="text-sm text-red-600 mt-1">No booking found with reference <strong>{{ request('ref') }}</strong>. Please check and try again.</div>
+            <div class="text-sm text-red-600 mt-1">No booking matches that reference and email address. Please check both and try again.</div>
         </div>
         @endif
 

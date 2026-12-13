@@ -59,10 +59,10 @@ Route::prefix('booking')->name('booking.')->group(function () {
         Route::get('/availability', [BookingController::class, 'checkAvailability'])->name('availability');
         Route::get('/calendar', [BookingController::class, 'calendar'])->name('calendar')->middleware('throttle:60,1');
         Route::get('/quote', [BookingController::class, 'quote'])->name('quote')->middleware('throttle:60,1');
-        Route::post('/store', [BookingController::class, 'store'])->name('store');
+        Route::post('/store', [BookingController::class, 'store'])->name('store')->middleware('throttle:20,1');
     });
     Route::get('/confirmation/{ref}', [BookingController::class, 'confirmation'])->name('confirmation');
-    Route::get('/track', [BookingController::class, 'track'])->name('track');
+    Route::get('/track', [BookingController::class, 'track'])->name('track')->middleware('throttle:30,1');
 });
 
 // Authenticated user routes

@@ -175,10 +175,18 @@ class Booking extends Model
         };
     }
 
+    /**
+     * Next reference for the area and day, e.g. DVCA-20260401-0003: one more
+     * than the highest already used with that prefix (not a count, so a
+     * deleted booking can never cause a repeat). Callers creating bookings
+     * concurrently hold a lock on the area row (BookingCreationService).
+     */
     public static function generateRef(string $areaCode): string
     {
-        $date = now()->format('Ymd');
-        $count = static::whereDate('created_at', today())->count() + 1;
-        return strtoupper($areaCode) . '-' . $date . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
+        $prefix = strtoupper($areaCode) . '-' . now()->format('Ymd') . '-';
+        $last = static::where('booking_ref', 'like', $prefix . '%')->pluck('booking_ref')
+            ->map(fn (string $ref) => (int) substr($ref, strlen($prefix)))->max() ?? 0;
+
+        return $prefix . str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
     }
 }

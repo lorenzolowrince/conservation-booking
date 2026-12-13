@@ -459,10 +459,12 @@
         </div>
         <form action="{{ route('booking.track') }}" method="GET" class="rounded-2xl bg-white/[0.06] ring-1 ring-white/15 p-6 sm:p-7">
             <label for="track-ref" class="block font-display text-xl font-semibold">Track a booking</label>
-            <p class="text-forest-100/80 text-sm mt-1.5 mb-5">Enter the reference from your confirmation, e.g. DVCA-20261102-0001.</p>
-            <div class="flex flex-col sm:flex-row gap-3">
+            <p class="text-forest-100/80 text-sm mt-1.5 mb-5">Enter the reference from your confirmation and the email address you booked with.</p>
+            <div class="flex flex-col gap-3">
                 <input id="track-ref" type="text" name="ref" required autocomplete="off" autocapitalize="characters" spellcheck="false"
-                       class="form-input flex-1" placeholder="Booking reference">
+                       class="form-input" placeholder="Booking reference, e.g. DVCA-20261102-0001">
+                <label for="track-email" class="sr-only">Email address</label>
+                <input id="track-email" type="email" name="email" required autocomplete="email" class="form-input" placeholder="Email address">
                 <button type="submit" class="btn-on-dark justify-center">
                     <x-icon name="search" class="w-4 h-4" /> Track
                 </button>
