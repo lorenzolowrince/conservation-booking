@@ -16,7 +16,7 @@
                 <h2 class="font-display font-bold text-gray-900">Booking Details</h2>
                 <div class="flex items-center gap-2">
                     <span class="status-{{ $booking->status }} text-sm px-3 py-1">{{ ucfirst($booking->status) }}</span>
-                    @if(auth()->user()->isStaff() && in_array($booking->status, ['pending', 'confirmed']))
+                    @if(auth()->user()->can('bookings.edit', $booking) && in_array($booking->status, ['pending', 'confirmed']))
                     <a href="{{ route('admin.bookings.reschedule.edit', $booking) }}" class="btn-secondary py-1.5 px-3 text-xs">Reschedule</a>
                     @endif
                 </div>
@@ -104,6 +104,7 @@
                 </div>
             </div>
 
+            @can('bookings.edit', $booking)
             <details class="mt-5 pt-4 border-t border-gray-100" @if($errors->hasAny(['contact_name', 'contact_email', 'contact_phone', 'contact_nationality', 'special_requests', 'channel'])) open @endif>
                 <summary class="text-sm font-medium text-forest-700 cursor-pointer">Edit guest details</summary>
                 <form action="{{ route('admin.bookings.details', $booking) }}" method="POST" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -136,17 +137,22 @@
                     </div>
                 </form>
             </details>
+            @endcan
         </div>
 
         {{-- Admin Notes --}}
         <div class="bg-white rounded-xl border border-gray-200 p-6">
             <h2 class="font-display font-bold text-gray-900 mb-4">Admin Notes</h2>
+            @can('bookings.edit', $booking)
             <form action="{{ route('admin.bookings.note', $booking) }}" method="POST">
                 @csrf
                 <textarea name="admin_notes" rows="3" class="form-input mb-3"
                           placeholder="Add internal notes about this booking...">{{ $booking->admin_notes }}</textarea>
                 <button type="submit" class="btn-primary text-sm py-2 px-4">Save Note</button>
             </form>
+            @else
+            <p class="text-sm text-gray-600 whitespace-pre-line">{{ $booking->admin_notes ?: 'No notes.' }}</p>
+            @endcan
         </div>
 
         {{-- Booking Timeline --}}
@@ -180,7 +186,7 @@
             </div>
             <div class="mt-4 pt-4 border-t border-gray-100">
                 <div class="text-xs text-gray-400 mb-2">Payment Status</div>
-                @if(auth()->user()->isAdmin())
+                @if(auth()->user()->can('payments.edit', $booking))
                 <form action="{{ route('admin.bookings.payment', $booking) }}" method="POST" class="flex gap-2">
                     @csrf @method('PATCH')
                     <select name="payment_status" class="form-input flex-1 py-1.5 text-sm">
@@ -201,7 +207,7 @@
         {{-- Update Status --}}
         <div class="bg-white rounded-xl border border-gray-200 p-5" x-data="{ showCancelReason: false }">
             <h3 class="font-display font-bold text-gray-900 mb-4">Update Status</h3>
-            @if(auth()->user()->isAdmin())
+            @if(auth()->user()->can('bookings.approve', $booking))
             <form action="{{ route('admin.bookings.status', $booking) }}" method="POST" class="space-y-3">
                 @csrf @method('PATCH')
                 <div class="grid grid-cols-2 gap-2">
@@ -243,7 +249,7 @@
         {{-- Assigned Staff --}}
         <div class="bg-white rounded-xl border border-gray-200 p-5">
             <h3 class="font-display font-bold text-gray-900 mb-3">Assigned Staff</h3>
-            @if(auth()->user()->isAdmin())
+            @if(auth()->user()->can('bookings.approve', $booking))
             <form action="{{ route('admin.bookings.assign', $booking) }}" method="POST" class="flex gap-2">
                 @csrf @method('PATCH')
                 <select name="assigned_to" class="form-input flex-1 py-1.5 text-sm">

@@ -25,7 +25,7 @@
         </div>
     </div>
     @else
-    <a href="{{ auth()->user()?->isAdmin() ? route('admin.system-status.index') : '#' }}"
+    <a href="{{ auth()->user()?->can('settings.view') ? route('admin.system-status.index') : '#' }}"
        class="flex items-center gap-3 rounded-xl border px-4 py-3 text-sm"
        :class="state === 'failed' ? 'bg-red-50 border-red-300 text-red-900' : (state === 'maintenance' ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-blue-50 border-blue-300 text-blue-900')">
         <span class="w-4 h-4 shrink-0 rounded-full border-2 border-current/30 border-t-current animate-spin" aria-hidden="true"></span>

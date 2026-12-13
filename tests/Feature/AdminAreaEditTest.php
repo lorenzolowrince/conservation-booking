@@ -25,7 +25,7 @@ class AdminAreaEditTest extends TestCase
 
     public function test_admin_can_edit_the_short_name_but_not_the_code(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
         $area = ConservationArea::factory()->create(['code' => 'DVCA', 'short_name' => 'Danum']);
 
         $this->actingAs($admin)->get(route('admin.areas.edit', $area))
@@ -43,7 +43,7 @@ class AdminAreaEditTest extends TestCase
 
     public function test_short_name_is_required(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
         $area = ConservationArea::factory()->create(['short_name' => 'Danum']);
 
         $this->actingAs($admin)->patch(route('admin.areas.update', $area), $this->payload($area, ['short_name' => '']))

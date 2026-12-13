@@ -11,7 +11,8 @@ class AreaController extends Controller
 {
     public function index()
     {
-        $areas = ConservationArea::withCount(['bookings', 'packages', 'accommodationTypes'])
+        $areas = $this->access()->scope(ConservationArea::query(), auth()->user(), 'areas.view', 'id')
+            ->withCount(['bookings', 'packages', 'accommodationTypes'])
             ->orderBy('sort_order')
             ->get();
         return view('admin.areas.index', compact('areas'));

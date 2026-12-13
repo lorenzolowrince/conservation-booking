@@ -38,7 +38,7 @@ class AdminRateScreensTest extends TestCase
         $this->seed(VisitorRates2026Seeder::class);
         $this->active = RateCard::sole();
         $this->danum = ConservationArea::where('code', 'DVCA')->sole();
-        $this->admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $this->admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'all_areas' => true]);
     }
 
     private function draft(): RateCard
@@ -85,7 +85,7 @@ class AdminRateScreensTest extends TestCase
 
     public function test_staff_and_guests_cannot_open_the_rates_screens(): void
     {
-        $this->actingAs(User::factory()->create(['role' => User::ROLE_STAFF]))
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_STAFF, 'all_areas' => true]))
             ->get(route('admin.rates.cards.index'))->assertForbidden();
         $this->actingAs(User::factory()->create(['role' => User::ROLE_USER]))
             ->get(route('admin.rates.package-prices.index'))->assertForbidden();

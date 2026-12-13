@@ -21,7 +21,7 @@ class AvailabilityCalendarController extends Controller
         $days = min(21, max(7, (int) $request->input('days', 14)));
         $dates = collect(range(0, $days - 1))->map(fn ($i) => $start->copy()->addDays($i));
 
-        $areas = ConservationArea::active()->get();
+        $areas = $this->access()->scope(ConservationArea::active(), $request->user(), 'availability.view', 'id')->get();
         $areaId = $request->input('area_id');
 
         $rows = $view === 'packages'
@@ -41,7 +41,8 @@ class AvailabilityCalendarController extends Controller
 
     private function accommodationRows($dates, Carbon $start, int $days, ?string $areaId): array
     {
-        $accommodations = AccommodationType::with('conservationArea')
+        $accommodations = $this->access()->scope(AccommodationType::query(), auth()->user(), 'availability.view')
+            ->with('conservationArea')
             ->where('is_active', true)
             ->when($areaId, fn ($q) => $q->where('conservation_area_id', $areaId))
             ->orderBy('conservation_area_id')->orderBy('name')
@@ -87,7 +88,8 @@ class AvailabilityCalendarController extends Controller
 
     private function packageRows($dates, Carbon $start, int $days, ?string $areaId): array
     {
-        $packages = Package::with('conservationArea')
+        $packages = $this->access()->scope(Package::query(), auth()->user(), 'availability.view')
+            ->with('conservationArea')
             ->where('is_active', true)
             ->when($areaId, fn ($q) => $q->where('conservation_area_id', $areaId))
             ->orderBy('conservation_area_id')->orderBy('name')

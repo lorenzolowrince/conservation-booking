@@ -12,7 +12,7 @@
         SystemStatus::MAINTENANCE => ['bg-amber-50 border-amber-300 text-amber-900', 'bg-amber-500'],
         SystemStatus::FAILED => ['bg-red-50 border-red-300 text-red-900', 'bg-red-500'],
     ];
-    $isSuper = auth()->user()->isSuperAdmin();
+    $isSuper = auth()->user()->can('settings.edit');
 @endphp
 
 <div class="space-y-6 max-w-5xl">

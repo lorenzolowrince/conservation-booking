@@ -233,7 +233,7 @@ class AvailabilityServiceTest extends TestCase
     {
         $area = ConservationArea::factory()->create();
         $package = Package::factory()->create(['conservation_area_id' => $area->id]);
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
 
         AvailabilityBlock::create([
             'package_id' => $package->id,
@@ -252,7 +252,7 @@ class AvailabilityServiceTest extends TestCase
     public function test_blocked_dates_make_accommodation_unavailable(): void
     {
         $acc = $this->accommodation(totalUnits: 5);
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
 
         AvailabilityBlock::create([
             'accommodation_type_id' => $acc->id,

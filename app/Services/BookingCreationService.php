@@ -45,7 +45,7 @@ class BookingCreationService
     /**
      * Admin-only escape hatch: creates the booking even if it's unavailable,
      * recording exactly what was overridden and why. Callers MUST already
-     * have verified the acting user is authorized (role:admin) -- this
+     * have verified the acting user holds bookings.approve in the area -- this
      * method does not check permissions itself.
      */
     public function createWithOverride(array $data, string $overrideReason): Booking

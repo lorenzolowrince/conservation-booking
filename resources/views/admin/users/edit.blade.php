@@ -5,7 +5,7 @@
 
 @section('content')
 
-<div class="max-w-xl">
+<div class="max-w-3xl">
     <form action="{{ route('admin.users.update', $user) }}" method="POST" class="space-y-5">
         @csrf @method('PUT')
 
@@ -29,21 +29,9 @@
                 <input type="password" name="password" class="form-input" minlength="8" autocomplete="new-password">
                 <p class="text-xs text-gray-400 mt-1">Leave blank to keep the current password.</p>
             </div>
-            <div>
-                <label class="form-label">Role <span class="text-red-500">*</span></label>
-                <select name="role" class="form-input" required {{ $user->id === auth()->id() && $user->isSuperAdmin() ? 'disabled' : '' }}>
-                    @foreach(\App\Models\User::ROLES as $r)
-                    <option value="{{ $r }}" {{ old('role', $user->role) === $r ? 'selected' : '' }}>{{ ucfirst(str_replace('_', ' ', $r)) }}</option>
-                    @endforeach
-                </select>
-                @if($user->id === auth()->id() && $user->isSuperAdmin())
-                    <input type="hidden" name="role" value="{{ $user->role }}">
-                    <p class="text-xs text-gray-400 mt-1">You can't change your own Super Admin role. Have another Super Admin do it if needed.</p>
-                @else
-                    <p class="text-xs text-gray-400 mt-1">See the <a href="{{ route('admin.access-matrix') }}" class="text-forest-600 hover:underline">access matrix</a> for what each role can do.</p>
-                @endif
-            </div>
         </div>
+
+        @include('admin.users._access')
 
         <div class="flex gap-3">
             <button type="submit" class="btn-primary">Save Changes</button>

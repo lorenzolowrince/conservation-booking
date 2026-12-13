@@ -195,7 +195,7 @@
                 <template x-if="check.availability && !check.availability.available">
                     <p class="rounded-lg bg-red-50 border border-red-200 text-red-800 px-3 py-2">
                         <strong>Not available.</strong> <span x-text="check.availability.message"></span>
-                        @if(auth()->user()->isAdmin()) It can only be saved with an override and a reason (below). @else An Admin can override this. @endif
+                        @if(auth()->user()->can('bookings.approve')) It can only be saved with an override and a reason (below). @else Someone with approval rights for this area can override it. @endif
                     </p>
                 </template>
                 <template x-if="check.duplicate">
@@ -226,7 +226,7 @@
             <p class="text-sm text-amber-800" x-show="checkState === 'incomplete'" x-cloak x-text="checkHint"></p>
         </div>
 
-        @if(auth()->user()->isAdmin())
+        @if(auth()->user()->can('bookings.approve'))
         <div class="bg-amber-50 border border-amber-200 rounded-xl p-6">
             <label class="flex items-start gap-3">
                 <input type="hidden" name="override" value="0">

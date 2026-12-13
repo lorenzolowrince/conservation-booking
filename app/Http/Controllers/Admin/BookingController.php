@@ -28,8 +28,10 @@ class BookingController extends Controller
 {
     public function index(Request $request)
     {
+        $user = $request->user();
         $query = Booking::with(['conservationArea', 'package', 'accommodationType', 'assignedTo', 'createdBy'])
             ->latest();
+        $this->access()->scope($query, $user, 'bookings.view');
         $this->applyFilters($query, $request);
 
         if ($request->filled('status')) {
@@ -39,7 +41,7 @@ class BookingController extends Controller
         $bookings = $query->paginate(20)->withQueryString();
 
         // Summary for the same filters, across all statuses.
-        $statsQuery = Booking::query();
+        $statsQuery = $this->access()->scope(Booking::query(), $user, 'bookings.view');
         $this->applyFilters($statsQuery, $request);
         $byStatus = $statsQuery->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
         $stats = [
@@ -51,9 +53,10 @@ class BookingController extends Controller
         ];
 
         $capacityDate = $request->filled('from') ? Carbon::parse($request->from)->startOfDay() : today();
-        $capacity = $this->capacityOn($capacityDate, $request->integer('area') ?: null);
+        $capacity = $this->capacityOn($capacityDate, $request->integer('area') ?: null,
+            $this->access()->areaIds($user, 'bookings.view'));
 
-        $areas = ConservationArea::orderBy('name')
+        $areas = $this->access()->scope(ConservationArea::query(), $user, 'bookings.view', 'id')->orderBy('name')
             ->with(['packages' => fn ($q) => $q->orderBy('name'), 'accommodationTypes' => fn ($q) => $q->orderBy('name')])
             ->get();
 
@@ -103,23 +106,31 @@ class BookingController extends Controller
      * Free capacity for one night, from the same availability rules used when
      * booking: accommodation units and package places.
      */
-    private function capacityOn(Carbon $date, ?int $areaId): array
+    private function capacityOn(Carbon $date, ?int $areaId, ?array $allowedAreaIds): array
     {
+        // Only the areas this user may see; null means every area.
+        $inScope = function ($q) use ($areaId, $allowedAreaIds) {
+            if ($areaId) {
+                $q->where('conservation_area_id', $areaId);
+            }
+            if ($allowedAreaIds !== null) {
+                $q->whereIn('conservation_area_id', $allowedAreaIds ?: [0]);
+            }
+        };
+
         $availability = app(AvailabilityService::class);
         $next = $date->copy()->addDay();
         $units = ['free' => 0, 'total' => 0];
         $places = ['free' => 0, 'total' => 0];
 
-        $accommodations = AccommodationType::where('is_active', true)
-            ->when($areaId, fn ($q) => $q->where('conservation_area_id', $areaId))->get(['id']);
+        $accommodations = AccommodationType::where('is_active', true)->tap($inScope)->get(['id']);
         foreach ($accommodations as $acc) {
             $night = $availability->dailyAvailability(null, $acc->id, $date, $next, 0)[$date->toDateString()];
             $units['total'] += $night->accommodation['total_units'] ?? 0;
             $units['free'] += $night->blocked ? 0 : ($night->accommodation['remaining_units'] ?? 0);
         }
 
-        $packages = Package::where('is_active', true)->whereNotNull('daily_capacity')
-            ->when($areaId, fn ($q) => $q->where('conservation_area_id', $areaId))->get(['id']);
+        $packages = Package::where('is_active', true)->whereNotNull('daily_capacity')->tap($inScope)->get(['id']);
         foreach ($packages as $pkg) {
             $night = $availability->dailyAvailability($pkg->id, null, $date, $next, 0)[$date->toDateString()];
             $places['total'] += $night->package['capacity'] ?? 0;
@@ -129,15 +140,16 @@ class BookingController extends Controller
         return ['units' => $units, 'places' => $places];
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $areas = ConservationArea::active()
+        // Only the areas this user may book for.
+        $areas = $this->access()->scope(ConservationArea::active(), $request->user(), 'bookings.create', 'id')
             ->with(['packages' => fn ($q) => $q->where('is_active', true),
                     'accommodationTypes' => fn ($q) => $q->where('is_active', true),
                     'bookingTypes',
                     'rateRoomTypes' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')])
             ->get();
-        $staff = User::whereIn('role', User::ADMIN_PANEL_ROLES)->orderBy('name')->get();
+        $staff = $this->assignableStaff();
         $rateOptions = app(BookingRateOptions::class)->forWizard();
 
         return view('admin.bookings.create', compact('areas', 'staff', 'rateOptions'));
@@ -167,13 +179,18 @@ class BookingController extends Controller
             'override_reason' => 'required_if:override,1|nullable|string|max:500',
         ] + BookingPricer::rules());
 
-        BookingPricer::assertOffered((int) $validated['conservation_area_id'], $validated['booking_type']);
+        $areaId = (int) $validated['conservation_area_id'];
+        $this->authorizeArea('bookings.create', $areaId);
+        $this->assertInArea($areaId, $validated['package_id'] ?? null, $validated['accommodation_type_id'] ?? null);
+        $this->assertAssignable($validated['assigned_to'] ?? null, $areaId);
+
+        BookingPricer::assertOffered($areaId, $validated['booking_type']);
 
         $validated['num_children'] = $validated['num_children'] ?? 0;
 
         $wantsOverride = $request->boolean('override');
-        if ($wantsOverride && ! $request->user()->isAdmin()) {
-            abort(403, 'Only Admin and above can override availability.');
+        if ($wantsOverride && ! $request->user()->can('bookings.approve', $areaId)) {
+            abort(403, 'You cannot override availability in this area.');
         }
 
         $validated['source'] = Booking::SOURCE_ADMIN;
@@ -225,6 +242,8 @@ class BookingController extends Controller
         }
 
         $data = $validator->validated();
+        $this->authorizeArea('bookings.create', (int) $data['conservation_area_id']);
+        $this->assertInArea((int) $data['conservation_area_id'], $data['package_id'] ?? null, $data['accommodation_type_id'] ?? null);
         $data['num_children'] = $data['num_children'] ?? 0;
         $data['contact_nationality'] = $data['contact_nationality'] ?? 'Malaysian';
         $packageId = $data['package_id'] ?? null;
@@ -310,6 +329,39 @@ class BookingController extends Controller
         return back()->with('success', 'Guest details updated.');
     }
 
+    /** A package or accommodation from another area is refused. */
+    private function assertInArea(int $areaId, mixed $packageId, mixed $accommodationTypeId): void
+    {
+        if ($packageId && (int) Package::whereKey($packageId)->value('conservation_area_id') !== $areaId) {
+            throw ValidationException::withMessages(['package_id' => 'That package is not part of this conservation area.']);
+        }
+        if ($accommodationTypeId && (int) AccommodationType::whereKey($accommodationTypeId)->value('conservation_area_id') !== $areaId) {
+            throw ValidationException::withMessages(['accommodation_type_id' => 'That accommodation is not part of this conservation area.']);
+        }
+    }
+
+    /** Staff who could be given bookings: active admin-panel accounts. */
+    private function assignableStaff(?int $areaId = null)
+    {
+        $access = $this->access();
+
+        return User::whereIn('role', User::ADMIN_PANEL_ROLES)->where('is_active', true)->orderBy('name')->get()
+            ->filter(fn (User $u) => $areaId === null || $access->allows($u, 'bookings.view', $areaId))
+            ->values();
+    }
+
+    /** A booking can only be assigned to someone who can see its area. */
+    private function assertAssignable(mixed $userId, int $areaId): void
+    {
+        if (! $userId) {
+            return;
+        }
+        $assignee = User::find($userId);
+        if (! $assignee || ! $assignee->canAccessAdminPanel() || ! $this->access()->allows($assignee, 'bookings.view', $areaId)) {
+            throw ValidationException::withMessages(['assigned_to' => 'That person does not have access to this conservation area.']);
+        }
+    }
+
     private function customerIdFor(string $email): ?int
     {
         return User::where('role', User::ROLE_USER)
@@ -326,14 +378,15 @@ class BookingController extends Controller
             ->latest('created_at')
             ->get();
 
-        $staff = User::whereIn('role', User::ADMIN_PANEL_ROLES)->orderBy('name')->get();
+        $staff = $this->assignableStaff($booking->conservation_area_id);
 
         return view('admin.bookings.show', compact('booking', 'timeline', 'staff'));
     }
 
     public function editReschedule(Booking $booking)
     {
-        $areas = ConservationArea::active()
+        // A booking stays in its own area: only that area's options are offered.
+        $areas = ConservationArea::whereKey($booking->conservation_area_id)
             ->with(['packages' => fn ($q) => $q->where('is_active', true),
                     'accommodationTypes' => fn ($q) => $q->where('is_active', true)])
             ->get();
@@ -352,6 +405,7 @@ class BookingController extends Controller
             'num_children' => 'nullable|integer|min:0|max:20',
         ]);
         $validated['num_children'] = $validated['num_children'] ?? 0;
+        $this->assertInArea((int) $booking->conservation_area_id, $validated['package_id'] ?? null, $validated['accommodation_type_id'] ?? null);
 
         $availabilityParams = [
             'package_id' => $validated['package_id'] ?? null,
@@ -482,6 +536,7 @@ class BookingController extends Controller
     public function assign(Request $request, Booking $booking)
     {
         $request->validate(['assigned_to' => 'nullable|exists:users,id']);
+        $this->assertAssignable($request->assigned_to, (int) $booking->conservation_area_id);
 
         $oldName = $booking->assignedTo?->name ?? 'Unassigned';
         $booking->assigned_to = $request->assigned_to;

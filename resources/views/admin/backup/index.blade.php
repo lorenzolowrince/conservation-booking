@@ -32,6 +32,7 @@
                 <h3 class="font-semibold text-gray-900 mb-1">Manual Backup</h3>
                 <p class="text-sm text-gray-500 mb-4">Create a full backup of the application and database right now.</p>
 
+                @can('settings.edit')
                 <form action="{{ route('admin.backup.create') }}" method="POST"
                       x-data="{ loading: false }"
                       @submit="loading = true">
@@ -50,6 +51,7 @@
                         <span x-text="loading ? 'Creating backup...' : 'Create Backup Now'"></span>
                     </button>
                 </form>
+                @endcan
             </div>
         </div>
     </div>
@@ -199,6 +201,7 @@
                     </td>
                     <td class="px-5 py-3.5 text-right">
                         <div class="flex items-center justify-end gap-2">
+                            @can('settings.edit')
                             @if($backup->status === 'completed' && $backup->fileExists())
                             <a href="{{ route('admin.backup.download', $backup) }}"
                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium rounded-lg transition-colors">
@@ -209,7 +212,9 @@
                                 Download
                             </a>
                             @endif
+                            @endcan
 
+                            @can('settings.edit')
                             <form action="{{ route('admin.backup.destroy', $backup) }}" method="POST"
                                   onsubmit="return confirm('Delete this backup? This cannot be undone.')">
                                 @csrf
@@ -223,6 +228,7 @@
                                     Delete
                                 </button>
                             </form>
+                            @endcan
                         </div>
                     </td>
                 </tr>

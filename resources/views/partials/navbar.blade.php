@@ -42,7 +42,7 @@
             {{-- Desktop auth --}}
             <div class="hidden lg:flex items-center gap-2">
                 @auth
-                    @if(auth()->user()->isStaff())
+                    @if(auth()->user()->canAccessAdminPanel())
                         <a href="{{ route('admin.dashboard') }}" class="inline-flex items-center h-10 px-3.5 bg-earth-700 hover:bg-earth-800 rounded-lg text-white text-sm font-semibold transition-colors">
                             Admin Portal
                         </a>
@@ -124,7 +124,7 @@
 
             <div class="border-t border-white/10 mt-3 pt-4">
                 @auth
-                    @if(auth()->user()->isStaff())
+                    @if(auth()->user()->canAccessAdminPanel())
                         <a href="{{ route('admin.dashboard') }}" class="flex items-center min-h-12 px-3 rounded-xl text-earth-300 font-semibold hover:bg-white/5">Admin Portal</a>
                     @endif
                     <a href="{{ route('booking.my-bookings') }}" class="flex items-center min-h-12 px-3 rounded-xl text-white/80 font-medium hover:bg-white/5 hover:text-white">My Bookings</a>

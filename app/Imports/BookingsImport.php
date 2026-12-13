@@ -190,6 +190,11 @@ class BookingsImport implements ToCollection, WithHeadingRow, WithCustomValueBin
             throw new \RuntimeException("Conservation area \"{$value}\" not recognized (use its code, e.g. DVCA).");
         }
 
+        // Rows for areas the importing user is not assigned to are refused.
+        if (! app(\App\Services\AccessControl::class)->allows(auth()->user(), 'bookings.create', $area)) {
+            throw new \RuntimeException("You do not have access to {$area->name}.");
+        }
+
         return $area;
     }
 

@@ -16,7 +16,7 @@ class BookingRescheduleTest extends TestCase
 
     public function test_reschedule_to_available_dates_succeeds_and_logs(): void
     {
-        $staff = User::factory()->create(['role' => 'staff']);
+        $staff = User::factory()->create(['role' => 'staff', 'all_areas' => true]);
         $area = ConservationArea::factory()->create();
         $acc = AccommodationType::factory()->create(['conservation_area_id' => $area->id, 'total_units' => 1]);
 
@@ -44,7 +44,7 @@ class BookingRescheduleTest extends TestCase
 
     public function test_reschedule_to_unavailable_dates_is_rejected(): void
     {
-        $staff = User::factory()->create(['role' => 'staff']);
+        $staff = User::factory()->create(['role' => 'staff', 'all_areas' => true]);
         $area = ConservationArea::factory()->create();
         $acc = AccommodationType::factory()->create(['conservation_area_id' => $area->id, 'total_units' => 1]);
 
@@ -80,7 +80,7 @@ class BookingRescheduleTest extends TestCase
 
     public function test_rescheduling_to_the_same_dates_the_booking_already_occupies_succeeds(): void
     {
-        $staff = User::factory()->create(['role' => 'staff']);
+        $staff = User::factory()->create(['role' => 'staff', 'all_areas' => true]);
         $area = ConservationArea::factory()->create();
         $acc = AccommodationType::factory()->create(['conservation_area_id' => $area->id, 'total_units' => 1]);
 

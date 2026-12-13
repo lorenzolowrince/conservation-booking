@@ -12,10 +12,12 @@
         ['label' => 'Total Bookings', 'value' => number_format($stats['total_bookings']), 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2', 'color' => 'bg-blue-100 text-blue-700'],
         ['label' => 'Pending', 'value' => number_format($stats['pending_bookings']), 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', 'color' => 'bg-yellow-100 text-yellow-700'],
         ['label' => 'Confirmed', 'value' => number_format($stats['confirmed_bookings']), 'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', 'color' => 'bg-green-100 text-green-700'],
-        ['label' => 'Revenue (Paid)', 'value' => 'RM ' . number_format($stats['total_revenue'], 0), 'icon' => 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'color' => 'bg-forest-100 text-forest-700'],
+        ['label' => 'Revenue (Paid)', 'value' => $stats['total_revenue'] === null ? null : 'RM ' . number_format($stats['total_revenue'], 0), 'icon' => 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'color' => 'bg-forest-100 text-forest-700'],
         ['label' => 'Areas', 'value' => $stats['total_areas'], 'icon' => 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z', 'color' => 'bg-teal-100 text-teal-700'],
-        ['label' => 'Users', 'value' => number_format($stats['total_users']), 'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', 'color' => 'bg-purple-100 text-purple-700'],
+        ['label' => 'Users', 'value' => $stats['total_users'] === null ? null : number_format($stats['total_users']), 'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', 'color' => 'bg-purple-100 text-purple-700'],
     ];
+    // Cards the user has no permission for (revenue, users) are left out.
+    $statCards = array_filter($statCards, fn ($c) => $c['value'] !== null);
     @endphp
 
     @foreach($statCards as $card)
@@ -31,6 +33,7 @@
     @endforeach
 </div>
 
+@can('settings.view')
 {{-- Backup Quick Action --}}
 <div class="bg-white rounded-xl border border-gray-200 p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div class="flex items-center gap-4">
@@ -59,6 +62,7 @@
             <span class="w-1.5 h-1.5 bg-green-500 rounded-full inline-block"></span>
             Auto-backup: daily at midnight
         </div>
+        @can('settings.edit')
         <form action="{{ route('admin.backup.create') }}" method="POST"
               x-data="{ loading: false }"
               @submit="loading = true">
@@ -77,12 +81,14 @@
                 <span x-text="loading ? 'Creating backup…' : 'Backup Now'"></span>
             </button>
         </form>
+        @endcan
         <a href="{{ route('admin.backup.index') }}"
            class="inline-flex items-center gap-1.5 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-lg transition-colors">
             View All
         </a>
     </div>
 </div>
+@endcan
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 

@@ -47,7 +47,7 @@ abstract class RatesController extends Controller
     protected function canEdit(Request $request, RateCard $card): bool
     {
         return $card->status === RateCard::DRAFT
-            || ($card->status === RateCard::ACTIVE && $request->user()->isSuperAdmin());
+            || ($card->status === RateCard::ACTIVE && $request->user()->can('rates.approve'));
     }
 
     /** Stop unless the card may be changed by this user (see class comment). */

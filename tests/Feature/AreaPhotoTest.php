@@ -31,7 +31,7 @@ class AreaPhotoTest extends TestCase
 
     private function admin(): User
     {
-        return User::factory()->create(['role' => 'admin']);
+        return User::factory()->create(['role' => 'admin', 'all_areas' => true]);
     }
 
     private function photo(int $w = 2000, int $h = 1200): UploadedFile
@@ -84,7 +84,7 @@ class AreaPhotoTest extends TestCase
 
     public function test_staff_cannot_upload(): void
     {
-        $staff = User::factory()->create(['role' => 'staff']);
+        $staff = User::factory()->create(['role' => 'staff', 'all_areas' => true]);
 
         $this->actingAs($staff)
             ->post(route('admin.areas.cover.update', $this->area), ['cover' => $this->photo()])

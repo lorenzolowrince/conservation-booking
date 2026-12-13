@@ -16,7 +16,7 @@ class AvailabilityCalendarTest extends TestCase
 
     public function test_calendar_shows_correct_used_units_for_a_known_booking(): void
     {
-        $staff = User::factory()->create(['role' => 'staff']);
+        $staff = User::factory()->create(['role' => 'staff', 'all_areas' => true]);
         $area = ConservationArea::factory()->create();
         $acc = AccommodationType::factory()->create([
             'conservation_area_id' => $area->id,
@@ -49,7 +49,7 @@ class AvailabilityCalendarTest extends TestCase
 
     public function test_calendar_shows_blocked_marker_for_blocked_dates(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
         $area = ConservationArea::factory()->create();
         $acc = AccommodationType::factory()->create(['conservation_area_id' => $area->id, 'name' => 'Blocked Chalet']);
 

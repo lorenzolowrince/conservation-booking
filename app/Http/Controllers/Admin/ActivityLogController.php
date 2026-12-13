@@ -11,7 +11,24 @@ class ActivityLogController extends Controller
 {
     public function index(Request $request)
     {
-        $query = ActivityLog::with(['user', 'subject'])->latest('created_at');
+        $user = $request->user();
+        $query = ActivityLog::with(['user', 'subject', 'area'])->latest('created_at');
+
+        // Entries for the user's areas only. Entries with no area (sign-ins,
+        // user and rate changes) need access to every area.
+        $areaIds = $this->access()->areaIds($user, 'audit.view');
+        if ($areaIds !== null) {
+            $query->where(function ($q) use ($areaIds, $user) {
+                $q->whereIn('conservation_area_id', $areaIds ?: [0]);
+                if ($this->access()->hasAllAreas($user, 'audit.view')) {
+                    $q->orWhereNull('conservation_area_id');
+                }
+            });
+        }
+
+        if ($request->filled('area')) {
+            $query->where('conservation_area_id', $request->integer('area'));
+        }
 
         if ($request->filled('action')) {
             $query->where('action', $request->action);
@@ -31,7 +48,8 @@ class ActivityLogController extends Controller
 
         $logs = $query->paginate(30)->withQueryString();
         $users = User::whereIn('role', User::ADMIN_PANEL_ROLES)->orderBy('name')->get();
+        $areas = $this->access()->areas($user, 'audit.view');
 
-        return view('admin.activity-log.index', compact('logs', 'users'));
+        return view('admin.activity-log.index', compact('logs', 'users', 'areas'));
     }
 }

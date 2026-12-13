@@ -29,28 +29,22 @@
                 @php
                     $navItems = [
                         ['route' => 'admin.dashboard', 'label' => 'Dashboard', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
-                        ['route' => 'admin.bookings.index', 'label' => 'Bookings', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'],
-                        ['route' => 'admin.areas.index', 'label' => 'Conservation Areas', 'icon' => 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z'],
-                        ['route' => 'admin.packages.index', 'label' => 'Packages', 'icon' => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
-                        ['route' => 'admin.accommodation-types.index', 'label' => 'Accommodations', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3v-6a1 1 0 011-1h2a1 1 0 011 1v6h3a1 1 0 001-1V10m-9 3h4'],
-                        ['route' => 'admin.blocked-dates.index', 'label' => 'Blocked Dates', 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
-                        ['route' => 'admin.availability-calendar', 'label' => 'Availability Calendar', 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
+                        ['route' => 'admin.bookings.index', 'can' => 'bookings.view', 'label' => 'Bookings', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'],
+                        ['route' => 'admin.areas.index', 'can' => 'areas.view', 'label' => 'Conservation Areas', 'icon' => 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z'],
+                        ['route' => 'admin.packages.index', 'can' => 'packages.view', 'label' => 'Packages', 'icon' => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
+                        ['route' => 'admin.accommodation-types.index', 'can' => 'accommodation.view', 'label' => 'Accommodations', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3v-6a1 1 0 011-1h2a1 1 0 011 1v6h3a1 1 0 001-1V10m-9 3h4'],
+                        ['route' => 'admin.blocked-dates.index', 'can' => 'availability.view', 'label' => 'Blocked Dates', 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
+                        ['route' => 'admin.availability-calendar', 'can' => 'availability.view', 'label' => 'Availability Calendar', 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
                     ];
+                    $navItems[] = ['route' => 'admin.reports.index', 'can' => 'reports.view', 'label' => 'Reports', 'icon' => 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'];
+                    $navItems[] = ['route' => 'admin.activity-log.index', 'can' => 'audit.view', 'label' => 'Audit Log', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4'];
+                    $navItems[] = ['route' => 'admin.system-status.index', 'can' => 'settings.view', 'label' => 'System Status', 'icon' => 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'];
+                    $navItems[] = ['route' => 'admin.backup.index', 'can' => 'settings.view', 'label' => 'Backup', 'icon' => 'M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4'];
+                    $navItems[] = ['route' => 'admin.users.index', 'can' => 'users.view', 'label' => 'Users', 'icon' => 'M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-8.13a4 4 0 110 8 4 4 0 010-8zm6 8a4 4 0 10-8 0'];
+                    $navItems[] = ['route' => 'admin.access-matrix', 'can' => 'users.view', 'label' => 'Access Matrix', 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'];
 
-                    if (auth()->user()->isAdmin()) {
-                        $navItems[] = ['route' => 'admin.reports.index', 'label' => 'Reports', 'icon' => 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'];
-                        $navItems[] = ['route' => 'admin.activity-log.index', 'label' => 'Audit Log', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4'];
-                        $navItems[] = ['route' => 'admin.system-status.index', 'label' => 'System Status', 'icon' => 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'];
-                        $navItems[] = ['route' => 'admin.backup.index', 'label' => 'Backup', 'icon' => 'M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4'];
-                    }
-
-                    if (auth()->user()->isSuperAdmin()) {
-                        $navItems[] = ['route' => 'admin.users.index', 'label' => 'Users', 'icon' => 'M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-8.13a4 4 0 110 8 4 4 0 010-8zm6 8a4 4 0 10-8 0'];
-                    }
-
-                    if (auth()->user()->isAdmin()) {
-                        $navItems[] = ['route' => 'admin.access-matrix', 'label' => 'Access Matrix', 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'];
-                    }
+                    // Each link shows only with its permission (in at least one area).
+                    $navItems = array_filter($navItems, fn ($i) => empty($i['can']) || auth()->user()->can($i['can']));
                 @endphp
 
                 @foreach($navItems as $item)
@@ -62,7 +56,7 @@
                 </a>
                 @endforeach
 
-                @if(auth()->user()->isAdmin())
+                @if(auth()->user()->can('rates.view') || auth()->user()->can('quotations.view'))
                 @php
                     $rateItems = [
                         ['route' => 'admin.rates.cards.index', 'match' => 'admin.rates.cards.*', 'label' => 'Rate Cards'],
@@ -74,8 +68,9 @@
                         ['route' => 'admin.rates.package-prices.index', 'match' => 'admin.rates.package-prices.*', 'label' => 'Package Prices'],
                         ['route' => 'admin.rates.add-ons.index', 'match' => 'admin.rates.add-ons.*', 'label' => 'Add-ons'],
                         ['route' => 'admin.rates.customised.index', 'match' => 'admin.rates.customised.*', 'label' => 'Customised Tour Rates'],
-                        ['route' => 'admin.rates.quotations.index', 'match' => 'admin.rates.quotations.*', 'label' => 'Quotations'],
+                        ['route' => 'admin.rates.quotations.index', 'match' => 'admin.rates.quotations.*', 'label' => 'Quotations', 'can' => 'quotations.view'],
                     ];
+                    $rateItems = array_filter($rateItems, fn ($i) => auth()->user()->can($i['can'] ?? 'rates.view'));
                     $ratesOpen = request()->routeIs('admin.rates.*');
                 @endphp
                 <div class="pt-3" x-data="{ open: {{ $ratesOpen ? 'true' : 'false' }} }">
@@ -114,7 +109,7 @@
                     </div>
                     <div class="flex-1 min-w-0">
                         <div class="text-white text-sm font-medium truncate">{{ auth()->user()->name }}</div>
-                        <div class="text-forest-400 text-xs capitalize">{{ auth()->user()->role }}</div>
+                        <div class="text-forest-400 text-xs">{{ auth()->user()->roleLabel() }}</div>
                     </div>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

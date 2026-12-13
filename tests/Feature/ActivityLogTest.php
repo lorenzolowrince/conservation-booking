@@ -16,7 +16,7 @@ class ActivityLogTest extends TestCase
 
     public function test_record_persists_with_correct_subject(): void
     {
-        $user = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
         $booking = Booking::factory()->create();
 
         $this->actingAs($user);
@@ -35,7 +35,7 @@ class ActivityLogTest extends TestCase
 
     public function test_manual_booking_creation_logs_exactly_once(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
         $area = ConservationArea::factory()->create();
 
         $this->actingAs($admin)->post(route('admin.bookings.store'), [
@@ -55,7 +55,7 @@ class ActivityLogTest extends TestCase
 
     public function test_blocking_and_unblocking_dates_each_log_once(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
         $area = ConservationArea::factory()->create();
         $pkg = \App\Models\Package::factory()->create(['conservation_area_id' => $area->id]);
 

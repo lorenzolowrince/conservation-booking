@@ -7,9 +7,9 @@
 
 <div class="flex justify-between items-center mb-5">
     <p class="text-gray-500 text-sm">{{ $blocks->total() }} block(s) configured. Blocked dates are respected by the availability engine regardless of remaining capacity.</p>
-    @if(auth()->user()->isAdmin())
+    @can('availability.create')
     <a href="{{ route('admin.blocked-dates.create') }}" class="btn-primary text-sm py-2 px-4">+ Block Dates</a>
-    @endif
+    @endcan
 </div>
 
 <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
@@ -41,14 +41,16 @@
                     <td class="px-4 py-3 text-gray-600">{{ $block->reason }}</td>
                     <td class="px-4 py-3 text-gray-500 text-xs">{{ $block->creator?->name }}</td>
                     <td class="px-4 py-3 flex gap-2">
-                        @if(auth()->user()->isAdmin())
+                        @can('availability.edit', $block)
                         <a href="{{ route('admin.blocked-dates.edit', $block) }}" class="text-forest-600 text-xs hover:underline font-medium">Edit</a>
+                        @endcan
+                        @can('availability.delete', $block)
                         <form action="{{ route('admin.blocked-dates.destroy', $block) }}" method="POST"
                               onsubmit="return confirm('Remove this block? The dates will become bookable again.')">
                             @csrf @method('DELETE')
                             <button type="submit" class="text-red-500 text-xs hover:underline font-medium">Remove</button>
                         </form>
-                        @endif
+                        @endcan
                     </td>
                 </tr>
                 @empty

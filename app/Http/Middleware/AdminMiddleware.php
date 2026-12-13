@@ -9,13 +9,14 @@ use Symfony\Component\HttpFoundation\Response;
 class AdminMiddleware
 {
     /**
-     * Handle an incoming request.
+     * Only active accounts whose role opens the admin panel get past here.
+     * What they can see or change inside it is decided per permission.
      *
      * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (!auth()->check() || !auth()->user()->isStaff()) {
+        if (! $request->user()?->canAccessAdminPanel()) {
             abort(403, 'Access denied. Staff only area.');
         }
 

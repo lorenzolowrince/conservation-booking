@@ -42,6 +42,18 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
+        // A deactivated account cannot sign in, even with the right password.
+        $account = \App\Models\User::where('email', $this->string('email'))->first();
+        if ($account && $account->is_active === false && \Illuminate\Support\Facades\Hash::check((string) $this->input('password'), $account->password)) {
+            RateLimiter::hit($this->throttleKey());
+            \App\Models\ActivityLog::record(\App\Models\ActivityLog::ACTION_AUTH_BLOCKED, $account,
+                "Sign-in refused for deactivated account {$account->email}.", actor: $account);
+
+            throw ValidationException::withMessages([
+                'email' => 'This account has been deactivated. Please contact a Super Administrator.',
+            ]);
+        }
+
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 

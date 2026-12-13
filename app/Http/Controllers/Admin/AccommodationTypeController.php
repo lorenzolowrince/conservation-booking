@@ -13,7 +13,8 @@ class AccommodationTypeController extends Controller
 
     public function index()
     {
-        $accommodationTypes = AccommodationType::with('conservationArea')
+        $accommodationTypes = $this->access()->scope(AccommodationType::query(), auth()->user(), 'accommodation.view')
+            ->with('conservationArea')
             ->orderBy('conservation_area_id')
             ->orderBy('name')
             ->paginate(20);
@@ -23,7 +24,7 @@ class AccommodationTypeController extends Controller
 
     public function create()
     {
-        $areas = ConservationArea::active()->get();
+        $areas = $this->access()->scope(ConservationArea::active(), auth()->user(), 'accommodation.create', 'id')->get();
         $types = self::TYPES;
 
         return view('admin.accommodation-types.create', compact('areas', 'types'));
@@ -32,6 +33,7 @@ class AccommodationTypeController extends Controller
     public function store(Request $request)
     {
         $validated = $this->validated($request);
+        $this->authorizeArea('accommodation.create', (int) $validated['conservation_area_id']);
         AccommodationType::create($validated);
 
         return redirect()->route('admin.accommodation-types.index')->with('success', 'Accommodation type created.');
@@ -39,7 +41,7 @@ class AccommodationTypeController extends Controller
 
     public function edit(AccommodationType $accommodationType)
     {
-        $areas = ConservationArea::active()->get();
+        $areas = $this->access()->scope(ConservationArea::active(), auth()->user(), 'accommodation.edit', 'id')->get();
         $types = self::TYPES;
 
         return view('admin.accommodation-types.edit', compact('accommodationType', 'areas', 'types'));
@@ -48,6 +50,8 @@ class AccommodationTypeController extends Controller
     public function update(Request $request, AccommodationType $accommodationType)
     {
         $validated = $this->validated($request);
+        // Moving it to another area needs the same right in that area too.
+        $this->authorizeArea('accommodation.edit', (int) $validated['conservation_area_id']);
         $accommodationType->update($validated);
 
         return redirect()->route('admin.accommodation-types.index')->with('success', 'Accommodation type updated.');

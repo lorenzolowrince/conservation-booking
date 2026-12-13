@@ -52,7 +52,7 @@ class AdminBookingCreationTest extends TestCase
 
     public function test_staff_can_create_a_manual_booking(): void
     {
-        $staff = User::factory()->create(['role' => 'staff']);
+        $staff = User::factory()->create(['role' => 'staff', 'all_areas' => true]);
         $area = ConservationArea::factory()->create();
         $acc = AccommodationType::factory()->create(['conservation_area_id' => $area->id, 'total_units' => 3]);
 
@@ -69,7 +69,7 @@ class AdminBookingCreationTest extends TestCase
 
     public function test_manual_booking_rejected_under_same_capacity_rule_as_public_form(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
         $acc = $this->fullUnitAccommodation();
 
         $response = $this->actingAs($admin)->post(route('admin.bookings.store'), $this->payload($acc));
@@ -80,7 +80,7 @@ class AdminBookingCreationTest extends TestCase
 
     public function test_staff_cannot_use_override_even_if_submitted_directly(): void
     {
-        $staff = User::factory()->create(['role' => 'staff']);
+        $staff = User::factory()->create(['role' => 'staff', 'all_areas' => true]);
         $acc = $this->fullUnitAccommodation();
 
         $response = $this->actingAs($staff)->post(route('admin.bookings.store'), $this->payload($acc, [
@@ -94,7 +94,7 @@ class AdminBookingCreationTest extends TestCase
 
     public function test_admin_override_creates_booking_and_logs_reason(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
         $acc = $this->fullUnitAccommodation();
 
         $response = $this->actingAs($admin)->post(route('admin.bookings.store'), $this->payload($acc, [
@@ -112,7 +112,7 @@ class AdminBookingCreationTest extends TestCase
 
     public function test_admin_without_override_flag_still_gets_rejected_normally(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
         $acc = $this->fullUnitAccommodation();
 
         $response = $this->actingAs($admin)->post(route('admin.bookings.store'), $this->payload($acc));

@@ -17,16 +17,20 @@ class ReportController extends Controller
     {
         [$from, $to] = $this->range($request);
 
+        // Only bookings in the areas this user may report on.
+        $byStatus = $this->access()->scope(Booking::query(), $request->user(), 'reports.view')
+            ->whereBetween('created_at', [$from, $to->copy()->endOfDay()])
+            ->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
         $summary = [
-            'total' => Booking::whereBetween('created_at', [$from, $to->copy()->endOfDay()])->count(),
-            'pending' => Booking::whereBetween('created_at', [$from, $to->copy()->endOfDay()])->where('status', 'pending')->count(),
-            'confirmed' => Booking::whereBetween('created_at', [$from, $to->copy()->endOfDay()])->where('status', 'confirmed')->count(),
-            'cancelled' => Booking::whereBetween('created_at', [$from, $to->copy()->endOfDay()])->where('status', 'cancelled')->count(),
-            'completed' => Booking::whereBetween('created_at', [$from, $to->copy()->endOfDay()])->where('status', 'completed')->count(),
+            'total' => (int) $byStatus->sum(),
+            'pending' => (int) ($byStatus['pending'] ?? 0),
+            'confirmed' => (int) ($byStatus['confirmed'] ?? 0),
+            'cancelled' => (int) ($byStatus['cancelled'] ?? 0),
+            'completed' => (int) ($byStatus['completed'] ?? 0),
         ];
 
-        $packageUtilization = $this->packageUtilization($from, $to);
-        $accommodationUtilization = $this->accommodationUtilization($from, $to);
+        $packageUtilization = $this->packageUtilization($from, $to, 'reports.view');
+        $accommodationUtilization = $this->accommodationUtilization($from, $to, 'reports.view');
 
         return view('admin.reports.index', compact('summary', 'packageUtilization', 'accommodationUtilization', 'from', 'to'));
     }
@@ -34,8 +38,8 @@ class ReportController extends Controller
     public function export(Request $request)
     {
         [$from, $to] = $this->range($request);
-        $accommodationUtilization = $this->accommodationUtilization($from, $to);
-        $packageUtilization = $this->packageUtilization($from, $to);
+        $accommodationUtilization = $this->accommodationUtilization($from, $to, 'reports.export');
+        $packageUtilization = $this->packageUtilization($from, $to, 'reports.export');
 
         $lines = ['Report period,' . $from->toDateString() . ' to ' . $to->toDateString()];
         $lines[] = '';
@@ -76,9 +80,9 @@ class ReportController extends Controller
         return [$from->startOfDay(), $to->startOfDay()];
     }
 
-    private function packageUtilization(Carbon $from, Carbon $to): array
+    private function packageUtilization(Carbon $from, Carbon $to, string $permission): array
     {
-        $packages = Package::with('conservationArea')->where('is_active', true)->orderBy('name')->get();
+        $packages = $this->access()->scope(Package::query(), auth()->user(), $permission)->with('conservationArea')->where('is_active', true)->orderBy('name')->get();
         $days = $from->diffInDays($to) + 1;
 
         $bookings = Booking::whereIn('package_id', $packages->pluck('id'))
@@ -113,9 +117,9 @@ class ReportController extends Controller
         })->all();
     }
 
-    private function accommodationUtilization(Carbon $from, Carbon $to): array
+    private function accommodationUtilization(Carbon $from, Carbon $to, string $permission): array
     {
-        $accommodations = AccommodationType::with('conservationArea')->where('is_active', true)->orderBy('name')->get();
+        $accommodations = $this->access()->scope(AccommodationType::query(), auth()->user(), $permission)->with('conservationArea')->where('is_active', true)->orderBy('name')->get();
 
         $bookings = Booking::whereIn('accommodation_type_id', $accommodations->pluck('id'))
             ->whereIn('status', array_merge(Booking::ACTIVE_STATUSES, ['completed']))

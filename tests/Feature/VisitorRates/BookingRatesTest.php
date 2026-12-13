@@ -258,7 +258,7 @@ class BookingRatesTest extends TestCase
 
     public function test_admin_creates_a_rate_card_package_booking(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'all_areas' => true]);
 
         $this->actingAs($admin)->get(route('admin.bookings.create'))->assertOk()->assertSee('Room type (rate card)');
 

@@ -14,7 +14,11 @@ class AvailabilityBlockController extends Controller
 {
     public function index()
     {
+        $ids = $this->access()->areaIds(auth()->user(), 'availability.view');
         $blocks = AvailabilityBlock::with(['package.conservationArea', 'accommodationType.conservationArea', 'creator'])
+            ->when($ids !== null, fn ($q) => $q->where(fn ($w) => $w
+                ->whereHas('package', fn ($p) => $p->whereIn('conservation_area_id', $ids ?: [0]))
+                ->orWhereHas('accommodationType', fn ($a) => $a->whereIn('conservation_area_id', $ids ?: [0]))))
             ->orderByDesc('start_date')
             ->paginate(20);
 
@@ -23,15 +27,14 @@ class AvailabilityBlockController extends Controller
 
     public function create()
     {
-        $packages = Package::with('conservationArea')->orderBy('name')->get();
-        $accommodationTypes = AccommodationType::with('conservationArea')->orderBy('name')->get();
+        [$packages, $accommodationTypes] = $this->choices('availability.create');
 
         return view('admin.blocked-dates.create', compact('packages', 'accommodationTypes'));
     }
 
     public function store(Request $request)
     {
-        $validated = $this->validated($request);
+        $validated = $this->validated($request, 'availability.create');
         $validated['created_by'] = $request->user()->id;
 
         $block = AvailabilityBlock::create($validated);
@@ -48,15 +51,14 @@ class AvailabilityBlockController extends Controller
 
     public function edit(AvailabilityBlock $blockedDate)
     {
-        $packages = Package::with('conservationArea')->orderBy('name')->get();
-        $accommodationTypes = AccommodationType::with('conservationArea')->orderBy('name')->get();
+        [$packages, $accommodationTypes] = $this->choices('availability.edit');
 
         return view('admin.blocked-dates.edit', ['block' => $blockedDate, 'packages' => $packages, 'accommodationTypes' => $accommodationTypes]);
     }
 
     public function update(Request $request, AvailabilityBlock $blockedDate)
     {
-        $validated = $this->validated($request);
+        $validated = $this->validated($request, 'availability.edit');
 
         $blockedDate->update($validated);
 
@@ -78,7 +80,18 @@ class AvailabilityBlockController extends Controller
         return redirect()->route('admin.blocked-dates.index')->with('success', 'Block removed — those dates are open again.');
     }
 
-    private function validated(Request $request): array
+    /** Packages and accommodation in the areas where the user holds $permission. */
+    private function choices(string $permission): array
+    {
+        $user = auth()->user();
+
+        return [
+            $this->access()->scope(Package::query(), $user, $permission)->with('conservationArea')->orderBy('name')->get(),
+            $this->access()->scope(AccommodationType::query(), $user, $permission)->with('conservationArea')->orderBy('name')->get(),
+        ];
+    }
+
+    private function validated(Request $request, string $permission): array
     {
         $validated = $request->validate([
             'target' => 'required|in:package,accommodation',
@@ -102,6 +115,12 @@ class AvailabilityBlockController extends Controller
         }
 
         unset($validated['target']);
+
+        // The package or accommodation being blocked must be in one of the
+        // user's areas (the ID could have been changed in the form).
+        $this->authorizeArea($permission, $validated['package_id']
+            ? Package::find($validated['package_id'])
+            : AccommodationType::find($validated['accommodation_type_id']));
 
         return $validated;
     }

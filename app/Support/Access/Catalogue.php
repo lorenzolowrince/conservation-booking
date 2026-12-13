@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Support\Access;
+
+/**
+ * Every permission the admin panel knows about, and the starting permissions
+ * of each built-in role. A permission is "module.action", e.g. bookings.edit.
+ *
+ * Area-scoped modules hold records that belong to one conservation area: a
+ * user can only use them in the areas assigned to them (or every area when
+ * the user has "All areas"). Global modules (rates, users, settings) are not
+ * tied to an area.
+ *
+ * The database (roles, permissions, permission_role) is the live copy: a
+ * Super Admin can change role permissions there. AccessControlSeeder adds
+ * anything new from this file without overwriting such changes.
+ */
+final class Catalogue
+{
+    public const ACTIONS = [
+        'view' => 'View',
+        'create' => 'Create',
+        'edit' => 'Edit',
+        'delete' => 'Delete',
+        'approve' => 'Approve / confirm',
+        'export' => 'Export',
+    ];
+
+    /** module => [label, area-scoped?, actions, help] */
+    public const MODULES = [
+        'areas' => ['Conservation area details', true, ['view', 'create', 'edit', 'delete'], 'Area information. Creating a new area is normally for Super Admins.'],
+        'galleries' => ['Galleries and photos', true, ['view', 'create', 'edit', 'delete'], 'Cover photos and galleries.'],
+        'accommodation' => ['Accommodation', true, ['view', 'create', 'edit', 'delete'], 'Accommodation types, capacity and prices.'],
+        'units' => ['Rooms and units', true, ['view', 'create', 'edit', 'delete'], 'Individual rooms and their assignment to guests.'],
+        'packages' => ['Packages', true, ['view', 'create', 'edit', 'delete'], 'Packages and experiences.'],
+        'activities' => ['Activities', true, ['view', 'create', 'edit', 'delete'], 'Activities and attractions.'],
+        'availability' => ['Availability and blocked dates', true, ['view', 'create', 'edit', 'delete'], 'Availability calendar and blocked dates.'],
+        'bookings' => ['Bookings', true, ['view', 'create', 'edit', 'delete', 'approve', 'export'], 'Approve = change status (confirm, cancel, complete), assign staff and override availability.'],
+        'payments' => ['Payments', true, ['view', 'edit'], 'Payment status and payment records.'],
+        'finance' => ['Financial information', true, ['view', 'export'], 'Booking value, collected payments, outstanding amounts and revenue figures.'],
+        'reports' => ['Reports', true, ['view', 'export'], 'Operational reports and analytics.'],
+        'quotations' => ['Quotations', true, ['view', 'create', 'edit', 'delete'], 'Quotations for customised tours.'],
+        'audit' => ['Audit log', true, ['view'], 'Users see entries for their own areas; entries not tied to an area need "All areas".'],
+        'rates' => ['Visitor rates', false, ['view', 'edit', 'approve'], 'Rate cards are shared by all areas. Edit = draft cards and activating them; Approve = change prices on the active (live) card directly.'],
+        'users' => ['Users and access', false, ['view', 'create', 'edit', 'delete'], 'User accounts, roles, area assignments and permissions.'],
+        'settings' => ['System settings', false, ['view', 'edit'], 'System status, maintenance mode and backups.'],
+    ];
+
+    /** Built-in roles: key => [name, description, admin panel?] */
+    public const ROLES = [
+        'super_admin' => ['Super Administrator', 'Full access to everything, in every area.', true],
+        'admin' => ['Administrator', 'Runs the operations of the areas assigned to them.', true],
+        'staff' => ['Staff', 'Takes and manages bookings in the areas assigned to them.', true],
+        'viewer' => ['Management / Viewer', 'Read-only access to the areas assigned to them.', true],
+        'user' => ['Customer', 'Public website account. No admin panel access.', false],
+    ];
+
+    /** Starting permissions per role ('*' = every action of that module). */
+    public const ROLE_DEFAULTS = [
+        'super_admin' => '*', // has everything regardless (see AccessControl)
+        'admin' => [
+            'areas' => ['view', 'edit'], 'galleries' => '*', 'accommodation' => '*', 'units' => '*',
+            'packages' => '*', 'activities' => '*', 'availability' => '*', 'bookings' => '*',
+            'payments' => '*', 'finance' => '*', 'reports' => '*', 'quotations' => '*', 'audit' => '*',
+            'rates' => ['view', 'edit'], // draft cards; changing the live card directly (approve) stays with Super Admins
+            'settings' => ['view'], // system status page, read only
+        ],
+        'staff' => [
+            'areas' => ['view'], 'galleries' => ['view'], 'accommodation' => ['view'], 'units' => ['view'],
+            'packages' => ['view'], 'activities' => ['view'], 'availability' => ['view'],
+            'bookings' => ['view', 'create', 'edit'], 'quotations' => ['view'],
+        ],
+        'viewer' => [
+            'areas' => ['view'], 'galleries' => ['view'], 'accommodation' => ['view'], 'units' => ['view'],
+            'packages' => ['view'], 'activities' => ['view'], 'availability' => ['view'],
+            'bookings' => ['view'], 'quotations' => ['view'], 'reports' => ['view'],
+        ],
+        'user' => [],
+    ];
+
+    /** @return list<string> every "module.action" */
+    public static function permissions(): array
+    {
+        $all = [];
+        foreach (self::MODULES as $module => [, , $actions]) {
+            foreach ($actions as $action) {
+                $all[] = "{$module}.{$action}";
+            }
+        }
+
+        return $all;
+    }
+
+    public static function exists(string $permission): bool
+    {
+        [$module, $action] = array_pad(explode('.', $permission, 2), 2, null);
+
+        return isset(self::MODULES[$module]) && in_array($action, self::MODULES[$module][2], true);
+    }
+
+    public static function isScoped(string $permission): bool
+    {
+        return (bool) (self::MODULES[explode('.', $permission, 2)[0]][1] ?? false);
+    }
+
+    /** @return list<string> the default permissions of a built-in role */
+    public static function defaultsFor(string $role): array
+    {
+        $defaults = self::ROLE_DEFAULTS[$role] ?? [];
+        if ($defaults === '*') {
+            return self::permissions();
+        }
+
+        $out = [];
+        foreach ($defaults as $module => $actions) {
+            foreach ($actions === '*' ? self::MODULES[$module][2] : $actions as $action) {
+                $out[] = "{$module}.{$action}";
+            }
+        }
+
+        return $out;
+    }
+}

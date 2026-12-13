@@ -11,7 +11,8 @@ class PackageController extends Controller
 {
     public function index()
     {
-        $packages = Package::with('conservationArea')
+        $packages = $this->access()->scope(Package::query(), auth()->user(), 'packages.view')
+            ->with('conservationArea')
             ->orderBy('conservation_area_id')
             ->orderBy('sort_order')
             ->paginate(20);
@@ -20,7 +21,7 @@ class PackageController extends Controller
 
     public function create()
     {
-        $areas = ConservationArea::active()->get();
+        $areas = $this->access()->scope(ConservationArea::active(), auth()->user(), 'packages.create', 'id')->get();
         return view('admin.packages.create', compact('areas'));
     }
 
@@ -38,6 +39,7 @@ class PackageController extends Controller
             'price_per_person_foreigner' => 'nullable|numeric|min:0',
             'is_active' => 'boolean',
         ]);
+        $this->authorizeArea('packages.create', (int) $validated['conservation_area_id']);
 
         $validated['slug'] = \Str::slug($validated['name']);
         Package::create($validated);
@@ -47,7 +49,7 @@ class PackageController extends Controller
 
     public function edit(Package $package)
     {
-        $areas = ConservationArea::active()->get();
+        $areas = ConservationArea::whereKey($package->conservation_area_id)->get();
         return view('admin.packages.edit', compact('package', 'areas'));
     }
 

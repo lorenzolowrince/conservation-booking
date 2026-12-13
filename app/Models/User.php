@@ -15,16 +15,22 @@ class User extends Authenticatable
     public const ROLE_SUPER_ADMIN = 'super_admin';
     public const ROLE_ADMIN = 'admin';
     public const ROLE_STAFF = 'staff';
+    public const ROLE_VIEWER = 'viewer';
     public const ROLE_USER = 'user';
 
-    /** Roles that can sign in to the admin panel at all. */
-    public const ADMIN_PANEL_ROLES = [self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN, self::ROLE_STAFF];
+    /**
+     * Built-in roles that can sign in to the admin panel. Roles added later
+     * by a Super Admin are in the roles table (admin_panel = true); what
+     * anyone may do is decided by App\Services\AccessControl.
+     */
+    public const ADMIN_PANEL_ROLES = [self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN, self::ROLE_STAFF, self::ROLE_VIEWER];
 
-    /** All assignable roles, most privileged first. */
-    public const ROLES = [self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN, self::ROLE_STAFF, self::ROLE_USER];
+    /** Built-in roles, most privileged first. */
+    public const ROLES = [self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN, self::ROLE_STAFF, self::ROLE_VIEWER, self::ROLE_USER];
 
     protected $fillable = [
         'name', 'email', 'password', 'role', 'phone', 'nationality', 'ic_passport',
+        'is_active', 'all_areas', 'deactivated_at', 'last_login_at',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -34,12 +40,38 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
+            'all_areas' => 'boolean',
+            'deactivated_at' => 'datetime',
+            'last_login_at' => 'datetime',
         ];
     }
 
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    public function roleModel(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Role::class, 'role', 'key');
+    }
+
+    /** Areas assigned to this user (ignored for Super Admins and "All areas" users). */
+    public function areas(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(ConservationArea::class)->withPivot('assigned_by')->withTimestamps();
+    }
+
+    public function permissionOverrides(): HasMany
+    {
+        return $this->hasMany(PermissionOverride::class);
+    }
+
+    /** May sign in to the admin panel: an active account with an admin-panel role. */
+    public function canAccessAdminPanel(): bool
+    {
+        return $this->is_active !== false && app(\App\Services\AccessControl::class)->isPanelRole($this->role);
     }
 
     public function isSuperAdmin(): bool
@@ -53,10 +85,10 @@ class User extends Authenticatable
         return in_array($this->role, [self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN]);
     }
 
-    /** Any admin-panel role (Staff, Admin, or Super Admin). */
+    /** Any admin-panel role (Super Admin, Admin, Staff, Viewer or a custom panel role). */
     public function isStaff(): bool
     {
-        return in_array($this->role, self::ADMIN_PANEL_ROLES);
+        return app(\App\Services\AccessControl::class)->isPanelRole($this->role);
     }
 
     public function roleLabel(): string
@@ -65,7 +97,9 @@ class User extends Authenticatable
             self::ROLE_SUPER_ADMIN => 'Super Admin',
             self::ROLE_ADMIN => 'Admin',
             self::ROLE_STAFF => 'Staff',
-            default => 'User',
+            self::ROLE_VIEWER => 'Management / Viewer',
+            self::ROLE_USER => 'Customer',
+            default => \App\Models\Role::where('key', $this->role)->value('name') ?? ucfirst((string) $this->role),
         };
     }
 }

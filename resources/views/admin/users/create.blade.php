@@ -5,7 +5,7 @@
 
 @section('content')
 
-<div class="max-w-xl">
+<div class="max-w-3xl">
     <form action="{{ route('admin.users.store') }}" method="POST" class="space-y-5" autocomplete="off">
         @csrf
 
@@ -29,17 +29,9 @@
                 <input type="password" name="password" class="form-input" minlength="8" autocomplete="new-password" required>
                 <p class="text-xs text-gray-400 mt-1">At least 8 characters.</p>
             </div>
-            <div>
-                <label class="form-label">Role <span class="text-red-500">*</span></label>
-                <select name="role" class="form-input" required>
-                    <option value="">— Select role —</option>
-                    @foreach(\App\Models\User::ROLES as $r)
-                    <option value="{{ $r }}" {{ old('role') === $r ? 'selected' : '' }}>{{ ucfirst(str_replace('_', ' ', $r)) }}</option>
-                    @endforeach
-                </select>
-                <p class="text-xs text-gray-400 mt-1">See the <a href="{{ route('admin.access-matrix') }}" class="text-forest-600 hover:underline">access matrix</a> for what each role can do.</p>
-            </div>
         </div>
+
+        @include('admin.users._access')
 
         <div class="flex gap-3">
             <button type="submit" class="btn-primary">Create User</button>

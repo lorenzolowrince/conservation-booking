@@ -113,7 +113,7 @@ class SystemStatusTest extends TestCase
     {
         [$area, $acc] = $this->fixtures();
         $booking = Booking::factory()->create(['conservation_area_id' => $area->id, 'status' => 'pending']);
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
         app(SystemStatus::class)->startDeployment('Deploy script');
 
         $this->actingAs($admin)->post(route('admin.bookings.store'), $this->bookingPayload($area, $acc))
@@ -150,8 +150,8 @@ class SystemStatusTest extends TestCase
         Mail::fake();
         [$area, $acc] = $this->fixtures();
         $super = User::factory()->create(['role' => 'super_admin']);
-        $admin = User::factory()->create(['role' => 'admin']);
-        $staff = User::factory()->create(['role' => 'staff']);
+        $admin = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
+        $staff = User::factory()->create(['role' => 'staff', 'all_areas' => true]);
 
         $this->artisan('system:update', ['action' => 'start'])->assertSuccessful();
         $this->artisan('system:update', ['action' => 'fail', '--note' => 'Failed during: migrate'])->assertSuccessful();
@@ -205,7 +205,7 @@ class SystemStatusTest extends TestCase
     {
         [$area, $acc] = $this->fixtures();
         $super = User::factory()->create(['role' => 'super_admin']);
-        $staff = User::factory()->create(['role' => 'staff']);
+        $staff = User::factory()->create(['role' => 'staff', 'all_areas' => true]);
 
         $this->actingAs($super)->post(route('admin.system-status.maintenance.start'), ['reason' => 'Hosting provider work'])
             ->assertSessionHas('success');
@@ -230,8 +230,8 @@ class SystemStatusTest extends TestCase
 
     public function test_only_super_admins_control_maintenance(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
-        $staff = User::factory()->create(['role' => 'staff']);
+        $admin = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
+        $staff = User::factory()->create(['role' => 'staff', 'all_areas' => true]);
         $customer = User::factory()->create(['role' => 'user']);
 
         $this->actingAs($admin)->post(route('admin.system-status.maintenance.start'), ['reason' => 'x'])->assertForbidden();

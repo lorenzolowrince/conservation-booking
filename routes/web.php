@@ -74,104 +74,112 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 // Admin routes
+//
+// Every route names the permission it needs ("module.action"). Where the
+// route carries a record ({booking}, {area}, {package}...), the permission is
+// checked against that record's conservation area, so changing an ID in the
+// URL to another area's record is refused with 403. See docs/access-control.md.
 Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::class])->group(function () {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
-    Route::get('/access-matrix', [AdminUserController::class, 'matrix'])->name('access-matrix');
+    Route::get('/access-matrix', [AdminUserController::class, 'matrix'])->name('access-matrix')->middleware('can:users.view');
 
     // Bookings
     Route::prefix('bookings')->name('bookings.')->group(function () {
-        Route::get('/', [AdminBookingController::class, 'index'])->name('index');
-        Route::get('/create', [AdminBookingController::class, 'create'])->name('create');
-        Route::get('/import', [AdminBookingController::class, 'importForm'])->name('import.form');
-        Route::get('/import/template', [AdminBookingController::class, 'downloadTemplate'])->name('import.template');
-        Route::get('/{booking}', [AdminBookingController::class, 'show'])->name('show');
-        Route::get('/{booking}/reschedule', [AdminBookingController::class, 'editReschedule'])->name('reschedule.edit');
-        Route::post('/{booking}/note', [AdminBookingController::class, 'addNote'])->name('note');
+        Route::get('/', [AdminBookingController::class, 'index'])->name('index')->middleware('can:bookings.view');
+        Route::get('/create', [AdminBookingController::class, 'create'])->name('create')->middleware('can:bookings.create');
+        Route::get('/import', [AdminBookingController::class, 'importForm'])->name('import.form')->middleware('can:bookings.create');
+        Route::get('/import/template', [AdminBookingController::class, 'downloadTemplate'])->name('import.template')->middleware('can:bookings.create');
+        Route::get('/{booking}', [AdminBookingController::class, 'show'])->name('show')->middleware('can:bookings.view,booking');
+        Route::get('/{booking}/reschedule', [AdminBookingController::class, 'editReschedule'])->name('reschedule.edit')->middleware('can:bookings.edit,booking');
+        Route::post('/{booking}/note', [AdminBookingController::class, 'addNote'])->name('note')->middleware('can:bookings.edit,booking');
 
-        // Changes that touch bookings or availability: paused during a system
-        // update or after a failed one (not during manual maintenance).
+        // Changes that touch availability or money are refused while the
+        // system is being updated or is in maintenance.
         Route::middleware('system.available:admin')->group(function () {
-            Route::post('/check', [AdminBookingController::class, 'check'])->name('check');
-            Route::post('/', [AdminBookingController::class, 'store'])->name('store');
-            Route::post('/import', [AdminBookingController::class, 'import'])->name('import');
-            Route::patch('/{booking}/reschedule', [AdminBookingController::class, 'reschedule'])->name('reschedule');
-            Route::patch('/{booking}/details', [AdminBookingController::class, 'updateDetails'])->name('details');
-            Route::patch('/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('status')->middleware('role:admin');
-            Route::patch('/{booking}/payment', [AdminBookingController::class, 'updatePayment'])->name('payment')->middleware('role:admin');
-            Route::patch('/{booking}/assign', [AdminBookingController::class, 'assign'])->name('assign')->middleware('role:admin');
+            Route::post('/check', [AdminBookingController::class, 'check'])->name('check')->middleware('can:bookings.create');
+            Route::post('/', [AdminBookingController::class, 'store'])->name('store')->middleware('can:bookings.create');
+            Route::post('/import', [AdminBookingController::class, 'import'])->name('import')->middleware('can:bookings.create');
+            Route::patch('/{booking}/reschedule', [AdminBookingController::class, 'reschedule'])->name('reschedule')->middleware('can:bookings.edit,booking');
+            Route::patch('/{booking}/details', [AdminBookingController::class, 'updateDetails'])->name('details')->middleware('can:bookings.edit,booking');
+            Route::patch('/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('status')->middleware('can:bookings.approve,booking');
+            Route::patch('/{booking}/payment', [AdminBookingController::class, 'updatePayment'])->name('payment')->middleware('can:payments.edit,booking');
+            Route::patch('/{booking}/assign', [AdminBookingController::class, 'assign'])->name('assign')->middleware('can:bookings.approve,booking');
         });
     });
 
-    // System status and maintenance (view: Admin+; controls: Super Admin)
-    Route::prefix('system-status')->name('system-status.')->middleware('role:admin')->group(function () {
-        Route::get('/', [AdminSystemStatusController::class, 'index'])->name('index');
-        Route::middleware('role:super_admin')->group(function () {
+    // System status (settings): maintenance mode and recovery
+    Route::prefix('system-status')->name('system-status.')->group(function () {
+        Route::get('/', [AdminSystemStatusController::class, 'index'])->name('index')->middleware('can:settings.view');
+        Route::middleware('can:settings.edit')->group(function () {
             Route::post('/maintenance', [AdminSystemStatusController::class, 'startMaintenance'])->name('maintenance.start');
             Route::delete('/maintenance', [AdminSystemStatusController::class, 'endMaintenance'])->name('maintenance.end');
             Route::post('/restore', [AdminSystemStatusController::class, 'restore'])->name('restore');
         });
     });
 
-    // Availability Calendar (Staff+ -- read-only operational visibility)
-    Route::get('/availability-calendar', [AdminAvailabilityCalendarController::class, 'index'])->name('availability-calendar');
+    // Availability calendar
+    Route::get('/availability-calendar', [AdminAvailabilityCalendarController::class, 'index'])->name('availability-calendar')->middleware('can:availability.view');
 
-    // Management Reporting (Admin+)
-    Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index')->middleware('role:admin');
-    Route::get('/reports/export', [AdminReportController::class, 'export'])->name('reports.export')->middleware('role:admin');
+    // Reports
+    Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index')->middleware('can:reports.view');
+    Route::get('/reports/export', [AdminReportController::class, 'export'])->name('reports.export')->middleware('can:reports.export');
 
-    // Audit Log (Admin+)
-    Route::get('/activity-log', [AdminActivityLogController::class, 'index'])->name('activity-log.index')->middleware('role:admin');
+    // Activity log (audit trail)
+    Route::get('/activity-log', [AdminActivityLogController::class, 'index'])->name('activity-log.index')->middleware('can:audit.view');
 
-    // Areas
+    // Conservation areas, their cover photo and gallery
     Route::prefix('areas')->name('areas.')->group(function () {
-        Route::get('/', [AdminAreaController::class, 'index'])->name('index');
+        Route::get('/', [AdminAreaController::class, 'index'])->name('index')->middleware('can:areas.view');
+        Route::get('/create', [AdminAreaController::class, 'create'])->name('create')->middleware('can:areas.create');
+        Route::post('/', [AdminAreaController::class, 'store'])->name('store')->middleware('can:areas.create');
 
-        Route::middleware('role:admin')->group(function () {
-            Route::get('/create', [AdminAreaController::class, 'create'])->name('create');
-            Route::post('/', [AdminAreaController::class, 'store'])->name('store');
-        });
+        Route::get('/{area}', [AdminAreaController::class, 'show'])->name('show')->middleware('can:areas.view,area');
+        Route::get('/{area}/edit', [AdminAreaController::class, 'edit'])->name('edit')->middleware('can:areas.edit,area');
+        Route::patch('/{area}', [AdminAreaController::class, 'update'])->name('update')->middleware('can:areas.edit,area');
+        Route::delete('/{area}', [AdminAreaController::class, 'destroy'])->name('destroy')->middleware('can:areas.delete,area');
 
-        Route::get('/{area}', [AdminAreaController::class, 'show'])->name('show');
-
-        Route::middleware('role:admin')->group(function () {
-            Route::get('/{area}/edit', [AdminAreaController::class, 'edit'])->name('edit');
-            Route::patch('/{area}', [AdminAreaController::class, 'update'])->name('update');
-            Route::delete('/{area}', [AdminAreaController::class, 'destroy'])->name('destroy');
-
-            // Photos
-            Route::post('/{area}/cover', [AdminAreaPhotoController::class, 'updateCover'])->name('cover.update');
-            Route::delete('/{area}/cover', [AdminAreaPhotoController::class, 'destroyCover'])->name('cover.destroy');
-            Route::post('/{area}/gallery', [AdminAreaPhotoController::class, 'storeGallery'])->name('gallery.store');
-            Route::patch('/{area}/gallery', [AdminAreaPhotoController::class, 'updateGallery'])->name('gallery.update');
-            Route::delete('/{area}/gallery', [AdminAreaPhotoController::class, 'destroyGalleryPhoto'])->name('gallery.destroy');
-        });
+        Route::post('/{area}/cover', [AdminAreaPhotoController::class, 'updateCover'])->name('cover.update')->middleware('can:galleries.edit,area');
+        Route::delete('/{area}/cover', [AdminAreaPhotoController::class, 'destroyCover'])->name('cover.destroy')->middleware('can:galleries.delete,area');
+        Route::post('/{area}/gallery', [AdminAreaPhotoController::class, 'storeGallery'])->name('gallery.store')->middleware('can:galleries.create,area');
+        Route::patch('/{area}/gallery', [AdminAreaPhotoController::class, 'updateGallery'])->name('gallery.update')->middleware('can:galleries.edit,area');
+        Route::delete('/{area}/gallery', [AdminAreaPhotoController::class, 'destroyGalleryPhoto'])->name('gallery.destroy')->middleware('can:galleries.delete,area');
     });
 
-    // Packages (list viewable by Staff; create/edit/delete requires Admin+)
+    // Packages, accommodation types and blocked dates. Lists are filtered to
+    // the user's areas; a record from another area is refused.
     Route::resource('packages', AdminPackageController::class)->except(['show'])
-        ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'role:admin');
+        ->middlewareFor('index', 'can:packages.view')
+        ->middlewareFor(['create', 'store'], 'can:packages.create')
+        ->middlewareFor(['edit', 'update'], 'can:packages.edit,package')
+        ->middlewareFor('destroy', 'can:packages.delete,package');
 
-    // Accommodation Types (list viewable by Staff; create/edit/delete requires Admin+)
     Route::resource('accommodation-types', AdminAccommodationTypeController::class)->except(['show'])
-        ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'role:admin');
+        ->middlewareFor('index', 'can:accommodation.view')
+        ->middlewareFor(['create', 'store'], 'can:accommodation.create')
+        ->middlewareFor(['edit', 'update'], 'can:accommodation.edit,accommodation_type')
+        ->middlewareFor('destroy', 'can:accommodation.delete,accommodation_type');
 
-    // Blocked Dates (list viewable by Staff; create/edit/delete requires Admin+)
     Route::resource('blocked-dates', AdminAvailabilityBlockController::class)
         ->except(['show'])
         ->parameters(['blocked-dates' => 'blockedDate'])
-        ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'role:admin');
+        ->middlewareFor('index', 'can:availability.view')
+        ->middlewareFor(['create', 'store'], 'can:availability.create')
+        ->middlewareFor(['edit', 'update'], 'can:availability.edit,blockedDate')
+        ->middlewareFor('destroy', 'can:availability.delete,blockedDate');
 
-    // Backup (Admin+ only)
-    Route::prefix('backup')->name('backup.')->middleware('role:admin')->group(function () {
-        Route::get('/', [AdminBackupController::class, 'index'])->name('index');
-        Route::post('/', [AdminBackupController::class, 'create'])->name('create');
-        Route::get('/{backup}/download', [AdminBackupController::class, 'download'])->name('download');
-        Route::delete('/{backup}', [AdminBackupController::class, 'destroy'])->name('destroy');
+    // Database backups (settings)
+    Route::prefix('backup')->name('backup.')->group(function () {
+        Route::get('/', [AdminBackupController::class, 'index'])->name('index')->middleware('can:settings.view');
+        Route::post('/', [AdminBackupController::class, 'create'])->name('create')->middleware('can:settings.edit');
+        Route::get('/{backup}/download', [AdminBackupController::class, 'download'])->name('download')->middleware('can:settings.edit');
+        Route::delete('/{backup}', [AdminBackupController::class, 'destroy'])->name('destroy')->middleware('can:settings.edit');
     });
 
-    // Visitor Rates (Admin+ only). See docs/visitor-rates.md.
-    Route::prefix('rates')->name('rates.')->middleware('role:admin')->group(function () {
+    // Visitor rates: one set of prices for every area. Reading needs
+    // rates.view and any change rates.edit (including activating a draft card).
+    // Changing prices on the active card itself needs rates.approve.
+    Route::prefix('rates')->name('rates.')->middleware('can.module:rates')->group(function () {
         Route::get('/', [RatesRateCardController::class, 'index'])->name('cards.index');
         Route::post('/cards', [RatesRateCardController::class, 'store'])->name('cards.store');
         Route::post('/cards/{rateCard}/clone', [RatesRateCardController::class, 'clone'])->name('cards.clone');
@@ -214,18 +222,27 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
         Route::get('/customised', [RatesCustomisedRateController::class, 'index'])->name('customised.index');
         Route::put('/customised', [RatesCustomisedRateController::class, 'update'])->name('customised.update');
         Route::post('/customised', [RatesCustomisedRateController::class, 'store'])->name('customised.store');
-
-        Route::resource('quotations', RatesQuotationController::class);
     });
 
-    // Users (Super Admin only)
-    Route::prefix('users')->name('users.')->middleware('role:super_admin')->group(function () {
-        Route::get('/', [AdminUserController::class, 'index'])->name('index');
-        Route::get('/create', [AdminUserController::class, 'create'])->name('create');
-        Route::post('/', [AdminUserController::class, 'store'])->name('store');
-        Route::get('/{user}/edit', [AdminUserController::class, 'edit'])->name('edit');
-        Route::match(['put', 'patch'], '/{user}', [AdminUserController::class, 'update'])->name('update');
-        Route::delete('/{user}', [AdminUserController::class, 'destroy'])->name('destroy');
+    // Quotations belong to an area, so they have their own permission.
+    Route::prefix('rates')->name('rates.')->group(function () {
+        Route::resource('quotations', RatesQuotationController::class)
+            ->middlewareFor('index', 'can:quotations.view')
+            ->middlewareFor(['create', 'store'], 'can:quotations.create')
+            ->middlewareFor('show', 'can:quotations.view,quotation')
+            ->middlewareFor(['edit', 'update'], 'can:quotations.edit,quotation')
+            ->middlewareFor('destroy', 'can:quotations.delete,quotation');
+    });
+
+    // Users, roles, area assignments and permissions
+    Route::prefix('users')->name('users.')->group(function () {
+        Route::get('/', [AdminUserController::class, 'index'])->name('index')->middleware('can:users.view');
+        Route::get('/create', [AdminUserController::class, 'create'])->name('create')->middleware('can:users.create');
+        Route::post('/', [AdminUserController::class, 'store'])->name('store')->middleware('can:users.create');
+        Route::get('/{user}/edit', [AdminUserController::class, 'edit'])->name('edit')->middleware('can:users.edit');
+        Route::match(['put', 'patch'], '/{user}', [AdminUserController::class, 'update'])->name('update')->middleware('can:users.edit');
+        Route::patch('/{user}/active', [AdminUserController::class, 'toggleActive'])->name('toggle-active')->middleware('can:users.edit');
+        Route::delete('/{user}', [AdminUserController::class, 'destroy'])->name('destroy')->middleware('can:users.delete');
     });
 });
 

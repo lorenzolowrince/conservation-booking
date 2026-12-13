@@ -15,7 +15,7 @@ class ReportControllerTest extends TestCase
 
     public function test_accommodation_occupancy_matches_hand_computed_value(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
         $area = ConservationArea::factory()->create();
         // 2 units, 2 pax capacity each.
         $acc = AccommodationType::factory()->create([
@@ -51,7 +51,7 @@ class ReportControllerTest extends TestCase
 
     public function test_report_page_requires_admin_not_staff(): void
     {
-        $staff = User::factory()->create(['role' => 'staff']);
+        $staff = User::factory()->create(['role' => 'staff', 'all_areas' => true]);
 
         $response = $this->actingAs($staff)->get(route('admin.reports.index'));
 
@@ -60,7 +60,7 @@ class ReportControllerTest extends TestCase
 
     public function test_csv_export_returns_csv_content_type(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'admin', 'all_areas' => true]);
 
         $response = $this->actingAs($admin)->get(route('admin.reports.export'));
 

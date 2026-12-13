@@ -61,7 +61,7 @@ class BookingChannelsTest extends TestCase
 
     private function staff(string $role = 'staff'): User
     {
-        return User::factory()->create(['role' => $role]);
+        return User::factory()->create(['role' => $role, 'all_areas' => true]);
     }
 
     public function test_public_booking_is_recorded_with_public_source(): void
