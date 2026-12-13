@@ -95,6 +95,18 @@ return [
             'accent' => '#b2c09a',
         ],
         'INFAPRO' => [
+            'photo' => [
+                'src' => 'images/areas/infapro-nursery',
+                'widths' => [640, 1024],
+                'position' => '50% 30%',
+                'credit' => [
+                    'title' => 'INFAPRO nursery',
+                    'author' => 'Rob and Stephanie Levy',
+                    'url' => 'https://www.flickr.com/photos/robandstephanielevy/2211270101/',
+                    'license' => 'CC BY 2.0',
+                    'license_url' => 'https://creativecommons.org/licenses/by/2.0/',
+                ],
+            ],
             'theme' => 'Forest rehabilitation',
             'headline' => null,
             'tint' => '#112016',
