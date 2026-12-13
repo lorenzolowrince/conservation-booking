@@ -99,7 +99,7 @@
             <p class="text-sm text-gray-500 mt-1">The large image at the top of the area page and on its card. Landscape works best.</p>
 
             <div class="mt-4 grid sm:grid-cols-[220px_1fr] gap-5 items-start">
-                <div class="aspect-[4/3] rounded-lg overflow-hidden bg-gray-100">
+                <div class="relative aspect-[4/3] rounded-lg overflow-hidden bg-gray-100">
                     @if($area->cover_image_url)
                         <img src="{{ $area->cover_image_url }}" alt="Current cover photo" class="w-full h-full object-cover">
                     @else
