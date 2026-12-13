@@ -115,6 +115,7 @@ class AccessControlTest extends TestCase
             'admin.areas.edit' => ['area', [200, 200, 403, 403]],
             'admin.packages.edit' => ['package', [200, 200, 403, 403]],
             'admin.accommodation-types.edit' => ['acc', [200, 200, 403, 403]],
+            'admin.rooms.index' => ['acc', [200, 200, 200, 200]],
         ];
         $roles = ['super_admin', 'admin', 'staff', 'viewer'];
         foreach ($pages as $route => [$param, $expect]) {
@@ -226,7 +227,8 @@ class AccessControlTest extends TestCase
 
         $admin = $this->userIn('admin');
         $this->actingAs($admin)->patch(route('admin.bookings.status', $this->bookingB), ['status' => 'cancelled', 'reason' => 'x'])->assertForbidden();
-        $this->actingAs($admin)->patch(route('admin.bookings.payment', $this->bookingB), ['payment_status' => 'paid'])->assertForbidden();
+        $this->actingAs($admin)->post(route('admin.bookings.payments.store', $this->bookingB), ['type' => 'payment', 'amount' => 10, 'method' => 'cash', 'paid_on' => '2026-06-01'])->assertForbidden();
+        $this->actingAs($admin)->put(route('admin.bookings.rooms', $this->bookingB), ['rooms' => []])->assertForbidden();
         $this->actingAs($admin)->patch(route('admin.areas.update', $this->areaB), ['name' => 'X', 'short_name' => 'X', 'description' => 'x'])->assertForbidden();
         $this->actingAs($admin)->delete(route('admin.packages.destroy', $this->pkgB))->assertForbidden();
         $this->actingAs($admin)->post(route('admin.areas.cover.update', $this->areaB))->assertForbidden();
@@ -342,7 +344,8 @@ class AccessControlTest extends TestCase
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertDontSee('Revenue (Paid)');
 
         // Payment changes need payments.edit.
-        $this->actingAs($this->userIn('staff'))->patch(route('admin.bookings.payment', $this->bookingA), ['payment_status' => 'refunded'])->assertForbidden();
+        $this->actingAs($this->userIn('staff'))->post(route('admin.bookings.payments.store', $this->bookingA), ['type' => 'refund', 'amount' => 10, 'method' => 'cash', 'paid_on' => '2026-06-01'])->assertForbidden();
+        $this->assertSame(0, \App\Models\Payment::count());
         $this->assertSame('paid', $this->bookingA->fresh()->payment_status);
     }
 

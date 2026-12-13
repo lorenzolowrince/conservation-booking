@@ -3,6 +3,36 @@
 Changes made under the Borneo Refugia master development brief (multi-area
 platform). Newest first.
 
+## Phase 3: booking engine (2026-12-13)
+
+**Added**
+- Named rooms for each accommodation type: add one or a numbered series,
+  rename, mark out of use, delete if never used. The page warns when the
+  rooms in use differ from the unit count, and can match them.
+- Room assignment on each booking, with the first free rooms suggested. A room
+  cannot be given to two bookings with overlapping nights, the check is made
+  under a database lock, and every change is audited.
+- Payments and refunds recorded per booking (method, date, reference,
+  recorded by). The payment status is now worked out from these records; a
+  part payment shows a balance due. Mistakes are voided with a reason and
+  never deleted.
+- `docs/rooms-and-payments.md`; `tests/Feature/RoomsAndPaymentsTest.php`.
+
+**Changed**
+- The payment status drop-down on a booking is replaced by the payment records.
+- Rescheduling, cancelling or completing a booking takes off rooms that no
+  longer fit, and says which.
+- Excel imports marked paid or refunded create the matching payment records.
+
+**Unchanged**
+- Availability is still decided by each accommodation's unit count. Booking
+  is limited to the user's own areas (since Phase 2).
+
+**Data**
+- Bookings already marked paid got one payment record for their total; those
+  marked refunded got that payment and a matching refund. They are labelled
+  "Recorded automatically". No existing value was changed.
+
 ## Phase 2: database and security foundation (2026-12-13)
 
 **Added**

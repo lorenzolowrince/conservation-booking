@@ -140,6 +140,10 @@
             @endcan
         </div>
 
+        @include('admin.bookings.partials.rooms')
+
+        @include('admin.bookings.partials.payments')
+
         {{-- Admin Notes --}}
         <div class="bg-white rounded-xl border border-gray-200 p-6">
             <h2 class="font-display font-bold text-gray-900 mb-4">Admin Notes</h2>
@@ -186,21 +190,19 @@
             </div>
             <div class="mt-4 pt-4 border-t border-gray-100">
                 <div class="text-xs text-gray-400 mb-2">Payment Status</div>
-                @if(auth()->user()->can('payments.edit', $booking))
-                <form action="{{ route('admin.bookings.payment', $booking) }}" method="POST" class="flex gap-2">
-                    @csrf @method('PATCH')
-                    <select name="payment_status" class="form-input flex-1 py-1.5 text-sm">
-                        @foreach(['unpaid', 'paid', 'refunded'] as $s)
-                        <option value="{{ $s }}" {{ $booking->payment_status === $s ? 'selected' : '' }}>{{ ucfirst($s) }}</option>
-                        @endforeach
-                    </select>
-                    <button type="submit" class="bg-gray-700 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-gray-800 transition-colors">Save</button>
-                </form>
-                @else
-                <span class="badge {{ $booking->payment_status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600' }}">
+                <span class="badge {{ ['paid' => 'bg-green-100 text-green-700', 'refunded' => 'bg-amber-100 text-amber-800'][$booking->payment_status] ?? 'bg-gray-100 text-gray-600' }}">
                     {{ ucfirst($booking->payment_status) }}
                 </span>
-                @endif
+                @can('payments.view', $booking)
+                <dl class="mt-3 space-y-1 text-sm">
+                    <div class="flex justify-between"><dt class="text-gray-500">Received</dt><dd>RM {{ number_format($paymentSummary['paid'], 2) }}</dd></div>
+                    @if($paymentSummary['refunded'] > 0)
+                    <div class="flex justify-between"><dt class="text-gray-500">Refunded</dt><dd>RM {{ number_format($paymentSummary['refunded'], 2) }}</dd></div>
+                    @endif
+                    <div class="flex justify-between font-semibold"><dt>Balance due</dt><dd class="{{ $paymentSummary['balance'] > 0 ? 'text-red-700' : 'text-forest-700' }}">RM {{ number_format($paymentSummary['balance'], 2) }}</dd></div>
+                </dl>
+                <a href="#payments" class="inline-block mt-2 text-xs text-forest-700 hover:underline">Payment records</a>
+                @endcan
             </div>
         </div>
 
@@ -236,7 +238,7 @@
             </form>
             @else
             <span class="status-{{ $booking->status }}">{{ ucfirst($booking->status) }}</span>
-            <p class="text-xs text-gray-400 mt-2">Only Admin and above can change booking status.</p>
+            <p class="text-xs text-gray-400 mt-2">You don't have permission to change the status in this area.</p>
             @endif
             @if($booking->confirmed_at)
             <div class="mt-3 text-xs text-gray-400">Confirmed: {{ $booking->confirmed_at->format('d M Y H:i') }}</div>

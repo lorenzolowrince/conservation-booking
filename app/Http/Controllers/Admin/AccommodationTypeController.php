@@ -14,7 +14,7 @@ class AccommodationTypeController extends Controller
     public function index()
     {
         $accommodationTypes = $this->access()->scope(AccommodationType::query(), auth()->user(), 'accommodation.view')
-            ->with('conservationArea')
+            ->with('conservationArea')->withCount('units')
             ->orderBy('conservation_area_id')
             ->orderBy('name')
             ->paginate(20);

@@ -174,6 +174,24 @@ class BookingsImport implements ToCollection, WithHeadingRow, WithCustomValueBin
                 $booking,
                 "Booking {$booking->booking_ref} imported from Excel (row {$rowNumber})."
             );
+
+            // A row marked paid or refunded gets the matching payment records,
+            // so the booking's balance is right from the start.
+            if (in_array($booking->payment_status, ['paid', 'refunded'], true) && (float) $totalAmount > 0) {
+                $method = array_key_exists((string) $booking->payment_method, \App\Models\Payment::METHODS) ? $booking->payment_method : 'other';
+                foreach ($booking->payment_status === 'refunded' ? ['payment', 'refund'] : ['payment'] as $type) {
+                    \App\Models\Payment::create([
+                        'booking_id' => $booking->id,
+                        'conservation_area_id' => $booking->conservation_area_id,
+                        'type' => $type,
+                        'amount' => $totalAmount,
+                        'method' => $method,
+                        'paid_on' => now()->toDateString(),
+                        'notes' => "Recorded from the import file (row {$rowNumber}), which marked the booking {$booking->payment_status}.",
+                        'recorded_by' => auth()->id(),
+                    ]);
+                }
+            }
         });
     }
 

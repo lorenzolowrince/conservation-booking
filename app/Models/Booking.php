@@ -94,6 +94,31 @@ class Booking extends Model
         return $this->belongsTo(AccommodationType::class);
     }
 
+    /** Named rooms given to this booking. */
+    public function rooms(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(AccommodationUnit::class, 'booking_rooms')
+            ->withPivot('assigned_by')->withTimestamps()->orderBy('sort_order')->orderBy('name');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderBy('paid_on')->orderBy('id');
+    }
+
+    /** Rooms this booking needs, by the same rule the availability check uses. */
+    public function roomsRequired(): int
+    {
+        if (! $this->accommodation_type_id) {
+            return 0;
+        }
+
+        return \App\Services\AvailabilityService::unitsRequiredFor(
+            $this->num_adults + $this->num_children,
+            max(1, (int) ($this->accommodationType?->capacity ?? 1)),
+        );
+    }
+
     public function guests(): HasMany
     {
         return $this->hasMany(BookingGuest::class);

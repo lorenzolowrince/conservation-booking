@@ -41,6 +41,9 @@ class ActivityLog extends Model
     public const ACTION_RECORD_CREATED = 'record.created';
     public const ACTION_RECORD_UPDATED = 'record.updated';
     public const ACTION_RECORD_DELETED = 'record.deleted';
+    public const ACTION_ROOMS_ASSIGNED = 'booking.rooms_assigned';
+    public const ACTION_PAYMENT_RECORDED = 'payment.recorded';
+    public const ACTION_PAYMENT_VOIDED = 'payment.voided';
 
     public const ACTIONS = [
         self::ACTION_BOOKING_CREATED,
@@ -76,6 +79,9 @@ class ActivityLog extends Model
         self::ACTION_RECORD_CREATED,
         self::ACTION_RECORD_UPDATED,
         self::ACTION_RECORD_DELETED,
+        self::ACTION_ROOMS_ASSIGNED,
+        self::ACTION_PAYMENT_RECORDED,
+        self::ACTION_PAYMENT_VOIDED,
     ];
 
     public $timestamps = false;

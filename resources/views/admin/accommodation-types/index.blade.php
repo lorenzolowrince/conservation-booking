@@ -34,7 +34,12 @@
                     <td class="px-4 py-3 text-gray-500 text-xs">{{ $acc->conservationArea->short_name }}</td>
                     <td class="px-4 py-3 text-gray-600 capitalize">{{ $acc->type }}</td>
                     <td class="px-4 py-3 text-gray-500">{{ $acc->capacity }} pax</td>
-                    <td class="px-4 py-3 text-gray-500">{{ $acc->total_units }}</td>
+                    <td class="px-4 py-3 text-gray-500">
+                        {{ $acc->total_units }}
+                        @can('units.view', $acc)
+                        <a href="{{ route('admin.rooms.index', $acc) }}" class="block text-xs text-forest-700 hover:underline">{{ $acc->units_count ? $acc->units_count . ' named ' . \Illuminate\Support\Str::plural('room', $acc->units_count) : 'Name rooms' }}</a>
+                        @endcan
+                    </td>
                     <td class="px-4 py-3 font-semibold text-forest-700">RM {{ number_format($acc->price_per_night, 0) }}</td>
                     <td class="px-4 py-3">
                         <span class="badge {{ $acc->is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">

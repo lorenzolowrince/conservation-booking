@@ -29,6 +29,11 @@ class AccommodationType extends Model
         return $this->belongsTo(ConservationArea::class);
     }
 
+    public function units(): HasMany
+    {
+        return $this->hasMany(AccommodationUnit::class)->orderBy('sort_order')->orderBy('name');
+    }
+
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);

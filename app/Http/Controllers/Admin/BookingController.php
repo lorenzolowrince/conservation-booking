@@ -14,6 +14,8 @@ use App\Models\Package;
 use App\Models\User;
 use App\Services\AvailabilityService;
 use App\Services\BookingCreationService;
+use App\Services\PaymentService;
+use App\Services\RoomAssignmentService;
 use App\Services\Rates\BookingPricer;
 use App\Services\Rates\BookingRateOptions;
 use Illuminate\Http\Request;
@@ -371,7 +373,7 @@ class BookingController extends Controller
 
     public function show(Booking $booking)
     {
-        $booking->load(['conservationArea', 'package', 'accommodationType', 'priceLines', 'guests', 'user', 'assignedTo', 'createdBy']);
+        $booking->load(['conservationArea', 'package', 'accommodationType', 'priceLines', 'guests', 'user', 'assignedTo', 'createdBy', 'rooms']);
 
         $timeline = ActivityLog::where('subject_type', Booking::class)
             ->where('subject_id', $booking->id)
@@ -380,7 +382,14 @@ class BookingController extends Controller
 
         $staff = $this->assignableStaff($booking->conservation_area_id);
 
-        return view('admin.bookings.show', compact('booking', 'timeline', 'staff'));
+        $rooms = app(RoomAssignmentService::class);
+        $roomOptions = $rooms->options($booking);
+        $suggestedRooms = $booking->rooms->isEmpty() ? $rooms->suggest($booking) : [];
+
+        $payments = $booking->payments()->with(['recordedBy', 'voidedBy'])->get();
+        $paymentSummary = app(PaymentService::class)->summary($booking);
+
+        return view('admin.bookings.show', compact('booking', 'timeline', 'staff', 'roomOptions', 'suggestedRooms', 'payments', 'paymentSummary'));
     }
 
     public function editReschedule(Booking $booking)
@@ -460,7 +469,10 @@ class BookingController extends Controller
             changes: ['before' => $before, 'after' => $validated]
         );
 
-        return redirect()->route('admin.bookings.show', $booking)->with('success', 'Booking rescheduled.');
+        $removed = app(RoomAssignmentService::class)->revalidate($booking);
+
+        return redirect()->route('admin.bookings.show', $booking)->with('success', 'Booking rescheduled.'
+            . ($removed ? ' These rooms no longer fit and were taken off: ' . implode(', ', $removed) . '. Please give rooms again.' : ''));
     }
 
     public function updateStatus(Request $request, Booking $booking)
@@ -512,25 +524,10 @@ class BookingController extends Controller
             reason: $newStatus === 'cancelled' ? $request->reason : null,
         );
 
-        return back()->with('success', "Booking #{$booking->booking_ref} status updated to {$newStatus}.");
-    }
+        $removed = app(RoomAssignmentService::class)->revalidate($booking);
 
-    public function updatePayment(Request $request, Booking $booking)
-    {
-        $request->validate(['payment_status' => 'required|in:unpaid,paid,refunded']);
-
-        $old = $booking->payment_status;
-        $booking->payment_status = $request->payment_status;
-        $booking->save();
-
-        ActivityLog::record(
-            ActivityLog::ACTION_PAYMENT_UPDATED,
-            $booking,
-            "Payment status for {$booking->booking_ref} changed from {$old} to {$request->payment_status}.",
-            changes: ['from' => $old, 'to' => $request->payment_status]
-        );
-
-        return back()->with('success', "Payment status updated.");
+        return back()->with('success', "Booking #{$booking->booking_ref} status updated to {$newStatus}."
+            . ($removed ? ' Rooms released: ' . implode(', ', $removed) . '.' : ''));
     }
 
     public function assign(Request $request, Booking $booking)
@@ -550,6 +547,21 @@ class BookingController extends Controller
         );
 
         return back()->with('success', 'Assignment updated.');
+    }
+
+    /** Give named rooms to the booking (or take them away). */
+    public function assignRooms(Request $request, Booking $booking)
+    {
+        $data = $request->validate([
+            'rooms' => 'nullable|array',
+            'rooms.*' => 'integer',
+        ]);
+
+        app(RoomAssignmentService::class)->assign($booking, $data['rooms'] ?? [], $request->user()->id);
+
+        $names = $booking->rooms()->pluck('name')->all();
+
+        return back()->with('success', $names ? 'Rooms saved: ' . implode(', ', $names) . '.' : 'Rooms cleared.');
     }
 
     public function addNote(Request $request, Booking $booking)

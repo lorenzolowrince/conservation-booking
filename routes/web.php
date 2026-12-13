@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\AccommodationTypeController as AdminAccommodationTypeController;
+use App\Http\Controllers\Admin\AccommodationUnitController as AdminAccommodationUnitController;
+use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\ActivityLogController as AdminActivityLogController;
 use App\Http\Controllers\Admin\AreaController as AdminAreaController;
 use App\Http\Controllers\Admin\AreaPhotoController as AdminAreaPhotoController;
@@ -103,7 +105,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
             Route::patch('/{booking}/reschedule', [AdminBookingController::class, 'reschedule'])->name('reschedule')->middleware('can:bookings.edit,booking');
             Route::patch('/{booking}/details', [AdminBookingController::class, 'updateDetails'])->name('details')->middleware('can:bookings.edit,booking');
             Route::patch('/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('status')->middleware('can:bookings.approve,booking');
-            Route::patch('/{booking}/payment', [AdminBookingController::class, 'updatePayment'])->name('payment')->middleware('can:payments.edit,booking');
+            Route::post('/{booking}/payments', [AdminPaymentController::class, 'store'])->name('payments.store')->middleware('can:payments.edit,booking');
+            Route::patch('/{booking}/payments/{payment}/void', [AdminPaymentController::class, 'void'])->name('payments.void')->middleware('can:payments.edit,booking')->scopeBindings();
+            Route::put('/{booking}/rooms', [AdminBookingController::class, 'assignRooms'])->name('rooms')->middleware('can:bookings.edit,booking');
             Route::patch('/{booking}/assign', [AdminBookingController::class, 'assign'])->name('assign')->middleware('can:bookings.approve,booking');
         });
     });
@@ -159,6 +163,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
         ->middlewareFor(['create', 'store'], 'can:accommodation.create')
         ->middlewareFor(['edit', 'update'], 'can:accommodation.edit,accommodation_type')
         ->middlewareFor('destroy', 'can:accommodation.delete,accommodation_type');
+
+    // Named rooms of an accommodation type.
+    Route::get('/accommodation-types/{accommodation_type}/rooms', [AdminAccommodationUnitController::class, 'index'])->name('rooms.index')->middleware('can:units.view,accommodation_type');
+    Route::post('/accommodation-types/{accommodation_type}/rooms', [AdminAccommodationUnitController::class, 'store'])->name('rooms.store')->middleware('can:units.create,accommodation_type');
+    Route::patch('/accommodation-types/{accommodation_type}/units', [AdminAccommodationUnitController::class, 'matchCount'])->name('rooms.match-count')->middleware('can:accommodation.edit,accommodation_type');
+    Route::patch('/rooms/{unit}', [AdminAccommodationUnitController::class, 'update'])->name('rooms.update')->middleware('can:units.edit,unit');
+    Route::delete('/rooms/{unit}', [AdminAccommodationUnitController::class, 'destroy'])->name('rooms.destroy')->middleware('can:units.delete,unit');
 
     Route::resource('blocked-dates', AdminAvailabilityBlockController::class)
         ->except(['show'])
