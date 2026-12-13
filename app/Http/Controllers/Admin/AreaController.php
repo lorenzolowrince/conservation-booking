@@ -70,6 +70,7 @@ class AreaController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'short_name' => 'required|string|max:255',
             'description' => 'required|string',
             'about' => 'nullable|string',
             'location' => 'required|string|max:255',

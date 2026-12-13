@@ -16,9 +16,21 @@
         @endif
 
         <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="form-label" for="code">Code</label>
+                    <input id="code" type="text" class="form-input bg-gray-50 text-gray-500" value="{{ $area->code }}" disabled>
+                    <p class="text-xs text-gray-400 mt-1">Fixed: used in booking references and rate cards.</p>
+                </div>
+                <div>
+                    <label class="form-label" for="short_name">Short Name <span class="text-red-500">*</span></label>
+                    <input id="short_name" type="text" name="short_name" class="form-input" value="{{ old('short_name', $area->short_name) }}" maxlength="255" required>
+                    <p class="text-xs text-gray-400 mt-1">Shown on cards, lists and the booking form.</p>
+                </div>
+            </div>
             <div>
-                <label class="form-label">Name</label>
-                <input type="text" name="name" class="form-input" value="{{ old('name', $area->name) }}" required>
+                <label class="form-label" for="name">Full Name <span class="text-red-500">*</span></label>
+                <input id="name" type="text" name="name" class="form-input" value="{{ old('name', $area->name) }}" required>
             </div>
             <div>
                 <label class="form-label">Description <span class="text-red-500">*</span></label>
