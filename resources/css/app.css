@@ -518,3 +518,41 @@
 @media (prefers-reduced-motion: no-preference) {
     .hero-media > .hero-photo { animation: hero-settle 2.4s var(--ease-out-soft) both; }
 }
+
+/* ---- Charts (validated palette: forest #2e7d4f + ochre #dda15a on white;
+   the ochre is under 3:1, so every chart prints its values and has a table view) */
+.viz-root {
+    --viz-surface: #ffffff;
+    --viz-text: #1d1c19;
+    --viz-muted: #6e695e;
+    --viz-grid: #e3e0d8;
+    --series-1: #2e7d4f;
+    --series-2: #dda15a;
+    position: relative;
+}
+.viz-bar {
+    display: block;
+    height: 16px;
+    border-radius: 0 4px 4px 0;
+    min-width: 2px;
+    transition: filter .12s ease;
+}
+.viz-bar:hover, .viz-bar:focus-visible { filter: brightness(1.12); outline: none; box-shadow: 0 0 0 2px var(--viz-surface), 0 0 0 3px var(--viz-text); }
+.viz-tip {
+    position: absolute;
+    z-index: 20;
+    pointer-events: none;
+    background: var(--viz-surface);
+    color: var(--viz-text);
+    border: 1px solid var(--viz-grid);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / .08);
+    padding: 6px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+.viz-key { display: inline-block; width: 12px; height: 2px; border-radius: 1px; vertical-align: middle; }
+.viz-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
+@media (forced-colors: active) {
+    .viz-bar { forced-color-adjust: none; border: 1px solid CanvasText; }
+}

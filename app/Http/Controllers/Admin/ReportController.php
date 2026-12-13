@@ -2,154 +2,170 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\ReportTablesExport;
 use App\Http\Controllers\Controller;
 use App\Models\AccommodationType;
+use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\Package;
-use App\Services\AvailabilityService;
-use Carbon\Carbon;
+use App\Services\Dashboard\Filter;
+use App\Services\Dashboard\Metrics;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
+use Maatwebsite\Excel\Facades\Excel;
 
+/**
+ * Reports & Analytics. Every section is limited to the user's areas; money
+ * only where they hold finance.view, payment records only with payments.view.
+ * The page, CSV, Excel and PDF all come from the same tables.
+ */
 class ReportController extends Controller
 {
-    public function index(Request $request)
+    private const INPUT = ['period', 'from', 'to', 'area', 'status', 'package', 'accommodation'];
+
+    public function index(Request $request, Metrics $metrics)
     {
-        [$from, $to] = $this->range($request);
+        $user = $request->user();
+        $filter = $metrics->filter($user, $request->only(self::INPUT), 'reports.view');
+        $data = $this->build($filter, $metrics, $user);
 
-        // Only bookings in the areas this user may report on.
-        $byStatus = $this->access()->scope(Booking::query(), $request->user(), 'reports.view')
-            ->whereBetween('created_at', [$from, $to->copy()->endOfDay()])
-            ->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
-        $summary = [
-            'total' => (int) $byStatus->sum(),
-            'pending' => (int) ($byStatus['pending'] ?? 0),
-            'confirmed' => (int) ($byStatus['confirmed'] ?? 0),
-            'cancelled' => (int) ($byStatus['cancelled'] ?? 0),
-            'completed' => (int) ($byStatus['completed'] ?? 0),
-        ];
-
-        $packageUtilization = $this->packageUtilization($from, $to, 'reports.view');
-        $accommodationUtilization = $this->accommodationUtilization($from, $to, 'reports.view');
-
-        return view('admin.reports.index', compact('summary', 'packageUtilization', 'accommodationUtilization', 'from', 'to'));
-    }
-
-    public function export(Request $request)
-    {
-        [$from, $to] = $this->range($request);
-        $accommodationUtilization = $this->accommodationUtilization($from, $to, 'reports.export');
-        $packageUtilization = $this->packageUtilization($from, $to, 'reports.export');
-
-        $lines = ['Report period,' . $from->toDateString() . ' to ' . $to->toDateString()];
-        $lines[] = '';
-        $lines[] = 'Accommodation,Area,Total Units,Booked Nights,Occupancy %';
-        foreach ($accommodationUtilization as $row) {
-            $lines[] = implode(',', [
-                '"' . $row['resource']->name . '"',
-                '"' . $row['resource']->conservationArea->short_name . '"',
-                $row['total_units'],
-                $row['booked_nights'],
-                $row['occupancy'],
-            ]);
-        }
-        $lines[] = '';
-        $lines[] = 'Package,Area,Bookings,Total Pax,Daily Capacity,Avg Daily Utilization %';
-        foreach ($packageUtilization as $row) {
-            $lines[] = implode(',', [
-                '"' . $row['resource']->name . '"',
-                '"' . $row['resource']->conservationArea->short_name . '"',
-                $row['bookings'],
-                $row['total_pax'],
-                $row['capacity'] ?? 'Uncapped',
-                $row['avg_utilization'] ?? '—',
-            ]);
-        }
-
-        return Response::make(implode("\n", $lines) . "\n", 200, [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="utilization-report-' . $from->toDateString() . '-to-' . $to->toDateString() . '.csv"',
+        return view('admin.reports.index', $data + [
+            'filter' => $filter,
+            'areasForFilter' => $this->access()->areas($user, 'reports.view'),
+            'packagesForFilter' => $this->access()->scope(Package::query(), $user, 'reports.view')->with('conservationArea:id,short_name')->orderBy('name')->get(),
+            'accommodationsForFilter' => $this->access()->scope(AccommodationType::query(), $user, 'reports.view')->with('conservationArea:id,short_name')->orderBy('name')->get(),
+            'years' => range(now()->year + 1, now()->year - 3),
+            'reportFilters' => true,
         ]);
     }
 
-    private function range(Request $request): array
+    public function export(Request $request, Metrics $metrics)
     {
-        $from = $request->filled('from') ? Carbon::parse($request->from) : now()->startOfMonth();
-        $to = $request->filled('to') ? Carbon::parse($request->to) : now()->endOfMonth();
+        $user = $request->user();
+        $filter = $metrics->filter($user, $request->only(self::INPUT), 'reports.export');
+        $data = $this->build($filter, $metrics, $user);
+        $format = in_array($request->input('format'), ['xlsx', 'pdf'], true) ? $request->input('format') : 'csv';
+        $name = 'borneo-refugia-report-' . now()->format('Y-m-d');
 
-        return [$from->startOfDay(), $to->startOfDay()];
+        ActivityLog::record(ActivityLog::ACTION_RECORD_CREATED, null,
+            'Report exported as ' . strtoupper($format) . ' (' . $filter->periodLabel() . ').',
+            changes: ['format' => $format, 'filters' => $request->only(self::INPUT), 'areas' => $filter->areaIds ?? 'all'],
+            areaId: $filter->single());
+
+        return match ($format) {
+            'xlsx' => Excel::download(new ReportTablesExport($data['tables'], $data['meta']), "{$name}.xlsx"),
+            'pdf' => Pdf::loadView('admin.reports.pdf', $data)->setPaper('a4', 'landscape')->download("{$name}.pdf"),
+            default => $this->csv($data, "{$name}.csv"),
+        };
     }
 
-    private function packageUtilization(Carbon $from, Carbon $to, string $permission): array
+    /** Everything the report shows, as charts data and as plain tables. */
+    private function build(Filter $f, Metrics $m, $user): array
     {
-        $packages = $this->access()->scope(Package::query(), auth()->user(), $permission)->with('conservationArea')->where('is_active', true)->orderBy('name')->get();
-        $days = $from->diffInDays($to) + 1;
+        $kpis = $m->kpis($f);
+        $finance = $kpis['finance'];
+        $byArea = $m->reservationsByArea($f);
+        $byStatus = $m->statusDistribution($f);
+        $monthly = $m->monthly($f);
+        $occupancy = $m->occupancy($f);
+        $popularity = $m->packagePopularity($f);
+        $upcoming = $m->upcoming($f, 25);
+        $revenueByArea = $finance ? $m->revenueByArea($f) : collect();
+        $revenueByAcc = $finance ? $m->revenueBy($f, 'accommodation_type_id') : collect();
+        $revenueByPkg = $finance ? $m->revenueBy($f, 'package_id') : collect();
+        $payments = $m->paymentSummary($f, $user);
+        $rm = fn ($v) => round((float) $v, 2);
 
-        $bookings = Booking::whereIn('package_id', $packages->pluck('id'))
-            ->whereIn('status', array_merge(Booking::ACTIVE_STATUSES, ['completed']))
-            ->whereDate('check_out_date', '>', $from)
-            ->whereDate('check_in_date', '<=', $to)
-            ->get(['package_id', 'check_in_date', 'check_out_date', 'num_adults', 'num_children']);
+        $tables = [];
+        $tables['Summary'] = [['Figure', 'Value'], array_filter([
+            ['Reservations', $kpis['reservations']],
+            ['Pending', $kpis['pending']],
+            ['Confirmed', $kpis['confirmed']],
+            ['Completed', $kpis['completed']],
+            ['Cancelled', $kpis['cancelled']],
+            ['Upcoming (from today)', $kpis['upcoming']],
+            ['Accommodation facilities', $kpis['facilities']],
+            ['Units', $kpis['units']],
+            ['Active packages', $kpis['packages']],
+            $finance ? ['Booking value (RM)', $rm($finance['value'])] : null,
+            $finance ? ['Collected (RM)', $rm($finance['collected'])] : null,
+            $finance ? ['Outstanding (RM)', $rm($finance['outstanding'])] : null,
+            $finance ? ['Refunds (RM)', $rm($finance['refunds'])] : null,
+        ])];
+        $tables['Reservations by area'] = [['Conservation area', 'Reservations'], $byArea->map(fn ($r) => [$r['label'], $r['value']])->all()];
+        $tables['Booking status'] = [['Status', 'Reservations'], $byStatus->map(fn ($r) => [$r['label'], $r['value']])->all()];
+        $tables['Monthly trend'] = [
+            array_merge(['Month', 'Bookings'], $finance ? ['Booking value (RM)', 'Collected (RM)'] : []),
+            array_map(fn ($mo) => array_merge([$mo['label'], $mo['bookings']], $finance ? [$rm($mo['value']), $rm($mo['collected'])] : []), $monthly['months']),
+        ];
+        $tables['Accommodation occupancy'] = [['Accommodation', 'Area', 'Unit-nights booked', 'Unit-nights offered', 'Occupancy %'],
+            $occupancy->map(fn ($r) => [$r['label'], $r['area'], $r['used'], $r['offered'], $r['value']])->all()];
+        $tables['Package popularity'] = [['Package', 'Area', 'Bookings', 'Guests'],
+            $popularity->map(fn ($r) => [$r['label'], $r['area'], $r['value'], $r['guests']])->all()];
+        if ($finance) {
+            $tables['Revenue by area'] = [['Conservation area', 'Booking value (RM)', 'Collected (RM)', 'Outstanding (RM)'],
+                $revenueByArea->map(fn ($r) => [$r['label'], $rm($r['value']), $rm($r['collected']), $rm($r['outstanding'])])->all()];
+            $tables['Revenue by accommodation'] = [['Accommodation', 'Area', 'Bookings', 'Booking value (RM)', 'Collected (RM)'],
+                $revenueByAcc->map(fn ($r) => [$r['label'], $r['area'], $r['bookings'], $rm($r['value']), $rm($r['collected'])])->all()];
+            $tables['Revenue by package'] = [['Package', 'Area', 'Bookings', 'Booking value (RM)', 'Collected (RM)'],
+                $revenueByPkg->map(fn ($r) => [$r['label'], $r['area'], $r['bookings'], $rm($r['value']), $rm($r['collected'])])->all()];
+        }
+        if ($payments) {
+            $tables['Payments by method'] = [['Method', 'Records', 'Received (RM)', 'Refunded (RM)'],
+                $payments['methods']->map(fn ($r) => [$r['label'], $r['count'], $rm($r['received']), $rm($r['refunded'])])->all()];
+        }
+        $tables['Upcoming reservations'] = [['Arrival', 'Departure', 'Reference', 'Guest', 'Area', 'Booked', 'Guests', 'Status'],
+            $upcoming->map(fn (Booking $b) => [$b->check_in_date->toDateString(), $b->check_out_date->toDateString(), $b->booking_ref, $b->contact_name,
+                $b->conservationArea?->short_name, $b->package?->name ?? $b->accommodationType?->name, $b->num_adults + $b->num_children, ucfirst($b->status)])->all()];
 
-        return $packages->map(function (Package $pkg) use ($bookings, $from, $to, $days) {
-            $pkgBookings = $bookings->where('package_id', $pkg->id);
+        // Kept for the existing utilisation section and CSV layout.
+        return [
+            'kpis' => $kpis,
+            'finance' => $finance,
+            'byArea' => $byArea,
+            'byStatus' => $byStatus,
+            'monthly' => $monthly,
+            'occupancy' => $occupancy,
+            'popularity' => $popularity,
+            'revenueByArea' => $revenueByArea,
+            'revenueByAcc' => $revenueByAcc,
+            'revenueByPkg' => $revenueByPkg,
+            'payments' => $payments,
+            'upcoming' => $upcoming,
+            'tables' => $tables,
+            'meta' => [
+                'title' => 'Borneo Refugia report',
+                'period' => $f->periodLabel(),
+                'areas' => $f->areaIds === null ? 'All conservation areas' : \App\Models\ConservationArea::whereIn('id', $f->areaIds ?: [0])->orderBy('name')->pluck('short_name')->join(', '),
+                'generated' => now()->format('d M Y, H:i'),
+                'by' => $user->name,
+                'finance_note' => $finance ? null : 'Financial figures are not included: they are not part of your access.',
+            ],
+        ];
+    }
 
-            $avgUtilization = null;
-            if ($pkg->daily_capacity !== null && $days > 0) {
-                $dailyPct = collect(range(0, $days - 1))->map(function ($i) use ($from, $pkgBookings, $pkg) {
-                    $date = $from->copy()->addDays($i);
-                    $used = $pkgBookings
-                        ->filter(fn ($b) => $b->check_in_date->lte($date) && $b->check_out_date->gt($date))
-                        ->sum(fn ($b) => $b->num_adults + $b->num_children);
-
-                    return min(100, ($used / $pkg->daily_capacity) * 100);
-                });
-                $avgUtilization = round($dailyPct->avg(), 1);
+    private function csv(array $data, string $filename)
+    {
+        $out = fopen('php://temp', 'r+');
+        fputcsv($out, [$data['meta']['title']]);
+        fputcsv($out, ['Report period', $data['meta']['period']]);
+        fputcsv($out, ['Conservation areas', $data['meta']['areas']]);
+        fputcsv($out, ['Generated', $data['meta']['generated']]);
+        foreach ($data['tables'] as $title => [$head, $rows]) {
+            fputcsv($out, []);
+            fputcsv($out, [$title]);
+            fputcsv($out, $head);
+            foreach ($rows as $row) {
+                fputcsv($out, array_map(fn ($v) => is_string($v) && preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v, $row));
             }
+        }
+        rewind($out);
+        $csv = stream_get_contents($out);
 
-            return [
-                'resource' => $pkg,
-                'bookings' => $pkgBookings->count(),
-                'total_pax' => $pkgBookings->sum(fn ($b) => $b->num_adults + $b->num_children),
-                'capacity' => $pkg->daily_capacity,
-                'avg_utilization' => $avgUtilization,
-            ];
-        })->all();
-    }
-
-    private function accommodationUtilization(Carbon $from, Carbon $to, string $permission): array
-    {
-        $accommodations = $this->access()->scope(AccommodationType::query(), auth()->user(), $permission)->with('conservationArea')->where('is_active', true)->orderBy('name')->get();
-
-        $bookings = Booking::whereIn('accommodation_type_id', $accommodations->pluck('id'))
-            ->whereIn('status', array_merge(Booking::ACTIVE_STATUSES, ['completed']))
-            ->whereDate('check_out_date', '>', $from)
-            ->whereDate('check_in_date', '<=', $to)
-            ->get(['accommodation_type_id', 'check_in_date', 'check_out_date', 'num_adults', 'num_children']);
-
-        $totalDays = $from->diffInDays($to) + 1;
-
-        return $accommodations->map(function (AccommodationType $acc) use ($bookings, $from, $to, $totalDays) {
-            $perUnit = max(1, $acc->capacity);
-            $accBookings = $bookings->where('accommodation_type_id', $acc->id);
-
-            $bookedNights = $accBookings->sum(function ($b) use ($from, $to, $perUnit) {
-                $overlapStart = $b->check_in_date->greaterThan($from) ? $b->check_in_date : $from;
-                $overlapEndExclusive = $b->check_out_date->lessThan($to->copy()->addDay()) ? $b->check_out_date : $to->copy()->addDay();
-                $nights = max(0, $overlapStart->diffInDays($overlapEndExclusive));
-
-                return $nights * AvailabilityService::unitsRequiredFor($b->num_adults + $b->num_children, $perUnit);
-            });
-
-            $totalUnitNights = $acc->total_units * $totalDays;
-            $occupancy = $totalUnitNights > 0 ? round(($bookedNights / $totalUnitNights) * 100, 1) : 0;
-
-            return [
-                'resource' => $acc,
-                'total_units' => $acc->total_units,
-                'booked_nights' => $bookedNights,
-                'occupancy' => $occupancy,
-            ];
-        })->all();
+        return Response::make($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
     }
 }

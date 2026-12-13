@@ -1,147 +1,207 @@
 @extends('layouts.admin')
 
 @section('title', 'Dashboard')
-@section('page_title', 'Dashboard')
+@section('page_title', 'Dashboard overview')
 
 @section('content')
 
-{{-- Stats Grid --}}
-<div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-8">
-    @php
-    $statCards = [
-        ['label' => 'Total Bookings', 'value' => number_format($stats['total_bookings']), 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2', 'color' => 'bg-blue-100 text-blue-700'],
-        ['label' => 'Pending', 'value' => number_format($stats['pending_bookings']), 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', 'color' => 'bg-yellow-100 text-yellow-700'],
-        ['label' => 'Confirmed', 'value' => number_format($stats['confirmed_bookings']), 'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', 'color' => 'bg-green-100 text-green-700'],
-        ['label' => 'Revenue (Paid)', 'value' => $stats['total_revenue'] === null ? null : 'RM ' . number_format($stats['total_revenue'], 0), 'icon' => 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'color' => 'bg-forest-100 text-forest-700'],
-        ['label' => 'Areas', 'value' => $stats['total_areas'], 'icon' => 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z', 'color' => 'bg-teal-100 text-teal-700'],
-        ['label' => 'Users', 'value' => $stats['total_users'] === null ? null : number_format($stats['total_users']), 'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', 'color' => 'bg-purple-100 text-purple-700'],
-    ];
-    // Cards the user has no permission for (revenue, users) are left out.
-    $statCards = array_filter($statCards, fn ($c) => $c['value'] !== null);
-    @endphp
-
-    @foreach($statCards as $card)
-    <div class="bg-white rounded-xl border border-gray-200 p-5">
-        <div class="flex items-center justify-between mb-3">
-            <div class="w-10 h-10 {{ $card['color'] }} rounded-lg flex items-center justify-center">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $card['icon'] }}"/></svg>
-            </div>
-        </div>
-        <div class="text-2xl font-bold text-gray-900 font-display">{{ $card['value'] }}</div>
-        <div class="text-xs text-gray-500 mt-0.5">{{ $card['label'] }}</div>
-    </div>
-    @endforeach
+{{-- Who is looking, and at what --}}
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600 mb-4">
+    <span><span class="text-gray-500">Signed in as</span> <strong class="text-gray-900">{{ $access['role'] }}</strong></span>
+    <span><span class="text-gray-500">Areas:</span> <strong class="text-gray-900">{{ $access['areas'] }}</strong></span>
+    @unless($access['finance'])<span class="text-gray-500">Financial figures are not part of your access.</span>@endunless
 </div>
 
-@can('settings.view')
-{{-- Backup Quick Action --}}
-<div class="bg-white rounded-xl border border-gray-200 p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-    <div class="flex items-center gap-4">
-        <div class="w-10 h-10 bg-forest-100 rounded-lg flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5 text-forest-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
-            </svg>
-        </div>
-        <div>
-            <div class="font-semibold text-gray-900 text-sm">Application Backup</div>
-            @if($lastBackup)
-            <div class="text-xs text-gray-500 mt-0.5">
-                Last backup: <span class="font-medium text-gray-700">{{ $lastBackup->created_at->format('d M Y, H:i') }}</span>
-                &middot; {{ $lastBackup->formatted_size }}
-                &middot; <span class="capitalize">{{ $lastBackup->type }}</span>
-                &middot; <span class="text-gray-400">{{ $lastBackup->created_at->diffForHumans() }}</span>
-            </div>
-            @else
-            <div class="text-xs text-amber-600 mt-0.5 font-medium">No backups yet — create one now.</div>
-            @endif
-        </div>
-    </div>
-    <div class="flex items-center gap-3 shrink-0">
-        <div class="hidden sm:flex items-center gap-1.5 text-xs text-gray-400">
-            <span class="w-1.5 h-1.5 bg-green-500 rounded-full inline-block"></span>
-            Auto-backup: daily at midnight
-        </div>
-        @can('settings.edit')
-        <form action="{{ route('admin.backup.create') }}" method="POST"
-              x-data="{ loading: false }"
-              @submit="loading = true">
-            @csrf
-            <button type="submit"
-                    :disabled="loading"
-                    class="inline-flex items-center gap-2 px-4 py-2 bg-forest-600 hover:bg-forest-700 disabled:opacity-60 text-white text-sm font-medium rounded-lg transition-colors">
-                <svg x-show="!loading" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
-                </svg>
-                <svg x-show="loading" class="w-4 h-4 shrink-0 animate-spin" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                </svg>
-                <span x-text="loading ? 'Creating backup…' : 'Backup Now'"></span>
-            </button>
-        </form>
-        @endcan
-        <a href="{{ route('admin.backup.index') }}"
-           class="inline-flex items-center gap-1.5 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-lg transition-colors">
-            View All
-        </a>
-    </div>
+@if(! $canBookings)
+<div class="bg-white rounded-xl border border-gray-200 p-6 text-sm text-gray-700">
+    No conservation area is assigned to your account yet, so there is nothing to show. Please ask a Super Administrator to assign your areas.
 </div>
-@endcan
+@else
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+@include('admin.dashboard._filters')
 
-    {{-- Recent Bookings --}}
-    <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200">
+{{-- Reservations --}}
+<section aria-labelledby="res-h" class="mb-8">
+    <h2 id="res-h" class="font-display font-bold text-gray-900 mb-3">Reservations <span class="text-sm font-normal text-gray-500">· {{ $filter->periodLabel() }}</span></h2>
+    @php $q = array_filter(request()->only(['area'])); @endphp
+    <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+        <div class="bg-white rounded-xl border border-gray-200 p-4 col-span-2 sm:col-span-1 xl:col-span-1">
+            <div class="text-xs text-gray-500">Total reservations</div>
+            <div class="text-5xl font-semibold text-gray-900 mt-1 leading-none">{{ number_format($kpis['reservations']) }}</div>
+        </div>
+        @include('admin.dashboard._tile', ['label' => 'Pending', 'value' => number_format($kpis['pending']), 'href' => route('admin.bookings.index', $q + ['status' => 'pending'])])
+        @include('admin.dashboard._tile', ['label' => 'Confirmed', 'value' => number_format($kpis['confirmed']), 'href' => route('admin.bookings.index', $q + ['status' => 'confirmed'])])
+        @include('admin.dashboard._tile', ['label' => 'Completed', 'value' => number_format($kpis['completed']), 'href' => route('admin.bookings.index', $q + ['status' => 'completed'])])
+        @include('admin.dashboard._tile', ['label' => 'Cancelled', 'value' => number_format($kpis['cancelled']), 'href' => route('admin.bookings.index', $q + ['status' => 'cancelled'])])
+        @include('admin.dashboard._tile', ['label' => 'Upcoming', 'value' => number_format($kpis['upcoming']), 'note' => 'Arriving from today'])
+    </div>
+</section>
+
+@include('admin.dashboard._finance', ['finance' => $kpis['finance']])
+
+{{-- What the areas offer --}}
+<section aria-labelledby="inv-h" class="mb-8">
+    <h2 id="inv-h" class="font-display font-bold text-gray-900 mb-3">Facilities</h2>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        @include('admin.dashboard._tile', ['label' => 'Conservation areas', 'value' => $kpis['areas']])
+        @include('admin.dashboard._tile', ['label' => 'Accommodation facilities', 'value' => $kpis['facilities'], 'note' => 'Accommodation types in use'])
+        @include('admin.dashboard._tile', ['label' => 'Rooms and units', 'value' => number_format($kpis['units']), 'note' => $kpis['named_rooms'] . ' named ' . \Illuminate\Support\Str::plural('room', $kpis['named_rooms'])])
+        @include('admin.dashboard._tile', ['label' => 'Active packages', 'value' => $kpis['packages']])
+    </div>
+</section>
+
+{{-- Destination cards --}}
+<section aria-labelledby="dest-h" class="mb-8">
+    <h2 id="dest-h" class="font-display font-bold text-gray-900 mb-3">Conservation areas</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        @foreach($cards as $c)
+        @php $a = $c['area']; $t = $c['tonight']; @endphp
+        <article class="bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col">
+            <div class="relative aspect-[16/7] overflow-hidden bg-forest-900">
+                <x-area-cover :area="$a" :show-code="false" sizes="(min-width: 1280px) 30vw, (min-width: 768px) 45vw, 90vw" />
+                <span class="absolute top-2 left-2 badge {{ $a->is_active ? 'bg-white/90 text-forest-800' : 'bg-white/90 text-gray-600' }}">{{ $a->is_active ? 'Open' : 'Not taking bookings' }}</span>
+            </div>
+            <div class="p-4 flex-1 flex flex-col">
+                <h3 class="font-display font-bold text-gray-900">{{ $a->name }}</h3>
+                <p class="text-xs text-gray-500 line-clamp-2 mt-0.5">{{ $a->description }}</p>
+                <dl class="grid grid-cols-3 gap-x-3 gap-y-2 text-sm mt-3">
+                    <div><dt class="text-[11px] text-gray-500">Facilities</dt><dd class="font-semibold">{{ $c['facilities'] }}</dd></div>
+                    <div><dt class="text-[11px] text-gray-500">Units</dt><dd class="font-semibold">{{ $c['units'] }}</dd></div>
+                    <div><dt class="text-[11px] text-gray-500">Packages</dt><dd class="font-semibold">{{ $c['packages'] }}</dd></div>
+                    <div><dt class="text-[11px] text-gray-500">Bookings</dt><dd class="font-semibold">{{ $c['bookings'] }}</dd></div>
+                    <div><dt class="text-[11px] text-gray-500">Upcoming</dt><dd class="font-semibold">{{ $c['upcoming'] }}</dd></div>
+                    <div><dt class="text-[11px] text-gray-500">Free tonight</dt><dd class="font-semibold">{{ $t['units'] ? $t['available'] . ' of ' . $t['units'] : '—' }}</dd></div>
+                </dl>
+                @if($t['units'])
+                {{-- Tonight: occupied, unavailable and free units as one bar --}}
+                <div class="mt-3" aria-hidden="true">
+                    <div class="flex h-2 rounded-full overflow-hidden gap-[2px] bg-white">
+                        @if($t['occupied'])<span style="flex: {{ $t['occupied'] }}; background: var(--color-forest-600, #385f42)"></span>@endif
+                        @if($t['unavailable'])<span style="flex: {{ $t['unavailable'] }}; background: #a29d91"></span>@endif
+                        @if($t['available'])<span style="flex: {{ $t['available'] }}; background: #e3e0d8"></span>@endif
+                    </div>
+                </div>
+                <p class="text-[11px] text-gray-500 mt-1">Tonight: {{ $t['occupied'] }} occupied · {{ $t['unavailable'] }} blocked · {{ $t['available'] }} free</p>
+                @endif
+                <div class="flex flex-wrap gap-2 mt-4 pt-3 border-t border-gray-100 text-xs">
+                    @can('areas.view', $a)<a href="{{ route('admin.areas.dashboard', $a) }}" class="btn-primary py-1.5 px-3 text-xs">View details</a>@endcan
+                    @can('bookings.view', $a)<a href="{{ route('admin.bookings.index', ['area' => $a->id]) }}" class="btn-secondary py-1.5 px-3 text-xs">Bookings</a>@endcan
+                    @can('bookings.create', $a)<a href="{{ route('admin.bookings.create') }}" class="btn-secondary py-1.5 px-3 text-xs">New booking</a>@endcan
+                    @can('areas.edit', $a)<a href="{{ route('admin.areas.edit', $a) }}" class="btn-secondary py-1.5 px-3 text-xs">Edit area</a>@endcan
+                </div>
+            </div>
+        </article>
+        @endforeach
+    </div>
+</section>
+
+{{-- Analytics --}}
+<section aria-labelledby="an-h" class="mb-8">
+    <div class="flex items-baseline justify-between gap-3 mb-3">
+        <h2 id="an-h" class="font-display font-bold text-gray-900">Analytics</h2>
+        @can('reports.view')<a href="{{ route('admin.reports.index', request()->only(['period', 'from', 'to', 'area'])) }}" class="text-sm text-forest-700 hover:underline">Full reports and exports</a>@endcan
+    </div>
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        @if($cards->count() > 1)
+        <div class="bg-white rounded-xl border border-gray-200 p-5">
+            <h3 class="font-semibold text-gray-900 text-sm">Reservations by conservation area</h3>
+            <p class="text-xs text-gray-500 mb-4">{{ $filter->periodLabel() }}</p>
+            <x-chart.bars :rows="$byArea" title="Reservations by conservation area" />
+        </div>
+        @endif
+        <div class="bg-white rounded-xl border border-gray-200 p-5">
+            <h3 class="font-semibold text-gray-900 text-sm">Booking status</h3>
+            <p class="text-xs text-gray-500 mb-4">{{ $filter->periodLabel() }}</p>
+            <x-chart.bars :rows="$byStatus" title="Bookings by status" />
+        </div>
+        <div class="bg-white rounded-xl border border-gray-200 p-5">
+            <h3 class="font-semibold text-gray-900 text-sm">Bookings per month</h3>
+            <p class="text-xs text-gray-500 mb-4">By month of arrival</p>
+            <x-chart.line :labels="array_column($monthly['months'], 'label')" title="Bookings per month of arrival"
+                :series="[['name' => 'Bookings', 'values' => array_column($monthly['months'], 'bookings'), 'color' => 'var(--series-1)']]" />
+        </div>
+        @if($kpis['finance'])
+        <div class="bg-white rounded-xl border border-gray-200 p-5">
+            <h3 class="font-semibold text-gray-900 text-sm">Booking value and money collected per month</h3>
+            <p class="text-xs text-gray-500 mb-4">Value by month of arrival; collected by payment date</p>
+            <x-chart.line :labels="array_column($monthly['months'], 'label')" format="rm" title="Booking value and money collected per month"
+                :series="[
+                    ['name' => 'Booking value', 'values' => array_column($monthly['months'], 'value'), 'color' => 'var(--series-1)'],
+                    ['name' => 'Collected', 'values' => array_column($monthly['months'], 'collected'), 'color' => 'var(--series-2)'],
+                ]" />
+        </div>
+        @if($revenueByArea->count() > 1)
+        <div class="bg-white rounded-xl border border-gray-200 p-5 xl:col-span-2">
+            <h3 class="font-semibold text-gray-900 text-sm">Booking value and money collected by conservation area</h3>
+            <p class="text-xs text-gray-500 mb-4">{{ $filter->periodLabel() }}</p>
+            <x-chart.pair-bars :rows="$revenueByArea" title="Booking value and money collected by conservation area" />
+        </div>
+        @endif
+        @endif
+    </div>
+</section>
+
+{{-- Arrivals and latest bookings --}}
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8">
+    <section class="bg-white rounded-xl border border-gray-200" aria-labelledby="up-h">
+        <div class="p-5 border-b border-gray-100"><h2 id="up-h" class="font-display font-bold text-gray-900">Upcoming arrivals</h2></div>
+        <ul class="divide-y divide-gray-50">
+            @forelse($upcoming as $b)
+            <li><a href="{{ route('admin.bookings.show', $b) }}" class="flex items-center justify-between gap-3 p-4 hover:bg-gray-50">
+                <span class="min-w-0">
+                    <span class="block text-sm font-semibold text-gray-900">{{ $b->check_in_date->format('D d M') }} · {{ $b->contact_name }}</span>
+                    <span class="block text-xs text-gray-500 truncate">{{ $b->booking_ref }} · {{ $b->conservationArea?->short_name }} · {{ $b->package?->name ?? $b->accommodationType?->name }}</span>
+                </span>
+                <span class="status-{{ $b->status }} text-xs shrink-0">{{ ucfirst($b->status) }}</span>
+            </a></li>
+            @empty
+            <li class="p-4 text-sm text-gray-500">No arrivals booked from today.</li>
+            @endforelse
+        </ul>
+    </section>
+    <section class="bg-white rounded-xl border border-gray-200" aria-labelledby="rec-h">
         <div class="p-5 border-b border-gray-100 flex items-center justify-between">
-            <h2 class="font-display font-bold text-gray-900">Recent Bookings</h2>
+            <h2 id="rec-h" class="font-display font-bold text-gray-900">Latest bookings</h2>
             <a href="{{ route('admin.bookings.index') }}" class="text-forest-600 hover:text-forest-700 text-sm font-medium">View all</a>
         </div>
-        <div class="divide-y divide-gray-50">
-            @foreach($recentBookings as $booking)
-            <a href="{{ route('admin.bookings.show', $booking) }}"
-               class="flex items-center justify-between p-4 hover:bg-gray-50 transition-colors">
-                <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-2 mb-0.5">
-                        <span class="font-semibold text-sm text-gray-900">{{ $booking->booking_ref }}</span>
-                        <span class="status-{{ $booking->status }} text-xs">{{ ucfirst($booking->status) }}</span>
-                    </div>
-                    <div class="text-gray-500 text-xs">{{ $booking->contact_name }} &middot; {{ $booking->conservationArea->short_name }}</div>
-                </div>
-                <div class="text-right shrink-0 ml-3">
-                    <div class="font-semibold text-gray-900 text-sm">RM {{ number_format($booking->total_amount, 0) }}</div>
-                    <div class="text-gray-400 text-xs">{{ $booking->created_at->diffForHumans() }}</div>
-                </div>
-            </a>
-            @endforeach
-        </div>
-    </div>
-
-    {{-- Bookings by Area --}}
-    <div class="bg-white rounded-xl border border-gray-200">
-        <div class="p-5 border-b border-gray-100">
-            <h2 class="font-display font-bold text-gray-900">Bookings by Area</h2>
-        </div>
-        <div class="p-4 space-y-3">
-            @php $maxCount = $bookingsByArea->max('bookings_count') ?: 1; @endphp
-            @foreach($bookingsByArea as $area)
-            <div>
-                <div class="flex justify-between text-sm mb-1">
-                    <span class="font-medium text-gray-700 truncate">{{ $area->short_name }}</span>
-                    <span class="text-gray-500 shrink-0">{{ $area->bookings_count }}</span>
-                </div>
-                <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
-                    <div class="h-full bg-forest-600 rounded-full transition-all"
-                         style="width: {{ $maxCount > 0 ? ($area->bookings_count / $maxCount * 100) : 0 }}%"></div>
-                </div>
-            </div>
-            @endforeach
-        </div>
-        <div class="p-4 border-t border-gray-100">
-            <a href="{{ route('admin.areas.index') }}" class="text-forest-600 hover:text-forest-700 text-sm font-medium">Manage areas &rarr;</a>
-        </div>
-    </div>
+        <ul class="divide-y divide-gray-50">
+            @forelse($recent as $b)
+            <li><a href="{{ route('admin.bookings.show', $b) }}" class="flex items-center justify-between gap-3 p-4 hover:bg-gray-50">
+                <span class="min-w-0">
+                    <span class="block text-sm font-semibold text-gray-900">{{ $b->booking_ref }} <span class="status-{{ $b->status }} text-xs ml-1">{{ ucfirst($b->status) }}</span></span>
+                    <span class="block text-xs text-gray-500 truncate">{{ $b->contact_name }} · {{ $b->conservationArea?->short_name }}</span>
+                </span>
+                <span class="text-right shrink-0">
+                    @if($financeAreaIds === null || in_array((int) $b->conservation_area_id, $financeAreaIds, true))
+                    <span class="block text-sm font-semibold text-gray-900">RM {{ number_format($b->total_amount, 0) }}</span>
+                    @endif
+                    <span class="block text-xs text-gray-400">{{ $b->created_at->diffForHumans() }}</span>
+                </span>
+            </a></li>
+            @empty
+            <li class="p-4 text-sm text-gray-500">No bookings for this selection.</li>
+            @endforelse
+        </ul>
+    </section>
 </div>
+@endif
+
+@can('settings.view')
+@if(isset($lastBackup))
+<div class="bg-white rounded-xl border border-gray-200 p-4 text-sm text-gray-600 flex flex-wrap items-center justify-between gap-3">
+    <span>
+        <strong class="text-gray-900">Backups:</strong>
+        @if($lastBackup) last {{ $lastBackup->created_at->format('d M Y, H:i') }} ({{ $lastBackup->created_at->diffForHumans() }}) @else none yet @endif
+        · automatic daily at midnight
+    </span>
+    <a href="{{ route('admin.backup.index') }}" class="text-forest-700 hover:underline">Backups</a>
+</div>
+@else
+<div class="bg-white rounded-xl border border-gray-200 p-4 text-sm text-gray-600 flex flex-wrap items-center justify-between gap-3">
+    <span><strong class="text-gray-900">Backups:</strong> none yet · automatic daily at midnight</span>
+    <a href="{{ route('admin.backup.index') }}" class="text-forest-700 hover:underline">Backups</a>
+</div>
+@endif
+@endcan
 
 @endsection

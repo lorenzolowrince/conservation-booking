@@ -1,112 +1,95 @@
 @extends('layouts.admin')
 
-@section('title', 'Reports')
-@section('page_title', 'Management Reporting')
+@section('title', 'Reports & Analytics')
+@section('page_title', 'Reports & Analytics')
 
 @section('content')
 
-<div class="bg-white rounded-xl border border-gray-200 p-4 mb-6">
-    <form method="GET" class="flex flex-wrap gap-3 items-end">
-        <div>
-            <label class="form-label text-xs">From</label>
-            <input type="date" name="from" value="{{ $from->toDateString() }}" class="form-input py-2 text-sm">
-        </div>
-        <div>
-            <label class="form-label text-xs">To</label>
-            <input type="date" name="to" value="{{ $to->toDateString() }}" class="form-input py-2 text-sm">
-        </div>
-        <button type="submit" class="btn-primary py-2 px-4 text-sm">Apply</button>
-        <a href="{{ route('admin.reports.export', request()->query()) }}" class="btn-secondary py-2 px-4 text-sm ml-auto">Export CSV</a>
-    </form>
+@include('admin.dashboard._filters')
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <p class="text-sm text-gray-600">
+        {{ $filter->periodLabel() }} · {{ $meta['areas'] }}
+        @if($meta['finance_note'])<span class="block text-xs text-gray-500">{{ $meta['finance_note'] }}</span>@endif
+    </p>
+    @can('reports.export')
+    <div class="flex gap-2">
+        @foreach(['xlsx' => 'Excel', 'pdf' => 'PDF', 'csv' => 'CSV'] as $fmt => $label)
+        <a href="{{ route('admin.reports.export', request()->only(['period', 'from', 'to', 'area', 'status', 'package', 'accommodation']) + ['format' => $fmt]) }}"
+           class="btn-secondary py-2 px-3 text-sm">Export {{ $label }}</a>
+        @endforeach
+    </div>
+    @endcan
 </div>
 
-{{-- Summary cards --}}
-<div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-    @foreach([
-        ['label' => 'Total Bookings', 'value' => $summary['total'], 'color' => 'text-gray-900'],
-        ['label' => 'Pending', 'value' => $summary['pending'], 'color' => 'text-yellow-600'],
-        ['label' => 'Confirmed', 'value' => $summary['confirmed'], 'color' => 'text-green-600'],
-        ['label' => 'Cancelled', 'value' => $summary['cancelled'], 'color' => 'text-red-600'],
-        ['label' => 'Completed', 'value' => $summary['completed'], 'color' => 'text-blue-600'],
-    ] as $card)
-    <div class="bg-white rounded-xl border border-gray-200 p-4">
-        <div class="text-2xl font-bold {{ $card['color'] }}">{{ $card['value'] }}</div>
-        <div class="text-xs text-gray-400 mt-1">{{ $card['label'] }}</div>
+<section class="mb-8" aria-labelledby="sum-h">
+    <h2 id="sum-h" class="font-display font-bold text-gray-900 mb-3">Reservations</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+        @include('admin.dashboard._tile', ['label' => 'Total', 'value' => number_format($kpis['reservations'])])
+        @include('admin.dashboard._tile', ['label' => 'Pending', 'value' => number_format($kpis['pending'])])
+        @include('admin.dashboard._tile', ['label' => 'Confirmed', 'value' => number_format($kpis['confirmed'])])
+        @include('admin.dashboard._tile', ['label' => 'Completed', 'value' => number_format($kpis['completed'])])
+        @include('admin.dashboard._tile', ['label' => 'Cancelled', 'value' => number_format($kpis['cancelled'])])
+        @include('admin.dashboard._tile', ['label' => 'Upcoming', 'value' => number_format($kpis['upcoming']), 'note' => 'Arriving from today'])
     </div>
-    @endforeach
+</section>
+
+@include('admin.dashboard._finance', ['finance' => $finance])
+
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-8">
+    @if($byArea->count() > 1)
+    <section class="bg-white rounded-xl border border-gray-200 p-5">
+        <h2 class="font-semibold text-gray-900 text-sm mb-4">Reservations by conservation area</h2>
+        <x-chart.bars :rows="$byArea" title="Reservations by conservation area" />
+    </section>
+    @endif
+    <section class="bg-white rounded-xl border border-gray-200 p-5">
+        <h2 class="font-semibold text-gray-900 text-sm mb-4">Booking status</h2>
+        <x-chart.bars :rows="$byStatus" title="Bookings by status" />
+    </section>
+    <section class="bg-white rounded-xl border border-gray-200 p-5">
+        <h2 class="font-semibold text-gray-900 text-sm">Monthly booking trend</h2>
+        <p class="text-xs text-gray-500 mb-4">Bookings by month of arrival</p>
+        <x-chart.line :labels="array_column($monthly['months'], 'label')" title="Bookings per month of arrival"
+            :series="[['name' => 'Bookings', 'values' => array_column($monthly['months'], 'bookings'), 'color' => 'var(--series-1)']]" />
+    </section>
+    @if($finance)
+    <section class="bg-white rounded-xl border border-gray-200 p-5">
+        <h2 class="font-semibold text-gray-900 text-sm">Booking value and money collected per month</h2>
+        <p class="text-xs text-gray-500 mb-4">Value by month of arrival; collected by payment date</p>
+        <x-chart.line :labels="array_column($monthly['months'], 'label')" format="rm" title="Booking value and money collected per month"
+            :series="[
+                ['name' => 'Booking value', 'values' => array_column($monthly['months'], 'value'), 'color' => 'var(--series-1)'],
+                ['name' => 'Collected', 'values' => array_column($monthly['months'], 'collected'), 'color' => 'var(--series-2)'],
+            ]" />
+    </section>
+    @endif
+    <section class="bg-white rounded-xl border border-gray-200 p-5">
+        <h2 class="font-semibold text-gray-900 text-sm">Accommodation occupancy</h2>
+        <p class="text-xs text-gray-500 mb-4">{{ $filter->from ? $filter->periodLabel() : 'This month' }} · share of unit-nights booked</p>
+        <x-chart.bars :rows="$occupancy->map(fn ($r) => ['label' => $r['label'], 'sub' => $r['area'], 'value' => $r['value'], 'tip' => $r['used'] . ' of ' . $r['offered'] . ' unit-nights'])" format="pct" title="Accommodation occupancy" />
+    </section>
+    <section class="bg-white rounded-xl border border-gray-200 p-5">
+        <h2 class="font-semibold text-gray-900 text-sm">Package popularity</h2>
+        <p class="text-xs text-gray-500 mb-4">Bookings not cancelled</p>
+        <x-chart.bars :rows="$popularity->map(fn ($r) => ['label' => $r['label'], 'sub' => $r['area'], 'value' => $r['value'], 'tip' => $r['guests'] . ' guests'])" title="Package popularity" />
+    </section>
+    @if($finance && $revenueByArea->count() > 1)
+    <section class="bg-white rounded-xl border border-gray-200 p-5 xl:col-span-2">
+        <h2 class="font-semibold text-gray-900 text-sm mb-4">Revenue by conservation area</h2>
+        <x-chart.pair-bars :rows="$revenueByArea" title="Booking value and money collected by conservation area" />
+    </section>
+    @endif
 </div>
 
-{{-- Accommodation utilization --}}
-<div class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-6">
-    <div class="px-5 py-4 border-b border-gray-100">
-        <h2 class="font-display font-bold text-gray-900">Accommodation Utilization</h2>
-        <p class="text-xs text-gray-400 mt-0.5">{{ $from->format('d M Y') }} &ndash; {{ $to->format('d M Y') }}</p>
-    </div>
-    <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-            <thead class="bg-gray-50 border-b border-gray-200">
-                <tr>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Accommodation</th>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Total Units</th>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Booked Nights</th>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Occupancy</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-50">
-                @forelse($accommodationUtilization as $row)
-                <tr class="hover:bg-gray-50">
-                    <td class="px-4 py-3 font-medium text-gray-900">{{ $row['resource']->conservationArea->short_name }} — {{ $row['resource']->name }}</td>
-                    <td class="px-4 py-3 text-gray-600">{{ $row['total_units'] }}</td>
-                    <td class="px-4 py-3 text-gray-600">{{ $row['booked_nights'] }}</td>
-                    <td class="px-4 py-3">
-                        <div class="flex items-center gap-2">
-                            <div class="w-20 h-2 rounded-full bg-gray-100 overflow-hidden">
-                                <div class="h-full bg-forest-500" style="width: {{ min(100, $row['occupancy']) }}%"></div>
-                            </div>
-                            <span class="text-xs font-medium text-gray-600">{{ $row['occupancy'] }}%</span>
-                        </div>
-                    </td>
-                </tr>
-                @empty
-                <tr><td colspan="4" class="px-4 py-8 text-center text-gray-400">No accommodations found.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
-
-{{-- Package utilization --}}
-<div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
-    <div class="px-5 py-4 border-b border-gray-100">
-        <h2 class="font-display font-bold text-gray-900">Package Utilization</h2>
-        <p class="text-xs text-gray-400 mt-0.5">{{ $from->format('d M Y') }} &ndash; {{ $to->format('d M Y') }}</p>
-    </div>
-    <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-            <thead class="bg-gray-50 border-b border-gray-200">
-                <tr>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Package</th>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Bookings</th>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Total Pax</th>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Daily Capacity</th>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Avg Utilization</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-50">
-                @forelse($packageUtilization as $row)
-                <tr class="hover:bg-gray-50">
-                    <td class="px-4 py-3 font-medium text-gray-900">{{ $row['resource']->conservationArea->short_name }} — {{ $row['resource']->name }}</td>
-                    <td class="px-4 py-3 text-gray-600">{{ $row['bookings'] }}</td>
-                    <td class="px-4 py-3 text-gray-600">{{ $row['total_pax'] }}</td>
-                    <td class="px-4 py-3 text-gray-500">{{ $row['capacity'] ?? 'Uncapped' }}</td>
-                    <td class="px-4 py-3 text-gray-600">{{ $row['avg_utilization'] !== null ? $row['avg_utilization'] . '%' : '—' }}</td>
-                </tr>
-                @empty
-                <tr><td colspan="5" class="px-4 py-8 text-center text-gray-400">No packages found.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
+@foreach(['Revenue by accommodation', 'Revenue by package', 'Payments by method', 'Upcoming reservations'] as $title)
+    @isset($tables[$title])
+    <section class="bg-white rounded-xl border border-gray-200 mb-6">
+        <div class="p-5 border-b border-gray-100"><h2 class="font-display font-bold text-gray-900">{{ $title }}</h2></div>
+        @include('admin.reports._table', ['head' => $tables[$title][0], 'rows' => $tables[$title][1], 'numeric' => match ($title) {
+            'Upcoming reservations' => 6, 'Payments by method' => 1, default => 2 }])
+    </section>
+    @endisset
+@endforeach
 
 @endsection

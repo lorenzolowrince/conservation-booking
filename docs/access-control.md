@@ -63,6 +63,18 @@ The live values are on **Admin > Access Matrix**.
 * Deactivating deletes the person's sessions and replaces their "remember me"
   token. Their records and history are kept. Prefer this to deleting.
 
+## Roles & Access Control and Area Access (Admin menu)
+
+* Roles & Access Control (`/admin/access-matrix`) shows each role's default
+  permissions. A Super Administrator can tick or clear them and save; the
+  change applies to everyone with that role from their next page, and is
+  audited as `role.permissions_changed` with what was added and removed. The
+  Super Administrator role always has everything and is not editable.
+* Conservation Area Access Assignment (`/admin/area-access`) is one grid of
+  people and areas. Saving needs `users.edit`; your own row and Super
+  Administrators are read only. Each change is audited as
+  `user.areas_changed` with before and after.
+
 ## Audit trail
 
 `activity_logs` entries cannot be changed or deleted through the application

@@ -16,7 +16,7 @@ class ConservationArea extends Model
 
     protected $fillable = [
         'code', 'name', 'short_name', 'slug', 'description', 'about',
-        'location', 'area_hectares', 'cover_image', 'gallery_images',
+        'location', 'contact_phone', 'contact_email', 'address', 'area_hectares', 'cover_image', 'gallery_images',
         'highlights', 'wildlife', 'best_time_to_visit', 'difficulty_level',
         'is_active', 'sort_order',
     ];

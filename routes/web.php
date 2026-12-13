@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\Admin\AccommodationTypeController as AdminAccommodationTypeController;
 use App\Http\Controllers\Admin\AccommodationUnitController as AdminAccommodationUnitController;
+use App\Http\Controllers\Admin\AccessController as AdminAccessController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\ActivityLogController as AdminActivityLogController;
 use App\Http\Controllers\Admin\AreaController as AdminAreaController;
+use App\Http\Controllers\Admin\AreaDashboardController as AdminAreaDashboardController;
 use App\Http\Controllers\Admin\AreaPhotoController as AdminAreaPhotoController;
 use App\Http\Controllers\Admin\AvailabilityBlockController as AdminAvailabilityBlockController;
 use App\Http\Controllers\Admin\AvailabilityCalendarController as AdminAvailabilityCalendarController;
@@ -64,8 +66,11 @@ Route::prefix('booking')->name('booking.')->group(function () {
 
 // Authenticated user routes
 Route::middleware(['auth', 'verified'])->group(function () {
+    // After sign-in: staff go to the admin dashboard, guests to their bookings.
     Route::get('/dashboard', function () {
-        return redirect()->route('booking.my-bookings');
+        return auth()->user()->canAccessAdminPanel()
+            ? redirect()->route('admin.dashboard')
+            : redirect()->route('booking.my-bookings');
     })->name('dashboard');
 
     Route::get('/my-bookings', [BookingController::class, 'myBookings'])->name('booking.my-bookings');
@@ -85,6 +90,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/access-matrix', [AdminUserController::class, 'matrix'])->name('access-matrix')->middleware('can:users.view');
+    Route::put('/access-matrix', [AdminAccessController::class, 'updateRoles'])->name('access-matrix.update')->middleware('can:users.edit');
+    Route::get('/area-access', [AdminAccessController::class, 'areas'])->name('area-access')->middleware('can:users.view');
+    Route::put('/area-access', [AdminAccessController::class, 'updateAreas'])->name('area-access.update')->middleware('can:users.edit');
+    Route::get('/rooms', [AdminAccommodationUnitController::class, 'overview'])->name('rooms.overview')->middleware('can:units.view');
+    Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments.index')->middleware('can:payments.view');
 
     // Bookings
     Route::prefix('bookings')->name('bookings.')->group(function () {
@@ -139,6 +149,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
         Route::post('/', [AdminAreaController::class, 'store'])->name('store')->middleware('can:areas.create');
 
         Route::get('/{area}', [AdminAreaController::class, 'show'])->name('show')->middleware('can:areas.view,area');
+        Route::get('/{area}/dashboard', [AdminAreaDashboardController::class, 'show'])->name('dashboard')->middleware('can:areas.view,area');
         Route::get('/{area}/edit', [AdminAreaController::class, 'edit'])->name('edit')->middleware('can:areas.edit,area');
         Route::patch('/{area}', [AdminAreaController::class, 'update'])->name('update')->middleware('can:areas.edit,area');
         Route::delete('/{area}', [AdminAreaController::class, 'destroy'])->name('destroy')->middleware('can:areas.delete,area');

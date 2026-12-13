@@ -3,6 +3,42 @@
 Changes made under the Borneo Refugia master development brief (multi-area
 platform). Newest first.
 
+## Phase 4: dashboards, reports and administration (2026-12-13)
+
+**Added**
+- Management overview as the admin landing page: reservation counts by status,
+  upcoming arrivals, facility counts, and money (booking value, collected,
+  outstanding, refunds) for users with the finance permission. Period and area
+  filters. Every figure is calculated from the records.
+- A card per conservation area: cover photo, status, facilities, rooms,
+  packages, bookings, upcoming and tonight's availability, with shortcuts.
+- A dashboard for each area: contact details, accommodation with tonight's
+  available, occupied and closed units, check-ins and check-outs for the next
+  7 days, packages, bookings, occupancy and money.
+- Charts with values printed on them and a table view under each one.
+- Reports & Analytics with filters for period, year, area, status, package and
+  accommodation, and export to Excel, PDF and CSV. Every export is audited.
+- Room / Unit Management page listing every accommodation's rooms.
+- Payment Management page: payment records with filters and totals, and
+  bookings with a balance due.
+- Roles & Access Control: a Super Administrator can change each role's default
+  permissions; every change is audited.
+- Conservation Area Access Assignment: one grid of people and areas. Your own
+  access cannot be changed there.
+- Contact phone, email and address on each conservation area.
+- `tests/Feature/DashboardTest.php` (Checkpoint 4).
+
+**Changed**
+- The admin menu follows the brief's order (Part 13). Activities arrives in
+  Phase 5.
+- Signing in takes admin-panel users straight to the overview.
+- The dashboard separates booking value (what bookings are worth) from money
+  collected (payments less refunds).
+
+**Data**
+- New nullable columns on `conservation_areas`: `contact_phone`,
+  `contact_email`, `address`. They start empty.
+
 ## Phase 3: booking engine (2026-12-13)
 
 **Added**

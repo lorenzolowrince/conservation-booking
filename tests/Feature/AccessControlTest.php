@@ -116,6 +116,7 @@ class AccessControlTest extends TestCase
             'admin.packages.edit' => ['package', [200, 200, 403, 403]],
             'admin.accommodation-types.edit' => ['acc', [200, 200, 403, 403]],
             'admin.rooms.index' => ['acc', [200, 200, 200, 200]],
+            'admin.areas.dashboard' => ['area', [200, 200, 200, 200]],
         ];
         $roles = ['super_admin', 'admin', 'staff', 'viewer'];
         foreach ($pages as $route => [$param, $expect]) {
@@ -141,6 +142,9 @@ class AccessControlTest extends TestCase
             'admin.rates.quotations.index' => [200, 200, 200, 200, 403],
             'admin.users.index' => [200, 403, 403, 403, 403],
             'admin.access-matrix' => [200, 403, 403, 403, 403],
+            'admin.area-access' => [200, 403, 403, 403, 403],
+            'admin.rooms.overview' => [200, 200, 200, 200, 403],
+            'admin.payments.index' => [200, 200, 403, 403, 403],
             'admin.backup.index' => [200, 200, 403, 403, 403],
             'admin.system-status.index' => [200, 200, 403, 403, 403],
         ];
@@ -332,16 +336,20 @@ class AccessControlTest extends TestCase
         $this->bookingA->update(['payment_status' => 'paid']);
         $this->bookingB->update(['payment_status' => 'paid']);
 
-        $this->actingAs($this->userIn('staff'))->get(route('admin.dashboard'))->assertOk()->assertDontSee('Revenue (Paid)');
-        $this->actingAs($this->userIn('viewer'))->get(route('admin.dashboard'))->assertOk()->assertDontSee('Revenue (Paid)');
+        // No money at all for Staff and Viewers: no totals, no booking amounts.
+        foreach (['staff', 'viewer'] as $role) {
+            $this->actingAs($this->userIn($role))->get(route('admin.dashboard'))->assertOk()
+                ->assertDontSee('Booking value')->assertDontSee('RM 1,111')->assertSee('Financial figures are not part of your access');
+        }
 
-        // Admin: revenue of area A only.
+        // Admin: money of area A only.
         $admin = $this->userIn('admin');
-        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee('Revenue (Paid)')->assertSee('RM 1,111')->assertDontSee('RM 3,333');
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee('Booking value')->assertSee('RM 1,111')
+            ->assertDontSee('RM 2,222')->assertDontSee('RM 3,333');
 
         // Taking finance away from one admin hides it at once.
         $this->override($admin, 'finance.view', false);
-        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertDontSee('Revenue (Paid)');
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertDontSee('Booking value')->assertDontSee('RM 1,111');
 
         // Payment changes need payments.edit.
         $this->actingAs($this->userIn('staff'))->post(route('admin.bookings.payments.store', $this->bookingA), ['type' => 'refund', 'amount' => 10, 'method' => 'cash', 'paid_on' => '2026-06-01'])->assertForbidden();

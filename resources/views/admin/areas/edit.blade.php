@@ -46,6 +46,18 @@
                     <input type="text" name="location" class="form-input" value="{{ old('location', $area->location) }}" required>
                 </div>
                 <div>
+                    <label class="form-label" for="contact_phone">Contact phone</label>
+                    <input type="text" id="contact_phone" name="contact_phone" maxlength="50" class="form-input" value="{{ old('contact_phone', $area->contact_phone) }}">
+                </div>
+                <div>
+                    <label class="form-label" for="contact_email">Contact email</label>
+                    <input type="email" id="contact_email" name="contact_email" class="form-input" value="{{ old('contact_email', $area->contact_email) }}">
+                </div>
+                <div class="col-span-2">
+                    <label class="form-label" for="address">Address</label>
+                    <textarea id="address" name="address" rows="2" maxlength="1000" class="form-input">{{ old('address', $area->address) }}</textarea>
+                </div>
+                <div>
                     <label class="form-label">Area (hectares)</label>
                     <input type="number" name="area_hectares" class="form-input" value="{{ old('area_hectares', $area->area_hectares) }}">
                 </div>

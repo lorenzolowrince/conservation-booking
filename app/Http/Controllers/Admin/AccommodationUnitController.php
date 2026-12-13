@@ -18,6 +18,17 @@ use Illuminate\Validation\ValidationException;
  */
 class AccommodationUnitController extends Controller
 {
+    /** Room / Unit Management: every accommodation in the user's areas with its rooms. */
+    public function overview(Request $request)
+    {
+        $types = $this->access()->scope(AccommodationType::query(), $request->user(), 'units.view')
+            ->with('conservationArea:id,short_name,sort_order')
+            ->withCount(['units', 'units as active_units_count' => fn ($q) => $q->where('is_active', true)])
+            ->orderBy('conservation_area_id')->orderBy('name')->get();
+
+        return view('admin.accommodation-units.overview', compact('types'));
+    }
+
     public function index(AccommodationType $accommodationType)
     {
         $accommodationType->load('conservationArea');
