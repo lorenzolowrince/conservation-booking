@@ -90,7 +90,8 @@ on_exit() {
 trap on_exit EXIT
 trap 'exit 130' INT TERM
 
-$PHP artisan system:update start --note="Deploying $TARGET"
+# --eta: minutes shown to visitors as the expected finishing time (Part 14).
+$PHP artisan system:update start --eta="${DEPLOY_ETA_MINUTES:-10}" --note="Deploying $TARGET"
 
 STEP="taking the site down"
 $PHP artisan down --render=system.maintenance --retry=15

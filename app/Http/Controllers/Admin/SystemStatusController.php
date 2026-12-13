@@ -31,13 +31,16 @@ class SystemStatusController extends Controller
 
     public function startMaintenance(Request $request, SystemStatus $status)
     {
-        $data = $request->validate(['reason' => 'required|string|max:255']);
+        $data = $request->validate([
+            'reason' => 'required|string|max:255',
+            'expected_minutes' => 'nullable|integer|min:5|max:4320',
+        ]);
 
         if (! $status->isNormal()) {
             return back()->with('error', 'The system is not in normal operation. Finish the current update or maintenance first.');
         }
 
-        $status->startMaintenance($request->user(), $data['reason']);
+        $status->startMaintenance($request->user(), $data['reason'], $data['expected_minutes'] ?? null);
 
         return back()->with('success', 'Maintenance mode is on. Public booking is paused; staff can still create bookings.');
     }

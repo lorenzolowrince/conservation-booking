@@ -15,8 +15,10 @@ class ConservationAreaController extends Controller
     public function show(string $slug)
     {
         $area = ConservationArea::where('slug', $slug)->where('is_active', true)
+            // Only this area's own records, and only those switched on by an administrator.
             ->with(['packages' => fn($q) => $q->where('is_active', true)->orderBy('sort_order'),
-                    'accommodationTypes' => fn($q) => $q->where('is_active', true)])
+                    'accommodationTypes' => fn($q) => $q->where('is_active', true)->orderBy('price_per_night'),
+                    'activities' => fn($q) => $q->where('is_active', true)->orderBy('sort_order')->orderBy('name')])
             ->firstOrFail();
 
         // The other main conservation areas, for "More to explore".

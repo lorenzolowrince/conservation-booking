@@ -3,6 +3,33 @@
 Changes made under the Borneo Refugia master development brief (multi-area
 platform). Newest first.
 
+## Phase 5: destination pages and activities (2026-12-14)
+
+**Added**
+- Activities Management: activities and attractions per area, with duration,
+  group size, availability, photo and price. A price can come from a rate-card
+  add-on of the same area, so it follows the rate card in force. Changes are
+  audited. Shown on the area dashboard and counted on the overview.
+- Destination pages gain "Where to stay" (accommodation with photo,
+  facilities and prices), packages with what is and is not included,
+  "Activities and attractions", and "Plan your visit" (visitor information,
+  contact, address, directions and a map link), plus an in-page menu.
+- Areas: visitor information, directions and map coordinates; highlights and
+  wildlife are now editable.
+- Packages: inclusions, exclusions and a photo on the form. Accommodation: a
+  photo.
+- Maintenance notice shows the estimated completion time (Part 14).
+- `docs/activities.md`; `tests/Feature/DestinationPagesTest.php` (Checkpoint 5).
+
+**Changed**
+- Package, accommodation and area changes are now in the audit log with
+  before and after values.
+
+**Data**
+- New table `activities` (empty). New nullable columns:
+  `conservation_areas.visitor_info`, `directions`, `latitude`, `longitude`;
+  `system_updates.expected_end_at`. No existing values change.
+
 ## Phase 4: dashboards, reports and administration (2026-12-13)
 
 **Added**

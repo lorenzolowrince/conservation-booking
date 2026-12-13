@@ -74,7 +74,7 @@ class SystemStatusTest extends TestCase
     {
         $this->getJson('/system-status')
             ->assertOk()
-            ->assertExactJson(['state' => 'normal', 'blocked' => false, 'title' => null, 'message' => null])
+            ->assertExactJson(['state' => 'normal', 'blocked' => false, 'title' => null, 'message' => null, 'estimate' => null])
             ->assertHeader('Cache-Control', 'max-age=0, no-store, private');
 
         $this->get(route('booking.create'))->assertOk();

@@ -6,7 +6,7 @@
 @section('content')
 
 <div class="max-w-2xl">
-    <form action="{{ route('admin.accommodation-types.store') }}" method="POST" class="space-y-5">
+    <form action="{{ route('admin.accommodation-types.store') }}" method="POST" enctype="multipart/form-data" class="space-y-5">
         @csrf
 
         @if($errors->any())
@@ -68,6 +68,7 @@
                 <textarea name="amenities" rows="4" class="form-input" placeholder="One per line, e.g.&#10;En-suite bathroom&#10;Air conditioning&#10;Forest view">{{ old('amenities') }}</textarea>
                 <p class="text-xs text-gray-400 mt-1">One amenity per line.</p>
             </div>
+            @include('admin.partials.photo-field', ['url' => null])
             <div class="flex items-center gap-3">
                 <input type="hidden" name="is_active" value="0">
                 <input type="checkbox" name="is_active" id="is_active" value="1" class="w-4 h-4 text-forest-600 rounded" {{ old('is_active', '1') ? 'checked' : '' }}>

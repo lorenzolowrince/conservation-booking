@@ -174,9 +174,45 @@
     </div>
 </section>
 
-<section class="bg-white rounded-xl border border-gray-200 p-5 mb-6">
-    <h2 class="font-display font-bold text-gray-900">Activities</h2>
-    <p class="text-sm text-gray-500 mt-1">The activities list for each area is added in the next phase.</p>
+<section class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-6" aria-labelledby="act-h">
+    <div class="p-5 border-b border-gray-100 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="act-h" class="font-display font-bold text-gray-900">Activities</h2>
+        <span class="text-xs text-gray-500">{{ $activities->where('is_active', true)->count() }} active · {{ $activities->where('is_active', false)->count() }} hidden
+            @can('activities.create') · <a href="{{ route('admin.activities.create', ['area' => $area->id]) }}" class="text-forest-700 hover:underline">Add activity</a>@endcan</span>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-xs text-gray-600">
+                <tr>
+                    <th class="text-left px-4 py-2 font-semibold">Activity</th>
+                    <th class="text-left px-4 py-2 font-semibold">Duration</th>
+                    <th class="text-left px-4 py-2 font-semibold">Group size</th>
+                    <th class="text-left px-4 py-2 font-semibold">Availability</th>
+                    <th class="text-right px-4 py-2 font-semibold">Price</th>
+                    <th class="text-left px-4 py-2 font-semibold">Status</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50" style="font-variant-numeric: tabular-nums">
+                @forelse($activities as $act)
+                @php $price = $act->price(); @endphp
+                <tr class="{{ $act->is_active ? '' : 'text-gray-400' }}">
+                    <td class="px-4 py-2 font-medium {{ $act->is_active ? 'text-gray-900' : '' }}">
+                        @can('activities.edit', $act)<a href="{{ route('admin.activities.edit', $act) }}" class="hover:underline">{{ $act->name }}</a>@else{{ $act->name }}@endcan
+                    </td>
+                    <td class="px-4 py-2">{{ $act->durationLabel() ?? '—' }}</td>
+                    <td class="px-4 py-2">{{ $act->capacityLabel() ?? '—' }}</td>
+                    <td class="px-4 py-2">{{ $act->schedule ?? '—' }}</td>
+                    <td class="px-4 py-2 text-right whitespace-nowrap">
+                        @if($price && $price['malaysian'] !== null)RM {{ number_format($price['malaysian'], 0) }}<span class="block text-[11px] text-gray-500">{{ $price['unit'] }}{{ $price['from_rate_card'] ? ' · rate card' : '' }}</span>@else — @endif
+                    </td>
+                    <td class="px-4 py-2"><span class="badge {{ $act->is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">{{ $act->is_active ? 'Active' : 'Hidden' }}</span></td>
+                </tr>
+                @empty
+                <tr><td colspan="6" class="px-4 py-6 text-center text-gray-500">No activities entered for this area yet.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 </section>
 
 @if($canBookings)

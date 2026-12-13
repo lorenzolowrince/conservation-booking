@@ -22,6 +22,7 @@
         <div class="min-w-0">
             <p class="font-bold tracking-wide text-sm" x-text="title">{{ $statusPayload['title'] }}</p>
             <p class="text-sm text-green-50/90 mt-1 leading-relaxed" x-text="message">{{ $statusPayload['message'] }}</p>
+            <p class="text-sm font-semibold mt-1" x-show="estimate" x-text="estimate" @unless($statusPayload['estimate']) x-cloak @endunless>{{ $statusPayload['estimate'] }}</p>
         </div>
     </div>
     @else
@@ -31,6 +32,7 @@
         <span class="w-4 h-4 shrink-0 rounded-full border-2 border-current/30 border-t-current animate-spin" aria-hidden="true"></span>
         <span class="font-semibold" x-text="adminLabel()"></span>
         <span class="hidden md:inline" x-text="adminHint()"></span>
+        <span class="hidden lg:inline font-medium" x-show="estimate" x-text="estimate"></span>
     </a>
     @endif
 </div>
@@ -46,7 +48,7 @@ function systemStatusBanner(initial) {
                     .then((r) => {
                         if (r.status === 503 && !(r.headers.get('content-type') || '').includes('json')) {
                             // Site fully down for an update (artisan down).
-                            return { state: 'update_in_progress', blocked: true, title: 'SYSTEM UPDATE IN PROGRESS', message: @js(\App\Services\SystemStatus::noticeFor('update_in_progress')['message']) };
+                            return { state: 'update_in_progress', blocked: true, title: 'SYSTEM UPDATE IN PROGRESS', estimate: null, message: @js(\App\Services\SystemStatus::noticeFor('update_in_progress')['message']) };
                         }
                         return r.ok ? r.json() : null;
                     })

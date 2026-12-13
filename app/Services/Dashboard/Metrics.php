@@ -4,6 +4,7 @@ namespace App\Services\Dashboard;
 
 use App\Models\AccommodationType;
 use App\Models\AccommodationUnit;
+use App\Models\Activity;
 use App\Models\AvailabilityBlock;
 use App\Models\Booking;
 use App\Models\ConservationArea;
@@ -120,6 +121,7 @@ class Metrics
             'units' => (int) (clone $types)->sum('total_units'),
             'named_rooms' => $this->inAreas(AccommodationUnit::query(), $f->areaIds)->where('is_active', true)->count(),
             'packages' => $this->inAreas(Package::query(), $f->areaIds)->where('is_active', true)->count(),
+            'activities' => $this->inAreas(Activity::query(), $f->areaIds)->where('is_active', true)->count(),
             'reservations' => (int) $byStatus->sum(),
             'pending' => (int) ($byStatus['pending'] ?? 0),
             'confirmed' => (int) ($byStatus['confirmed'] ?? 0),
@@ -194,8 +196,10 @@ class Metrics
             ->selectRaw('conservation_area_id, COUNT(*) as n')->groupBy('conservation_area_id')->pluck('n', 'conservation_area_id');
         $rooms = $this->inAreas(AccommodationUnit::query(), $f->areaIds)->where('is_active', true)
             ->selectRaw('conservation_area_id, COUNT(*) as n')->groupBy('conservation_area_id')->pluck('n', 'conservation_area_id');
+        $activities = $this->inAreas(Activity::query(), $f->areaIds)->where('is_active', true)
+            ->selectRaw('conservation_area_id, COUNT(*) as n')->groupBy('conservation_area_id')->pluck('n', 'conservation_area_id');
 
-        return $areas->map(function (ConservationArea $area) use ($counts, $upcoming, $packages, $rooms) {
+        return $areas->map(function (ConservationArea $area) use ($counts, $upcoming, $packages, $rooms, $activities) {
             $tonight = $this->tonight($area->accommodationTypes);
 
             return [
@@ -204,6 +208,7 @@ class Metrics
                 'units' => (int) $area->accommodationTypes->sum('total_units'),
                 'named_rooms' => (int) ($rooms[$area->id] ?? 0),
                 'packages' => (int) ($packages[$area->id] ?? 0),
+                'activities' => (int) ($activities[$area->id] ?? 0),
                 'bookings' => (int) ($counts[$area->id] ?? 0),
                 'upcoming' => (int) ($upcoming[$area->id] ?? 0),
                 'tonight' => $tonight['totals'],

@@ -138,6 +138,8 @@ class AccessControlTest extends TestCase
             'admin.activity-log.index' => [200, 200, 403, 403, 403],
             'admin.areas.create' => [200, 403, 403, 403, 403],
             'admin.packages.create' => [200, 200, 403, 403, 403],
+            'admin.activities.index' => [200, 200, 200, 200, 403],
+            'admin.activities.create' => [200, 200, 403, 403, 403],
             'admin.rates.cards.index' => [200, 200, 403, 403, 403],
             'admin.rates.quotations.index' => [200, 200, 200, 200, 403],
             'admin.users.index' => [200, 403, 403, 403, 403],

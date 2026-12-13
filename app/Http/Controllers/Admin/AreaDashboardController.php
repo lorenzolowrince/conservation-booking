@@ -20,8 +20,9 @@ class AreaDashboardController extends Controller
         $types = $area->accommodationTypes()->withCount(['units' => fn ($q) => $q->where('is_active', true)])->orderBy('name')->get();
         $tonight = $metrics->tonight($types->where('is_active', true));
         $packages = $area->packages()->orderByDesc('is_active')->orderBy('sort_order')->orderBy('name')->get();
+        $activities = $area->activities()->orderByDesc('is_active')->orderBy('sort_order')->orderBy('name')->get();
 
-        $data = compact('area', 'filter', 'types', 'tonight', 'packages', 'canBookings');
+        $data = compact('area', 'filter', 'types', 'tonight', 'packages', 'activities', 'canBookings');
         $data['switchTo'] = $this->access()->areas($user, 'areas.view');
         $data['years'] = range(now()->year + 1, now()->year - 3);
         $data['areasForFilter'] = collect(); // the area is chosen with the switcher

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AccommodationTypeController as AdminAccommodationTypeController;
 use App\Http\Controllers\Admin\AccommodationUnitController as AdminAccommodationUnitController;
 use App\Http\Controllers\Admin\AccessController as AdminAccessController;
+use App\Http\Controllers\Admin\ActivityController as AdminActivityController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\ActivityLogController as AdminActivityLogController;
 use App\Http\Controllers\Admin\AreaController as AdminAreaController;
@@ -168,6 +169,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
         ->middlewareFor(['create', 'store'], 'can:packages.create')
         ->middlewareFor(['edit', 'update'], 'can:packages.edit,package')
         ->middlewareFor('destroy', 'can:packages.delete,package');
+
+    Route::resource('activities', AdminActivityController::class)->except(['show'])
+        ->middlewareFor('index', 'can:activities.view')
+        ->middlewareFor(['create', 'store'], 'can:activities.create')
+        ->middlewareFor(['edit', 'update'], 'can:activities.edit,activity')
+        ->middlewareFor('destroy', 'can:activities.delete,activity');
 
     Route::resource('accommodation-types', AdminAccommodationTypeController::class)->except(['show'])
         ->middlewareFor('index', 'can:accommodation.view')

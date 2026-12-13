@@ -16,7 +16,7 @@ class ConservationArea extends Model
 
     protected $fillable = [
         'code', 'name', 'short_name', 'slug', 'description', 'about',
-        'location', 'contact_phone', 'contact_email', 'address', 'area_hectares', 'cover_image', 'gallery_images',
+        'location', 'contact_phone', 'contact_email', 'address', 'visitor_info', 'directions', 'latitude', 'longitude', 'area_hectares', 'cover_image', 'gallery_images',
         'highlights', 'wildlife', 'best_time_to_visit', 'difficulty_level',
         'is_active', 'sort_order',
     ];
@@ -31,6 +31,11 @@ class ConservationArea extends Model
     public function accommodationTypes(): HasMany
     {
         return $this->hasMany(AccommodationType::class);
+    }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(Activity::class);
     }
 
     public function packages(): HasMany
@@ -167,6 +172,16 @@ class ConservationArea extends Model
     public function getIsFeaturedAttribute(): bool
     {
         return in_array(strtoupper((string) $this->code), config('areas.featured', []), true);
+    }
+
+    /** A map link for the stored coordinates, or null. */
+    public function getMapUrlAttribute(): ?string
+    {
+        if ($this->latitude === null || $this->longitude === null) {
+            return null;
+        }
+
+        return 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($this->latitude . ',' . $this->longitude);
     }
 
     public function scopeActive($query)

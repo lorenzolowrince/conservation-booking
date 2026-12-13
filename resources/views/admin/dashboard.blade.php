@@ -42,11 +42,12 @@
 {{-- What the areas offer --}}
 <section aria-labelledby="inv-h" class="mb-8">
     <h2 id="inv-h" class="font-display font-bold text-gray-900 mb-3">Facilities</h2>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
         @include('admin.dashboard._tile', ['label' => 'Conservation areas', 'value' => $kpis['areas']])
         @include('admin.dashboard._tile', ['label' => 'Accommodation facilities', 'value' => $kpis['facilities'], 'note' => 'Accommodation types in use'])
         @include('admin.dashboard._tile', ['label' => 'Rooms and units', 'value' => number_format($kpis['units']), 'note' => $kpis['named_rooms'] . ' named ' . \Illuminate\Support\Str::plural('room', $kpis['named_rooms'])])
         @include('admin.dashboard._tile', ['label' => 'Active packages', 'value' => $kpis['packages']])
+        @include('admin.dashboard._tile', ['label' => 'Active activities', 'value' => $kpis['activities']])
     </div>
 </section>
 
@@ -64,13 +65,14 @@
             <div class="p-4 flex-1 flex flex-col">
                 <h3 class="font-display font-bold text-gray-900">{{ $a->name }}</h3>
                 <p class="text-xs text-gray-500 line-clamp-2 mt-0.5">{{ $a->description }}</p>
-                <dl class="grid grid-cols-3 gap-x-3 gap-y-2 text-sm mt-3">
+                <dl class="grid grid-cols-4 gap-x-3 gap-y-2 text-sm mt-3">
                     <div><dt class="text-[11px] text-gray-500">Facilities</dt><dd class="font-semibold">{{ $c['facilities'] }}</dd></div>
                     <div><dt class="text-[11px] text-gray-500">Units</dt><dd class="font-semibold">{{ $c['units'] }}</dd></div>
                     <div><dt class="text-[11px] text-gray-500">Packages</dt><dd class="font-semibold">{{ $c['packages'] }}</dd></div>
+                    <div><dt class="text-[11px] text-gray-500">Activities</dt><dd class="font-semibold">{{ $c['activities'] }}</dd></div>
                     <div><dt class="text-[11px] text-gray-500">Bookings</dt><dd class="font-semibold">{{ $c['bookings'] }}</dd></div>
                     <div><dt class="text-[11px] text-gray-500">Upcoming</dt><dd class="font-semibold">{{ $c['upcoming'] }}</dd></div>
-                    <div><dt class="text-[11px] text-gray-500">Free tonight</dt><dd class="font-semibold">{{ $t['units'] ? $t['available'] . ' of ' . $t['units'] : '—' }}</dd></div>
+                    <div class="col-span-2"><dt class="text-[11px] text-gray-500">Free tonight</dt><dd class="font-semibold">{{ $t['units'] ? $t['available'] . ' of ' . $t['units'] : '—' }}</dd></div>
                 </dl>
                 @if($t['units'])
                 {{-- Tonight: occupied, unavailable and free units as one bar --}}

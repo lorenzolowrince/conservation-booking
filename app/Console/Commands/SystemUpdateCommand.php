@@ -20,7 +20,8 @@ class SystemUpdateCommand extends Command
     protected $signature = 'system:update
         {action : start, finish, fail, health or status}
         {--by=Deploy script : Who is running the update}
-        {--note= : Reason (start) or outcome (finish, fail)}';
+        {--note= : Reason (start) or outcome (finish, fail)}
+        {--eta= : Expected length of the update in minutes (start), shown to visitors}';
 
     protected $description = 'Record the start, end or failure of a system update, or run the health checks';
 
@@ -30,7 +31,8 @@ class SystemUpdateCommand extends Command
 
         switch ($this->argument('action')) {
             case 'start':
-                $update = $status->startDeployment((string) $this->option('by'), $note ?: null);
+                $eta = (int) $this->option('eta');
+                $update = $status->startDeployment((string) $this->option('by'), $note ?: null, $eta > 0 ? min($eta, 24 * 60) : null);
                 $this->info("System update #{$update->id} started. Public booking is paused.");
 
                 return self::SUCCESS;

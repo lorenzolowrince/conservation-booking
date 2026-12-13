@@ -10,6 +10,9 @@
     $notice = \App\Services\SystemStatus::noticeFor($state ?? \App\Services\SystemStatus::UPDATING);
     $title = $title ?? $notice['title'];
     $message = $message ?? $notice['message'];
+    // Estimated completion time, read when the page is rendered (also when it
+    // is pre-rendered at the start of a deployment). Never fails the page.
+    $estimate = $estimate ?? rescue(fn () => app(\App\Services\SystemStatus::class)->estimateText(), null, false);
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -50,6 +53,7 @@
         .bar span { display: block; height: 100%; width: 40%; background: #4ade80; border-radius: 4px; animation: slide 1.6s ease-in-out infinite; }
         @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
         @media (prefers-reduced-motion: reduce) { .bar span { animation: none; width: 100%; opacity: .5; } }
+        .eta { font-weight: 600; color: #fff; }
         .small { font-size: 13px; color: #86efac; margin: 0; }
     </style>
 </head>
@@ -59,6 +63,7 @@
         <div class="spinner" role="progressbar" aria-label="Update in progress"></div>
         <h1>{{ $title }}</h1>
         <p>{{ $message }}</p>
+        @if($estimate)<p class="eta">{{ $estimate }}</p>@endif
         <div class="bar" aria-hidden="true"><span></span></div>
         <p class="small" aria-live="polite" id="status-note">This page refreshes by itself when the system is ready.</p>
     </main>

@@ -57,6 +57,34 @@
                     <label class="form-label" for="address">Address</label>
                     <textarea id="address" name="address" rows="2" maxlength="1000" class="form-input">{{ old('address', $area->address) }}</textarea>
                 </div>
+                <div class="col-span-2">
+                    <label class="form-label" for="visitor_info">Visitor information</label>
+                    <textarea id="visitor_info" name="visitor_info" rows="4" maxlength="5000" class="form-input" placeholder="Opening hours, permits, what to bring, rules, facilities for visitors">{{ old('visitor_info', $area->visitor_info) }}</textarea>
+                    <p class="text-xs text-gray-400 mt-1">Shown on the public page under "Visitor information". Leave empty to hide. A blank line starts a new paragraph.</p>
+                </div>
+                <div class="col-span-2">
+                    <label class="form-label" for="directions">Getting there</label>
+                    <textarea id="directions" name="directions" rows="4" maxlength="5000" class="form-input" placeholder="How to reach the area: nearest town or airport, road access, transfer arrangements">{{ old('directions', $area->directions) }}</textarea>
+                </div>
+                <div>
+                    <label class="form-label" for="latitude">Map location: latitude</label>
+                    <input type="number" step="0.000001" id="latitude" name="latitude" class="form-input" value="{{ old('latitude', $area->latitude) }}" placeholder="e.g. 4.964">
+                </div>
+                <div>
+                    <label class="form-label" for="longitude">Longitude</label>
+                    <input type="number" step="0.000001" id="longitude" name="longitude" class="form-input" value="{{ old('longitude', $area->longitude) }}" placeholder="e.g. 117.803">
+                    <p class="text-xs text-gray-400 mt-1">Adds an "Open in Google Maps" link. Copy the numbers from Google Maps (right-click the place).</p>
+                </div>
+                <div>
+                    <label class="form-label" for="highlights">Key highlights</label>
+                    <textarea id="highlights" name="highlights" rows="5" maxlength="5000" class="form-input">{{ old('highlights', implode("\n", $area->highlights ?? [])) }}</textarea>
+                    <p class="text-xs text-gray-400 mt-1">One per line.</p>
+                </div>
+                <div>
+                    <label class="form-label" for="wildlife">Wildlife visitors may see</label>
+                    <textarea id="wildlife" name="wildlife" rows="5" maxlength="5000" class="form-input">{{ old('wildlife', implode("\n", $area->wildlife ?? [])) }}</textarea>
+                    <p class="text-xs text-gray-400 mt-1">One per line.</p>
+                </div>
                 <div>
                     <label class="form-label">Area (hectares)</label>
                     <input type="number" name="area_hectares" class="form-input" value="{{ old('area_hectares', $area->area_hectares) }}">

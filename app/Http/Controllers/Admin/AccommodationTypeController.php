@@ -3,12 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\RecordHelpers;
 use App\Models\AccommodationType;
+use App\Models\ActivityLog;
 use App\Models\ConservationArea;
 use Illuminate\Http\Request;
 
 class AccommodationTypeController extends Controller
 {
+    use RecordHelpers;
+
+    private const AUDITED = ['conservation_area_id', 'name', 'type', 'description', 'capacity', 'total_units',
+        'price_per_night', 'price_per_night_foreigner', 'amenities', 'image', 'is_active'];
+
     public const TYPES = ['chalet', 'suite', 'lodge', 'guesthouse', 'hostel', 'dormitory', 'camp', 'camping'];
 
     public function index()
@@ -34,7 +41,11 @@ class AccommodationTypeController extends Controller
     {
         $validated = $this->validated($request);
         $this->authorizeArea('accommodation.create', (int) $validated['conservation_area_id']);
-        AccommodationType::create($validated);
+        $type = new AccommodationType($validated);
+        $this->applyPhoto($request, $type, 'accommodation/' . $type->conservation_area_id);
+        $type->save();
+        ActivityLog::record(ActivityLog::ACTION_RECORD_CREATED, $type, "Accommodation \"{$type->name}\" created.",
+            changes: ['after' => $type->only(self::AUDITED)]);
 
         return redirect()->route('admin.accommodation-types.index')->with('success', 'Accommodation type created.');
     }
@@ -52,7 +63,11 @@ class AccommodationTypeController extends Controller
         $validated = $this->validated($request);
         // Moving it to another area needs the same right in that area too.
         $this->authorizeArea('accommodation.edit', (int) $validated['conservation_area_id']);
-        $accommodationType->update($validated);
+        $before = $accommodationType->only(self::AUDITED);
+        $accommodationType->fill($validated);
+        $this->applyPhoto($request, $accommodationType, 'accommodation/' . $accommodationType->conservation_area_id);
+        $accommodationType->save();
+        $this->auditUpdate($accommodationType, $before, "Accommodation \"{$accommodationType->name}\" updated.");
 
         return redirect()->route('admin.accommodation-types.index')->with('success', 'Accommodation type updated.');
     }
@@ -63,6 +78,8 @@ class AccommodationTypeController extends Controller
             return back()->with('error', '"' . $accommodationType->name . '" has existing bookings and cannot be deleted.');
         }
 
+        ActivityLog::record(ActivityLog::ACTION_RECORD_DELETED, $accommodationType, "Accommodation \"{$accommodationType->name}\" deleted.",
+            changes: ['before' => $accommodationType->only(self::AUDITED)]);
         $accommodationType->delete();
 
         return redirect()->route('admin.accommodation-types.index')->with('success', 'Accommodation type deleted.');
@@ -81,9 +98,10 @@ class AccommodationTypeController extends Controller
             'price_per_night_foreigner' => 'nullable|numeric|min:0',
             'amenities' => 'nullable|string',
             'is_active' => 'boolean',
-        ]);
+        ] + $this->photoRules(), $this->photoMessages());
 
         $validated['is_active'] = $request->boolean('is_active');
+        unset($validated['photo'], $validated['remove_photo']);
 
         $validated['amenities'] = collect(explode("\n", (string) $request->input('amenities')))
             ->map(fn ($line) => trim($line))

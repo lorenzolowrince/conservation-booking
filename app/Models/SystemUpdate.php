@@ -20,12 +20,13 @@ class SystemUpdate extends Model
     public const STATUS_FAILED = 'failed';
 
     protected $fillable = [
-        'kind', 'status', 'reason', 'started_by_id', 'started_by_label', 'started_at',
+        'kind', 'status', 'reason', 'started_by_id', 'started_by_label', 'started_at', 'expected_end_at',
         'finished_at', 'finished_by_id', 'outcome', 'resolved_at', 'resolved_by_id', 'resolution_note',
     ];
 
     protected $casts = [
         'started_at' => 'datetime',
+        'expected_end_at' => 'datetime',
         'finished_at' => 'datetime',
         'resolved_at' => 'datetime',
     ];

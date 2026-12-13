@@ -43,6 +43,9 @@
             <div><dt class="text-xs text-gray-400 uppercase tracking-wide">Type</dt><dd class="font-medium">{{ $current->kindLabel() }} #{{ $current->id }}</dd></div>
             <div><dt class="text-xs text-gray-400 uppercase tracking-wide">Started</dt><dd class="font-medium">{{ $current->started_at->format('d M Y, H:i') }} ({{ $current->started_at->diffForHumans() }})</dd></div>
             <div><dt class="text-xs text-gray-400 uppercase tracking-wide">Started by</dt><dd class="font-medium">{{ $current->startedBy?->name ?? $current->started_by_label }}</dd></div>
+            @if($current->expected_end_at)
+            <div><dt class="text-xs text-gray-400 uppercase tracking-wide">Expected to finish</dt><dd class="font-medium">{{ $current->expected_end_at->copy()->timezone(SystemStatus::DISPLAY_TIMEZONE)->format('d M Y, g:i a') }} (Malaysia time)</dd></div>
+            @endif
             @if($current->reason)
             <div><dt class="text-xs text-gray-400 uppercase tracking-wide">Reason</dt><dd class="font-medium">{{ $current->reason }}</dd></div>
             @endif
@@ -87,7 +90,14 @@
             @csrf
             <label class="form-label" for="reason">Reason <span class="text-red-500">*</span></label>
             <input id="reason" type="text" name="reason" class="form-input" maxlength="255" required value="{{ old('reason') }}" placeholder="For example: server maintenance by the hosting provider">
-            <p class="text-xs text-gray-500">Public booking pauses and visitors see the notice. Staff can still create bookings. Deployments start and end this automatically; use this for other work.</p>
+            <label class="form-label" for="expected_minutes">Expected to take</label>
+            <select id="expected_minutes" name="expected_minutes" class="form-input">
+                <option value="">Not known (no time shown)</option>
+                @foreach([15 => '15 minutes', 30 => '30 minutes', 60 => '1 hour', 120 => '2 hours', 240 => '4 hours', 480 => '8 hours', 1440 => '1 day'] as $m => $l)
+                <option value="{{ $m }}" @selected((string) old('expected_minutes') === (string) $m)>{{ $l }}</option>
+                @endforeach
+            </select>
+            <p class="text-xs text-gray-500">Visitors are told the expected finishing time, worked out from this. Public booking pauses and visitors see the notice. Staff can still create bookings. Deployments start and end this automatically; use this for other work.</p>
             <button type="submit" class="btn-primary bg-amber-600 hover:bg-amber-700">Start maintenance</button>
         </form>
         @elseif($state === SystemStatus::MAINTENANCE && $current)

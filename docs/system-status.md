@@ -99,6 +99,13 @@ is refused too. Nothing is written.
 - After a failure, visitors only see a general "System maintenance" message.
   No technical detail is shown.
 
+**Estimated completion time.** When one is known, the notice adds "Expected
+to be completed by about 10:30 am (Malaysia time)." Deployments use 10 minutes
+(set `DEPLOY_ETA_MINUTES` before running the deploy script to change it); a
+Super Admin starting maintenance picks the expected length, or "Not known" to
+show no time. Once the time has passed, the notice says the work is taking a
+little longer than expected instead. After a failure no time is shown.
+
 ### Deployments (automatic)
 
 `deploy/hostinger.sh` manages this itself. The steps:

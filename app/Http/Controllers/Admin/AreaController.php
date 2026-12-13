@@ -9,6 +9,8 @@ use Illuminate\Support\Str;
 
 class AreaController extends Controller
 {
+    use \App\Http\Controllers\Concerns\RecordHelpers;
+
     public function index()
     {
         $areas = $this->access()->scope(ConservationArea::query(), auth()->user(), 'areas.view', 'id')
@@ -78,6 +80,12 @@ class AreaController extends Controller
             'contact_phone' => 'nullable|string|max:50',
             'contact_email' => 'nullable|email|max:255',
             'address' => 'nullable|string|max:1000',
+            'visitor_info' => 'nullable|string|max:5000',
+            'directions' => 'nullable|string|max:5000',
+            'latitude' => 'nullable|numeric|between:-90,90|required_with:longitude',
+            'longitude' => 'nullable|numeric|between:-180,180|required_with:latitude',
+            'highlights' => 'nullable|string|max:5000',
+            'wildlife' => 'nullable|string|max:5000',
             'area_hectares' => 'nullable|integer|min:0',
             'best_time_to_visit' => 'nullable|string|max:100',
             'difficulty_level' => 'required|in:easy,moderate,challenging',
@@ -85,7 +93,14 @@ class AreaController extends Controller
             'sort_order' => 'integer|min:0',
         ]);
 
+        foreach (['highlights', 'wildlife'] as $list) {
+            $validated[$list] = collect(preg_split('/\R/', (string) ($validated[$list] ?? '')))
+                ->map(fn ($line) => trim($line))->filter()->values()->all() ?: null;
+        }
+
+        $before = $area->only(array_keys($validated));
         $area->update($validated);
+        $this->auditUpdate($area, $before, "Conservation area {$area->short_name} updated.");
 
         return redirect()->route('admin.areas.show', $area)
             ->with('success', 'Conservation area updated.');

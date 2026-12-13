@@ -132,7 +132,31 @@ class SystemStatus
         return [
             'state' => $state,
             'blocked' => $state !== self::NORMAL,
+            'estimate' => $this->estimateText(),
         ] + self::noticeFor($state);
+    }
+
+    /** Time zone used when telling visitors the expected finishing time. */
+    public const DISPLAY_TIMEZONE = 'Asia/Kuala_Lumpur';
+
+    /**
+     * The estimated completion time, in words, when one was given for the
+     * running update or maintenance (never after a failure: there is no
+     * honest estimate then). Null when there is none.
+     */
+    public function estimateText(): ?string
+    {
+        $update = $this->current();
+        if (! $update || $update->status !== SystemUpdate::STATUS_IN_PROGRESS || ! $update->expected_end_at) {
+            return null;
+        }
+        if ($update->expected_end_at->isPast()) {
+            return 'This is taking a little longer than expected. Thank you for waiting.';
+        }
+        $at = $update->expected_end_at->copy()->timezone(self::DISPLAY_TIMEZONE);
+        $day = $at->isSameDay(now()->timezone(self::DISPLAY_TIMEZONE)) ? '' : ' on ' . $at->format('j M');
+
+        return 'Expected to be completed by about ' . $at->format('g:i a') . $day . ' (Malaysia time).';
     }
 
     // ---- changes ----------------------------------------------------------
@@ -141,9 +165,9 @@ class SystemStatus
      * Start a deployment. An earlier deployment still marked in progress
      * (the script was killed) is closed as interrupted.
      */
-    public function startDeployment(string $label, ?string $reason = null): SystemUpdate
+    public function startDeployment(string $label, ?string $reason = null, ?int $expectedMinutes = null): SystemUpdate
     {
-        return DB::transaction(function () use ($label, $reason) {
+        return DB::transaction(function () use ($label, $reason, $expectedMinutes) {
             SystemUpdate::where('status', SystemUpdate::STATUS_IN_PROGRESS)
                 ->where('kind', SystemUpdate::KIND_DEPLOYMENT)
                 ->update([
@@ -158,6 +182,7 @@ class SystemStatus
                 'reason' => $reason,
                 'started_by_label' => $label,
                 'started_at' => now(),
+                'expected_end_at' => $expectedMinutes ? now()->addMinutes($expectedMinutes) : null,
             ]);
 
             ActivityLog::record(ActivityLog::ACTION_SYSTEM_UPDATE_STARTED, $update,
@@ -223,7 +248,7 @@ class SystemStatus
         return $this->remember($update);
     }
 
-    public function startMaintenance(User $user, string $reason): SystemUpdate
+    public function startMaintenance(User $user, string $reason, ?int $expectedMinutes = null): SystemUpdate
     {
         $update = SystemUpdate::create([
             'kind' => SystemUpdate::KIND_MAINTENANCE,
@@ -232,6 +257,7 @@ class SystemStatus
             'started_by_id' => $user->id,
             'started_by_label' => $user->name,
             'started_at' => now(),
+            'expected_end_at' => $expectedMinutes ? now()->addMinutes($expectedMinutes) : null,
         ]);
 
         ActivityLog::record(ActivityLog::ACTION_SYSTEM_MAINTENANCE_STARTED, $update,

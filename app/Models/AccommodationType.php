@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AccommodationType extends Model
 {
-    use HasFactory;
+    use HasFactory, \App\Models\Concerns\HasPhoto;
 
     protected $fillable = [
         'conservation_area_id', 'name', 'type', 'description',

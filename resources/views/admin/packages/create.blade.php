@@ -6,7 +6,7 @@
 @section('content')
 
 <div class="max-w-2xl">
-    <form action="{{ route('admin.packages.store') }}" method="POST" class="space-y-5">
+    <form action="{{ route('admin.packages.store') }}" method="POST" enctype="multipart/form-data" class="space-y-5">
         @csrf
 
         @if($errors->any())
@@ -62,6 +62,19 @@
                     <input type="number" name="price_per_person_foreigner" class="form-input" step="0.01" min="0" value="{{ old('price_per_person_foreigner') }}">
                 </div>
             </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="form-label" for="f-inc">Included</label>
+                    <textarea id="f-inc" name="inclusions" rows="5" class="form-input">{{ old('inclusions', '') }}</textarea>
+                    <p class="text-xs text-gray-400 mt-1">One item per line.</p>
+                </div>
+                <div>
+                    <label class="form-label" for="f-exc">Not included</label>
+                    <textarea id="f-exc" name="exclusions" rows="5" class="form-input">{{ old('exclusions', '') }}</textarea>
+                    <p class="text-xs text-gray-400 mt-1">One item per line.</p>
+                </div>
+            </div>
+            @include('admin.partials.photo-field', ['url' => null])
             <div class="flex items-center gap-3">
                 <input type="hidden" name="is_active" value="0">
                 <input type="checkbox" name="is_active" id="is_active" value="1" class="w-4 h-4 text-forest-600 rounded" {{ old('is_active', '1') ? 'checked' : '' }}>
