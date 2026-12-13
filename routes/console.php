@@ -21,3 +21,11 @@ Schedule::command('bookings:expire-stale')
     ->skip(fn () => ! app(\App\Services\SystemStatus::class)->isNormal())
     ->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/bookings-expire.log'));
+
+// Send booking emails that could not go out straight away (mail server
+// unreachable). Hostinger has no long-running worker, so drain the queue
+// once a minute and stop.
+Schedule::command('queue:work --stop-when-empty --tries=5 --max-time=50')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/queue.log'));

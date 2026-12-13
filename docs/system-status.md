@@ -23,6 +23,12 @@ the form is sent, and again inside a database transaction that locks the
 package or accommodation. Two people therefore cannot take the last room at
 the same moment.
 
+**Pending requests are kept.** A pending booking stays pending, and keeps its
+places, until staff confirm or cancel it. There is no automatic time limit
+(`BOOKING_PENDING_HOLD_MINUTES=0`). If a limit is ever set, unconfirmed
+requests older than it are cancelled and the guest is emailed (see
+`docs/booking-emails.md`).
+
 **Duplicates.** A second active booking with the same email address, area,
 type, package or accommodation, and dates is refused. On the public site the
 guest is told to check their email or use Track Booking, and the existing

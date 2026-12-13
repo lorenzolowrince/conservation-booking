@@ -243,6 +243,13 @@
         </div>
         @endif
 
+
+        <label class="flex items-start gap-2 text-xs text-gray-600">
+            <input type="hidden" name="notify_guest" value="0">
+            <input type="checkbox" name="notify_guest" value="1" class="mt-0.5 rounded border-gray-300 text-forest-700" {{ old('notify_guest', '1') ? 'checked' : '' }}>
+            <span>Email the guest that their booking request was received</span>
+        </label>
+
         <div class="flex gap-3">
             <button type="submit" class="btn-primary">Create Booking</button>
             <a href="{{ route('admin.bookings.index') }}" class="btn-secondary">Cancel</a>

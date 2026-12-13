@@ -12,7 +12,12 @@ class ExpireStalePendingBookings extends Command
 
     public function handle(): int
     {
-        $holdMinutes = config('booking.pending_hold_minutes');
+        $holdMinutes = (int) config('booking.pending_hold_minutes');
+        if ($holdMinutes <= 0) {
+            $this->info('Pending bookings are kept until staff confirm or cancel them (no hold window).');
+
+            return self::SUCCESS;
+        }
         $cutoff = now()->subMinutes($holdMinutes);
 
         $stale = Booking::where('status', 'pending')
@@ -35,6 +40,7 @@ class ExpireStalePendingBookings extends Command
                     . "Auto-cancelled by system: pending booking exceeded the {$holdMinutes}-minute hold window."
                 );
                 $booking->save();
+                app(\App\Services\BookingMailer::class)->lapsed($booking);
             }
         }
 

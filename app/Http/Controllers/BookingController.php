@@ -11,6 +11,7 @@ use App\Services\AvailabilityService;
 use App\Services\BookingCreationService;
 use App\Services\Rates\BookingPricer;
 use App\Services\Rates\BookingRateOptions;
+use App\Services\BookingMailer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -71,6 +72,10 @@ class BookingController extends Controller
         }
 
         $this->rememberBooking($request, $booking->booking_ref);
+
+        $mailer = app(BookingMailer::class);
+        $mailer->received($booking);
+        $mailer->alertStaff($booking);
 
         return redirect()->route('booking.confirmation', $booking->booking_ref)
             ->with('success', 'Booking submitted successfully!');
@@ -184,6 +189,11 @@ class BookingController extends Controller
         $booking = Booking::where('booking_ref', $ref)
             ->with(['conservationArea', 'package', 'accommodationType', 'priceLines'])
             ->first();
+
+        // The link in a booking email is signed: it opens the booking on any device.
+        if ($booking && $request->hasValidSignature()) {
+            $this->rememberBooking($request, $booking->booking_ref);
+        }
 
         if (! $booking || ! $this->mayView($request, $booking)) {
             return redirect()->route('booking.track', ['ref' => $ref])

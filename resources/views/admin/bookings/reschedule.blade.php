@@ -78,6 +78,13 @@
             </div>
         </div>
 
+
+        <label class="flex items-start gap-2 text-xs text-gray-600">
+            <input type="hidden" name="notify_guest" value="0">
+            <input type="checkbox" name="notify_guest" value="1" class="mt-0.5 rounded border-gray-300 text-forest-700" {{ old('notify_guest', '1') ? 'checked' : '' }}>
+            <span>Email the guest the new details</span>
+        </label>
+
         <div class="flex gap-3">
             <button type="submit" class="btn-primary">Save New Dates</button>
             <a href="{{ route('admin.bookings.show', $booking) }}" class="btn-secondary">Cancel</a>

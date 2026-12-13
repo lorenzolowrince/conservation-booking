@@ -3,6 +3,24 @@
 Changes made under the Borneo Refugia master development brief (multi-area
 platform). Newest first.
 
+## Booking emails (2026-12-13)
+
+**Added**
+- The guest is emailed when a booking request is received (website or admin
+  panel), confirmed, cancelled or changed. Each email has the booking
+  details, the price and a link that opens the booking without signing in.
+- Admins of the booking's area, and Super Administrators, are emailed about
+  each new booking from the website.
+- Staff can untick "Email the guest" when creating a booking, changing its
+  status or changing its dates.
+- Every email sent, or not sent, is recorded on the booking's timeline. If the
+  mail server cannot be reached, the email is retried automatically (5 tries
+  over about 2 hours).
+
+**Changed**
+- Pending requests are no longer cancelled after 60 minutes. They stay
+  pending until staff confirm or cancel them.
+
 ## Phase 6: system-wide testing (2026-12-14)
 
 **Added**

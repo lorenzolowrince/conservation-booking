@@ -44,8 +44,12 @@ class ActivityLog extends Model
     public const ACTION_ROOMS_ASSIGNED = 'booking.rooms_assigned';
     public const ACTION_PAYMENT_RECORDED = 'payment.recorded';
     public const ACTION_PAYMENT_VOIDED = 'payment.voided';
+    public const ACTION_EMAIL_SENT = 'email.sent';
+    public const ACTION_EMAIL_FAILED = 'email.failed';
 
     public const ACTIONS = [
+        self::ACTION_EMAIL_SENT,
+        self::ACTION_EMAIL_FAILED,
         self::ACTION_BOOKING_CREATED,
         self::ACTION_BOOKING_STATUS_CHANGED,
         self::ACTION_BOOKING_RESCHEDULED,

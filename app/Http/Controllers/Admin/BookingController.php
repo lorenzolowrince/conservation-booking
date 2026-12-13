@@ -13,6 +13,7 @@ use App\Models\ConservationArea;
 use App\Models\Package;
 use App\Models\User;
 use App\Services\AvailabilityService;
+use App\Services\BookingMailer;
 use App\Services\BookingCreationService;
 use App\Services\PaymentService;
 use App\Services\RoomAssignmentService;
@@ -211,6 +212,10 @@ class BookingController extends Controller
             return back()->withInput()->withErrors(['availability' => $e->adminMessage()]);
         } catch (AvailabilityException $e) {
             return back()->withInput()->withErrors(['availability' => $e->getMessage()]);
+        }
+
+        if ($request->boolean('notify_guest', true)) {
+            app(BookingMailer::class)->received($booking);
         }
 
         return redirect()->route('admin.bookings.show', $booking)
@@ -471,6 +476,10 @@ class BookingController extends Controller
 
         $removed = app(RoomAssignmentService::class)->revalidate($booking);
 
+        if ($request->boolean('notify_guest', true) && in_array($booking->status, Booking::ACTIVE_STATUSES, true)) {
+            app(BookingMailer::class)->changed($booking);
+        }
+
         return redirect()->route('admin.bookings.show', $booking)->with('success', 'Booking rescheduled.'
             . ($removed ? ' These rooms no longer fit and were taken off: ' . implode(', ', $removed) . '. Please give rooms again.' : ''));
     }
@@ -525,6 +534,10 @@ class BookingController extends Controller
         );
 
         $removed = app(RoomAssignmentService::class)->revalidate($booking);
+
+        if ($request->boolean('notify_guest', true)) {
+            app(BookingMailer::class)->statusChanged($booking, $oldStatus);
+        }
 
         return back()->with('success', "Booking #{$booking->booking_ref} status updated to {$newStatus}."
             . ($removed ? ' Rooms released: ' . implode(', ', $removed) . '.' : ''));

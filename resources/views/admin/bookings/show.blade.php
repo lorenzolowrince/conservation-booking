@@ -212,6 +212,11 @@
             @if(auth()->user()->can('bookings.approve', $booking))
             <form action="{{ route('admin.bookings.status', $booking) }}" method="POST" class="space-y-3">
                 @csrf @method('PATCH')
+                <label class="flex items-start gap-2 text-xs text-gray-600">
+                    <input type="hidden" name="notify_guest" value="0">
+                    <input type="checkbox" name="notify_guest" value="1" class="mt-0.5 rounded border-gray-300 text-forest-700" {{ old('notify_guest', '1') ? 'checked' : '' }}>
+                    <span>Email the guest when confirmed or cancelled</span>
+                </label>
                 <div class="grid grid-cols-2 gap-2">
                     @foreach(['pending', 'confirmed', 'completed'] as $s)
                     <button type="submit" name="status" value="{{ $s }}"
