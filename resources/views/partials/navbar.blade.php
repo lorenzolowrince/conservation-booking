@@ -21,7 +21,7 @@
                 <x-brand-mark class="w-9 h-9" />
                 <span class="leading-tight">
                     <span class="block text-white font-display font-bold text-sm">Borneo Refugia Adventure</span>
-                    <span class="block text-forest-300 text-xs">Conservation Booking</span>
+                    <span class="block text-forest-300 text-xs">by Yayasan Sabah</span>
                 </span>
             </a>
 

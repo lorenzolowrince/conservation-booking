@@ -6,7 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <link rel="icon" href="/favicon.ico?v=2" sizes="any">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
-        <title>{{ config('app.name', 'Yayasan Sabah Conservation') }} — Account</title>
+        <title>Borneo Refugia Adventure — Account</title>
         <meta name="description" content="Sign in or create an account to manage your Yayasan Sabah conservation area bookings.">
         <meta name="theme-color" content="#0e1c13">
         <script>document.documentElement.classList.add('js')</script>
@@ -21,7 +21,7 @@
                 <x-brand-mark class="w-11 h-11" />
                 <span class="text-left leading-tight">
                     <span class="block text-white font-display font-semibold text-xl">Borneo Refugia Adventure</span>
-                    <span class="block text-forest-300 text-sm">Conservation Booking Portal</span>
+                    <span class="block text-forest-300 text-sm">by Yayasan Sabah</span>
                 </span>
             </a>
 

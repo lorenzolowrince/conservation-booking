@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Yayasan Sabah Conservation Areas — Rainforests of Borneo')
+@section('title', 'Borneo Refugia Adventure — Yayasan Sabah Conservation Areas of Borneo')
 @section('meta_description', "Explore and book visits to Yayasan Sabah's protected rainforests, rivers and coastline in Sabah, Borneo: Danum Valley, Maliau Basin, Imbak Canyon, Silam Coast and Taliwas River.")
 
 @php

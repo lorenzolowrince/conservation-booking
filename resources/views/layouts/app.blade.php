@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
-    <title>@yield('title', 'Yayasan Sabah Conservation') — Booking Portal</title>
+    <title>@yield('title', 'Borneo Refugia Adventure') — Booking Portal</title>
     @php
         $metaDescription = trim($__env->yieldContent('meta_description'))
             ?: "Book your conservation experience at Yayasan Sabah's pristine conservation areas in Sabah, Borneo.";
@@ -15,8 +15,8 @@
     <meta name="theme-color" content="#052e16">
     <link rel="canonical" href="{{ url()->current() }}">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Yayasan Sabah Conservation">
-    <meta property="og:title" content="@yield('title', 'Yayasan Sabah Conservation')">
+    <meta property="og:site_name" content="Borneo Refugia Adventure">
+    <meta property="og:title" content="@yield('title', 'Borneo Refugia Adventure')">
     <meta property="og:description" content="{{ $metaDescription }}">
     <meta property="og:url" content="{{ url()->current() }}">
     @hasSection('og_image')

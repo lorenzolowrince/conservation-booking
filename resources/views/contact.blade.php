@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Contact — Yayasan Sabah Conservation')
+@section('title', 'Contact — Borneo Refugia Adventure')
 @section('meta_description', "Contact Yayasan Sabah's Conservation Division by phone or email about visits, bookings and conservation programmes in Sabah, Borneo.")
 
 @php

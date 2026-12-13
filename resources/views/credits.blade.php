@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Photo credits — Yayasan Sabah Conservation')
+@section('title', 'Photo credits — Borneo Refugia Adventure')
 @section('meta_description', 'Credits and licences for the photographs used on the Yayasan Sabah conservation booking website.')
 
 @section('content')

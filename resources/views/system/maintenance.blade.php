@@ -20,7 +20,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>{{ ucwords(strtolower($title)) }} — Yayasan Sabah Conservation</title>
+    <title>{{ ucwords(strtolower($title)) }} — Borneo Refugia Adventure</title>
     <style>
         *, *::before, *::after { box-sizing: border-box; }
         html, body { margin: 0; height: 100%; }
@@ -59,7 +59,7 @@
 </head>
 <body>
     <main class="card" role="main">
-        <p class="brand">Yayasan Sabah Conservation</p>
+        <p class="brand">Borneo Refugia Adventure</p>
         <div class="spinner" role="progressbar" aria-label="Update in progress"></div>
         <h1>{{ $title }}</h1>
         <p>{{ $message }}</p>

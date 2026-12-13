@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'About — Yayasan Sabah Conservation Division')
+@section('title', 'About — Borneo Refugia Adventure')
 @section('meta_description', "Yayasan Sabah's Conservation Division protects some of Borneo's most ecologically significant rainforest, coastal and river habitats across seven conservation areas.")
 
 @section('content')

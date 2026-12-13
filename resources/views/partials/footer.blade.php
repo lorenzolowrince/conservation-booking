@@ -8,7 +8,7 @@
                     <x-brand-mark class="w-10 h-10" />
                     <span class="leading-tight">
                         <span class="block font-display font-bold text-lg">Borneo Refugia Adventure</span>
-                        <span class="block text-forest-300 text-sm">Conservation Division</span>
+                        <span class="block text-forest-300 text-sm">by Yayasan Sabah</span>
                     </span>
                 </a>
                 <p class="text-forest-100/70 text-sm leading-relaxed max-w-sm">
@@ -56,7 +56,7 @@
         </div>
 
         <div class="border-t border-white/10 mt-10 pt-6 text-sm text-forest-100/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <p>&copy; {{ date('Y') }} Yayasan Sabah Conservation Division. All rights reserved.</p>
+            <p>&copy; {{ date('Y') }} Borneo Refugia Adventure by Yayasan Sabah Conservation Division. All rights reserved.</p>
             <a href="{{ route('credits') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Photo credits</a>
         </div>
     </div>

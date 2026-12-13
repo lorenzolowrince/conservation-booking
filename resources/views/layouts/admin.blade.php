@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
-    <title>@yield('title', 'Admin') — YS Conservation Portal</title>
+    <title>@yield('title', 'Admin') — Borneo Refugia Adventure Admin</title>
     <script>document.documentElement.classList.add('js')</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
