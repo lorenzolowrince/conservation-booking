@@ -20,7 +20,7 @@
             <a href="{{ route('home') }}" class="flex items-center gap-3 group -ml-1 p-1 rounded-xl">
                 <x-brand-mark class="w-9 h-9" />
                 <span class="leading-tight">
-                    <span class="block text-white font-display font-bold text-sm">Yayasan Sabah</span>
+                    <span class="block text-white font-display font-bold text-sm">Borneo Refugia Adventure</span>
                     <span class="block text-forest-300 text-xs">Conservation Booking</span>
                 </span>
             </a>

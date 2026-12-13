@@ -21,7 +21,7 @@
             <div class="h-16 flex items-center gap-3 px-5 border-b border-forest-900">
                 <x-brand-mark class="w-8 h-8" />
                 <div>
-                    <div class="text-white font-display font-semibold text-sm leading-tight">YS Conservation</div>
+                    <div class="text-white font-display font-semibold text-sm leading-tight">Borneo Refugia Adventure</div>
                     <div class="text-forest-300 text-xs">Admin Portal</div>
                 </div>
             </div>

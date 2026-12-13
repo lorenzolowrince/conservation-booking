@@ -7,7 +7,7 @@
                 <a href="{{ route('home') }}" class="inline-flex items-center gap-3 mb-4 rounded-xl">
                     <x-brand-mark class="w-10 h-10" />
                     <span class="leading-tight">
-                        <span class="block font-display font-bold text-lg">Yayasan Sabah</span>
+                        <span class="block font-display font-bold text-lg">Borneo Refugia Adventure</span>
                         <span class="block text-forest-300 text-sm">Conservation Division</span>
                     </span>
                 </a>
