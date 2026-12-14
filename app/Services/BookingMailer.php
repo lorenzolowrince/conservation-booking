@@ -27,6 +27,9 @@ class BookingMailer
     public const LAPSED = 'lapsed';
     public const CHANGED = 'changed';
 
+    /** Subject of the "received" email when the guest is asked to pay. */
+    public const SUBJECT_PAYMENT_PENDING = 'Booking received – payment pending';
+
     public const SUBJECTS = [
         self::RECEIVED => 'We have received your booking request',
         self::CONFIRMED => 'Your booking is confirmed',

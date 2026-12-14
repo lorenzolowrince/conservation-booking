@@ -36,7 +36,7 @@ final class Catalogue
         'activities' => ['Activities', true, ['view', 'create', 'edit', 'delete'], 'Activities and attractions.'],
         'availability' => ['Availability and blocked dates', true, ['view', 'create', 'edit', 'delete'], 'Availability calendar and blocked dates.'],
         'bookings' => ['Bookings', true, ['view', 'create', 'edit', 'delete', 'approve', 'export'], 'Approve = change status (confirm, cancel, complete), assign staff and override availability.'],
-        'payments' => ['Payments', true, ['view', 'edit'], 'Payment status and payment records.'],
+        'payments' => ['Payments', true, ['view', 'edit', 'approve'], 'Payment status and payment records. Edit = record payments and refunds, and replace or remove a guest\'s receipt; Approve = confirm a payment after checking the receipt (records it and confirms the booking).'],
         'finance' => ['Financial information', true, ['view', 'export'], 'Booking value, collected payments, outstanding amounts and revenue figures.'],
         'reports' => ['Reports', true, ['view', 'export'], 'Operational reports and analytics.'],
         'quotations' => ['Quotations', true, ['view', 'create', 'edit', 'delete'], 'Quotations for customised tours.'],

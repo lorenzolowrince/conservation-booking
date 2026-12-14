@@ -142,6 +142,8 @@
 
         @include('admin.bookings.partials.rooms')
 
+        @include('admin.bookings.partials.receipt')
+
         @include('admin.bookings.partials.payments')
 
         {{-- Admin Notes --}}
@@ -212,6 +214,13 @@
             @if(auth()->user()->can('bookings.approve', $booking))
             <form action="{{ route('admin.bookings.status', $booking) }}" method="POST" class="space-y-3">
                 @csrf @method('PATCH')
+                @if($booking->status !== 'confirmed' && $booking->awaitingPayment() && auth()->user()->can('payments.approve', $booking))
+                <label class="flex items-start gap-2 text-xs text-gray-600">
+                    <input type="hidden" name="record_payment" value="0">
+                    <input type="checkbox" name="record_payment" value="1" class="mt-0.5 rounded border-gray-300 text-forest-700" @checked($booking->hasReceipt())>
+                    <span>When confirming: payment received, record {{ \App\Support\Money::rm($paymentSummary['balance']) }} as paid</span>
+                </label>
+                @endif
                 <label class="flex items-start gap-2 text-xs text-gray-600">
                     <input type="hidden" name="notify_guest" value="0">
                     <input type="checkbox" name="notify_guest" value="1" class="mt-0.5 rounded border-gray-300 text-forest-700" {{ old('notify_guest', '1') ? 'checked' : '' }}>

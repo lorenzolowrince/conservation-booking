@@ -33,7 +33,7 @@
 </div>
 @endif
 <div class="{{ $totalClass ?? 'flex justify-between font-bold text-gray-900 pt-2 border-t border-gray-200' }}">
-    <span>{{ $totalLabel ?? 'Total' }}</span><span class="text-forest-700 tabular-nums">RM {{ number_format($booking->total_amount, 2) }}</span>
+    <span>{{ $totalLabel ?? 'Total' }}</span><span class="text-forest-700 tabular-nums">{{ \App\Support\Money::rm($booking->payableAmount()) }}</span>
 </div>
 @if($toConfirm)
 <p class="text-xs text-amber-700">{{ $toConfirm }} {{ Str::plural('child', $toConfirm) }} aged 0–6: price to be confirmed by staff, not yet in the total.</p>

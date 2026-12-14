@@ -4,7 +4,7 @@
 
 | When | To | Subject |
 |---|---|---|
-| A booking is made on the website | Guest | We have received your booking request |
+| A booking is made on the website | Guest | Booking received – payment pending (with the bank details, QR and upload link; "We have received your booking request" when no price is set yet) |
 | A booking is made on the website | Admins of the area and Super Administrators | New booking {ref}: {area}, {date} |
 | Staff create a booking in the admin panel* | Guest | We have received your booking request |
 | Staff set a booking to Confirmed* | Guest | Your booking is confirmed |
@@ -24,8 +24,8 @@ Viewers do not get them. The alert's reply-to is the guest.
 The booking details (reference, area, package, accommodation, dates, guests,
 status) and the price, laid out as on the website: lines still to be priced
 say "To confirm", tax is shown where it applies, and a confirmed booking
-shows what is still due. Received emails say that payment details follow
-confirmation.
+shows what is still due. While a booking is unpaid, the received, changed and
+confirmed emails include how to pay (docs/rooms-and-payments.md).
 
 **View your booking** opens the booking's page on any device without signing
 in. The link is signed and valid for 365 days (`BOOKING_EMAIL_LINK_DAYS`). A

@@ -33,6 +33,7 @@
                     <li><a href="{{ route('enquiry.create') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Make an Enquiry</a></li>
                     <li><a href="{{ route('booking.create') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Book a Visit</a></li>
                     <li><a href="{{ route('booking.track') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Track Booking</a></li>
+                    <li><a href="{{ route('booking.payment') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Upload Payment Receipt</a></li>
                     <li><a href="{{ route('about') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">About Us</a></li>
                     <li><a href="{{ route('contact') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Contact</a></li>
                 </ul>

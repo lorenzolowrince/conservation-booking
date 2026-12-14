@@ -42,6 +42,7 @@ class Booking extends Model
         'subtotal', 'tax', 'total_amount', 'status', 'payment_status',
         'payment_method', 'special_requests', 'admin_notes',
         'confirmed_at', 'cancelled_at', 'cancellation_reason',
+        'receipt_file', 'receipt_uploaded_at', 'receipt_checked_at',
     ];
 
     protected $casts = [
@@ -49,6 +50,8 @@ class Booking extends Model
         'check_out_date' => 'date',
         'confirmed_at' => 'datetime',
         'cancelled_at' => 'datetime',
+        'receipt_uploaded_at' => 'datetime',
+        'receipt_checked_at' => 'datetime',
         'subtotal' => 'decimal:2',
         'tax' => 'decimal:2',
         'total_amount' => 'decimal:2',
@@ -176,17 +179,83 @@ class Booking extends Model
     }
 
     /**
-     * Next reference for the area and day, e.g. DVCA-20260401-0003: one more
-     * than the highest already used with that prefix (not a count, so a
-     * deleted booking can never cause a repeat). Callers creating bookings
-     * concurrently hold a lock on the area row (BookingCreationService).
+     * The amount the guest pays for this booking. Every page, email, list,
+     * total and export takes the amount from here (one row) or from
+     * PAYABLE_COLUMN (sums in SQL), so the figures always agree. It is the
+     * total worked out from the rates when the booking was made; nobody
+     * types it in.
+     */
+    public const PAYABLE_COLUMN = 'total_amount';
+
+    public function payableAmount(): float
+    {
+        return round((float) $this->{self::PAYABLE_COLUMN}, 2);
+    }
+
+    /** Sum of payableAmount() over a query, for totals. */
+    public static function sumPayable(Builder $query): float
+    {
+        return round((float) (clone $query)->sum(self::PAYABLE_COLUMN), 2);
+    }
+
+    /** Still to be paid: pending or confirmed, an amount is set, and it is not paid yet. */
+    public function awaitingPayment(): bool
+    {
+        return in_array($this->status, self::ACTIVE_STATUSES, true)
+            && $this->payableAmount() > 0 && $this->payment_status !== 'paid';
+    }
+
+    public function hasReceipt(): bool
+    {
+        return (bool) $this->receipt_file;
+    }
+
+    /**
+     * Staff's to-do list: proof of payment uploaded and not yet checked, on a
+     * booking that is still pending (or confirmed before it was paid).
+     */
+    public function scopeReceiptToCheck(Builder $query): Builder
+    {
+        return $query->whereNotNull('receipt_file')->whereNull('receipt_checked_at')
+            ->whereIn('status', self::ACTIVE_STATUSES);
+    }
+
+    public function receiptToCheck(): bool
+    {
+        return $this->hasReceipt() && ! $this->receipt_checked_at && in_array($this->status, self::ACTIVE_STATUSES, true);
+    }
+
+    /** "Jane T.": enough for the guest to recognise their booking on a public page. */
+    public function maskedName(): string
+    {
+        $parts = preg_split('/\s+/', trim((string) $this->contact_name)) ?: [];
+        $first = array_shift($parts) ?? '';
+
+        return $parts ? $first . ' ' . mb_strtoupper(mb_substr(end($parts), 0, 1)) . '.' : $first;
+    }
+
+    /** What was booked, in a few words: package, accommodation or booking type. */
+    public function itemLabel(): string
+    {
+        return $this->package?->name
+            ?? $this->accommodationType?->name
+            ?? ucfirst(str_replace('_', ' ', (string) $this->booking_type));
+    }
+
+    /**
+     * New reference, e.g. DVCA20261214A1B2C3: the area code, the date and six
+     * random hexadecimal characters. Random, so a reference cannot be guessed
+     * from another one (guests use it on the public receipt upload page and
+     * as the bank transfer description). booking_ref has a unique index;
+     * a clash is simply drawn again.
      */
     public static function generateRef(string $areaCode): string
     {
-        $prefix = strtoupper($areaCode) . '-' . now()->format('Ymd') . '-';
-        $last = static::where('booking_ref', 'like', $prefix . '%')->pluck('booking_ref')
-            ->map(fn (string $ref) => (int) substr($ref, strlen($prefix)))->max() ?? 0;
+        $prefix = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $areaCode)) . now()->format('Ymd');
+        do {
+            $ref = $prefix . strtoupper(bin2hex(random_bytes(3)));
+        } while (static::where('booking_ref', $ref)->exists());
 
-        return $prefix . str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
+        return $ref;
     }
 }

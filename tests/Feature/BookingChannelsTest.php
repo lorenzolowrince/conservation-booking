@@ -72,7 +72,7 @@ class BookingChannelsTest extends TestCase
         $this->assertSame('public', $booking->source);
         $this->assertNull($booking->created_by);
         $this->assertNull($booking->channel);
-        $this->assertMatchesRegularExpression('/^[A-Z]+-\d{8}-\d{4}$/', $booking->booking_ref);
+        $this->assertMatchesRegularExpression('/^[A-Z]+\d{8}[0-9A-F]{6}$/', $booking->booking_ref);
     }
 
     public function test_admin_booking_records_source_channel_creator_and_links_the_guest_account(): void

@@ -33,6 +33,8 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ConservationAreaController;
 use App\Http\Controllers\DestinationController;
 use App\Http\Controllers\EnquiryController;
+use App\Http\Controllers\PaymentReceiptController;
+use App\Http\Controllers\Admin\BookingReceiptController as AdminBookingReceiptController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SystemStatusPollController;
@@ -73,6 +75,11 @@ Route::prefix('booking')->name('booking.')->group(function () {
         Route::get('/calendar', [BookingController::class, 'calendar'])->name('calendar')->middleware('throttle:60,1');
         Route::get('/quote', [BookingController::class, 'quote'])->name('quote')->middleware('throttle:60,1');
         Route::post('/store', [BookingController::class, 'store'])->name('store')->middleware('throttle:20,1');
+
+        // Proof of payment (bank transfer / DuitNow QR), checked by staff.
+        Route::get('/payment', [PaymentReceiptController::class, 'show'])->name('payment')->middleware('throttle:60,1');
+        Route::post('/payment', [PaymentReceiptController::class, 'store'])->name('payment.upload')->middleware('throttle:10,1');
+        Route::get('/payment/received', [PaymentReceiptController::class, 'received'])->name('payment.received');
     });
     Route::get('/confirmation/{ref}', [BookingController::class, 'confirmation'])->name('confirmation');
     Route::get('/track', [BookingController::class, 'track'])->name('track')->middleware('throttle:30,1');
@@ -124,7 +131,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
         Route::get('/create', [AdminBookingController::class, 'create'])->name('create')->middleware('can:bookings.create');
         Route::get('/import', [AdminBookingController::class, 'importForm'])->name('import.form')->middleware('can:bookings.create');
         Route::get('/import/template', [AdminBookingController::class, 'downloadTemplate'])->name('import.template')->middleware('can:bookings.create');
+        Route::get('/export', [AdminBookingController::class, 'export'])->name('export')->middleware('can:bookings.export');
         Route::get('/{booking}', [AdminBookingController::class, 'show'])->name('show')->middleware('can:bookings.view,booking');
+        Route::get('/{booking}/receipt', [AdminBookingReceiptController::class, 'show'])->name('receipt')->middleware('can:bookings.view,booking');
         Route::get('/{booking}/reschedule', [AdminBookingController::class, 'editReschedule'])->name('reschedule.edit')->middleware('can:bookings.edit,booking');
         Route::post('/{booking}/note', [AdminBookingController::class, 'addNote'])->name('note')->middleware('can:bookings.edit,booking');
 
@@ -137,6 +146,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
             Route::patch('/{booking}/reschedule', [AdminBookingController::class, 'reschedule'])->name('reschedule')->middleware('can:bookings.edit,booking');
             Route::patch('/{booking}/details', [AdminBookingController::class, 'updateDetails'])->name('details')->middleware('can:bookings.edit,booking');
             Route::patch('/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('status')->middleware('can:bookings.approve,booking');
+            Route::post('/bulk-confirm', [AdminBookingController::class, 'bulkConfirm'])->name('bulk-confirm')->middleware('can:payments.approve');
+            Route::post('/{booking}/receipt', [AdminBookingReceiptController::class, 'store'])->name('receipt.store')->middleware('can:payments.edit,booking');
+            Route::delete('/{booking}/receipt', [AdminBookingReceiptController::class, 'destroy'])->name('receipt.destroy')->middleware('can:payments.edit,booking');
+            Route::post('/{booking}/confirm-payment', [AdminBookingReceiptController::class, 'confirm'])->name('confirm-payment')->middleware('can:payments.approve,booking');
             Route::post('/{booking}/payments', [AdminPaymentController::class, 'store'])->name('payments.store')->middleware('can:payments.edit,booking');
             Route::patch('/{booking}/payments/{payment}/void', [AdminPaymentController::class, 'void'])->name('payments.void')->middleware('can:payments.edit,booking')->scopeBindings();
             Route::put('/{booking}/rooms', [AdminBookingController::class, 'assignRooms'])->name('rooms')->middleware('can:bookings.edit,booking');

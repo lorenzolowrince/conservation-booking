@@ -5,7 +5,8 @@
         ['route' => 'services', 'label' => 'Services', 'active' => 'services'],
         ['route' => 'booking.create', 'label' => 'Book Now', 'active' => 'booking.create'],
         ['route' => 'booking.track', 'label' => 'Track Booking', 'active' => 'booking.track'],
-        ['route' => 'about', 'label' => 'About', 'active' => 'about'],
+        ['route' => 'booking.payment', 'label' => 'Upload Receipt', 'active' => 'booking.payment*'],
+        ['route' => 'about', 'label' => 'About', 'active' => 'about', 'wide' => true],
     ];
 @endphp
 <nav x-data="{ open: false, scrolled: window.scrollY > 24 }"
@@ -14,11 +15,11 @@
      :class="scrolled || open ? 'bg-forest-950/95 backdrop-blur-md shadow-lg shadow-black/10' : 'bg-forest-950'"
      class="fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow] duration-300"
      aria-label="Main">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl 2xl:max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16">
 
             {{-- Logo --}}
-            <a href="{{ route('home') }}" class="flex items-center gap-3 group -ml-1 p-1 rounded-xl">
+            <a href="{{ route('home') }}" class="flex items-center gap-3 group -ml-1 p-1 rounded-xl shrink-0">
                 <x-brand-mark class="w-9 h-9" />
                 <span class="leading-tight">
                     <span class="block text-white font-display font-bold text-sm">Borneo Refugia Adventure</span>
@@ -27,12 +28,12 @@
             </a>
 
             {{-- Desktop nav --}}
-            <ul class="hidden xl:flex items-center gap-0.5 2xl:gap-1">
+            <ul class="hidden xl:flex items-center gap-0 2xl:gap-1">
                 @foreach($navItems as $item)
                     @php($isActive = request()->routeIs($item['active']))
-                    <li>
+                    <li class="{{ ($item['wide'] ?? false) ? 'hidden 2xl:block' : '' }}">
                         <a href="{{ route($item['route']) }}" @if($isActive) aria-current="page" @endif
-                           class="relative inline-flex items-center h-10 px-2.5 2xl:px-3 rounded-lg text-sm font-medium whitespace-nowrap transition-colors
+                           class="relative inline-flex items-center h-10 px-2 2xl:px-3 rounded-lg text-sm font-medium whitespace-nowrap transition-colors
                                   {{ $isActive ? 'text-white bg-white/10' : 'text-white/75 hover:text-white hover:bg-white/5' }}">
                             {{ $item['label'] }}
                         </a>
@@ -41,9 +42,9 @@
             </ul>
 
             {{-- Desktop auth --}}
-            <div class="hidden xl:flex items-center gap-2">
+            <div class="hidden xl:flex items-center gap-1.5 2xl:gap-2">
                 <a href="{{ route('enquiry.create') }}" @if(request()->routeIs('enquiry.*')) aria-current="page" @endif
-                   class="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-sand-200 hover:bg-white text-forest-950 text-sm font-semibold transition-colors">
+                   class="inline-flex items-center gap-1.5 h-10 px-3 2xl:px-4 rounded-lg bg-sand-200 hover:bg-white text-forest-950 text-sm font-semibold whitespace-nowrap transition-colors">
                     <x-icon name="calendar" class="w-4 h-4" /> Plan Your Journey
                 </a>
                 @auth
@@ -80,7 +81,7 @@
                         </div>
                     </div>
                 @else
-                    <a href="{{ route('login') }}" class="inline-flex items-center h-10 px-3 rounded-lg text-white/80 hover:text-white hover:bg-white/5 text-sm font-medium">Log in</a>
+                    <a href="{{ route('login') }}" class="inline-flex items-center h-10 px-3 whitespace-nowrap rounded-lg text-white/80 hover:text-white hover:bg-white/5 text-sm font-medium">Log in</a>
                     <a href="{{ route('register') }}" class="inline-flex items-center h-10 px-4 bg-earth-700 hover:bg-earth-800 text-white text-sm font-semibold rounded-lg transition-colors">
                         Register
                     </a>

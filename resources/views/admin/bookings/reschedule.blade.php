@@ -12,6 +12,13 @@
         &middot; {{ $booking->num_adults }} adult(s), {{ $booking->num_children }} child(ren)
     </div>
 
+    @if($booking->payment_status === 'paid' || $booking->receipt_checked_at)
+    <div class="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+        <strong>Payment for this booking has been confirmed ({{ \App\Support\Money::rm($booking->payableAmount()) }}).</strong>
+        Rescheduling does not change the amount: if the new dates, guests or package should cost more or less, agree the difference with the guest and record it (or a refund) under Payment records.
+    </div>
+    @endif
+
     <form action="{{ route('admin.bookings.reschedule', $booking) }}" method="POST" class="space-y-5">
         @csrf @method('PATCH')
 

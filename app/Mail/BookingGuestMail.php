@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Models\Booking;
 use App\Services\BookingMailer;
 use App\Services\PaymentService;
+use App\Support\PaymentDetails;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -29,8 +30,12 @@ class BookingGuestMail extends Mailable
     {
         $area = $this->booking->conservationArea;
 
+        $subject = $this->kind === BookingMailer::RECEIVED && $this->booking->awaitingPayment()
+            ? BookingMailer::SUBJECT_PAYMENT_PENDING
+            : BookingMailer::SUBJECTS[$this->kind];
+
         return new Envelope(
-            subject: BookingMailer::SUBJECTS[$this->kind] . ' – ' . $this->booking->booking_ref,
+            subject: $subject . ' – ' . $this->booking->booking_ref,
             replyTo: $area?->contact_email ? [new Address($area->contact_email, $area->name)] : [],
         );
     }
@@ -45,6 +50,9 @@ class BookingGuestMail extends Mailable
             'area' => $b->conservationArea,
             'viewUrl' => BookingMailer::viewUrl($b),
             'money' => app(PaymentService::class)->summary($b),
+            'toPay' => $b->awaitingPayment(),
+            'qrUrl' => PaymentDetails::qrUrl(),
+            'uploadUrl' => route('booking.payment', ['ref' => $b->booking_ref]),
         ]);
     }
 }

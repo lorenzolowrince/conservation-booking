@@ -11,6 +11,12 @@ final class Money
     /** Validation rules for a rate entered by an admin: number, >= 0, at most 2 decimals. */
     public const RULES = ['numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'];
 
+    /** Money as shown to people: "RM 1,234.00". */
+    public static function rm($value): string
+    {
+        return 'RM ' . number_format(self::cents($value) / 100, 2);
+    }
+
     public static function cents($value): int
     {
         return (int) round((float) $value * 100);

@@ -1,0 +1,24 @@
+<?php
+
+/*
+ * How guests pay: bank transfer or DuitNow QR, then they upload proof of
+ * payment and staff confirm it (docs/rooms-and-payments.md). There is no
+ * online payment gateway. Set the values in the server's .env; anything left
+ * empty is simply not shown.
+ */
+return [
+    'bank_name' => env('PAYMENT_BANK_NAME', ''),
+    'account_name' => env('PAYMENT_ACCOUNT_NAME', ''),
+    'account_number' => env('PAYMENT_ACCOUNT_NUMBER', ''),
+
+    // DuitNow QR image, relative to public/. Shown only when the file exists.
+    'qr_image' => env('PAYMENT_QR_IMAGE', 'images/payment/duitnow-qr.png'),
+    // Name printed under the QR code (normally the account name).
+    'qr_payee' => env('PAYMENT_QR_PAYEE', ''),
+
+    // WhatsApp number for payment questions, any format ("+60 12-345 6789").
+    'whatsapp' => env('PAYMENT_WHATSAPP', ''),
+
+    // Proof of payment: largest file accepted, in kilobytes.
+    'receipt_max_kb' => 5120,
+];

@@ -5,11 +5,13 @@
 @php
     $status = $booking->status;
     $paid = $booking->payment_status === 'paid';
-    // Progress through the existing workflow: submitted → reviewed/confirmed → paid.
+    $toPay = $booking->awaitingPayment();
+    $receiptIn = $booking->hasReceipt();
+    // Progress: submitted → paid (receipt uploaded) → payment checked and confirmed → visit.
     $timeline = [
         ['label' => 'Request submitted', 'desc' => $booking->created_at->format('d M Y, H:i'), 'done' => true],
-        ['label' => 'Reviewed by our team', 'desc' => 'Usually within 1–2 business days', 'done' => in_array($status, ['confirmed', 'completed'])],
-        ['label' => 'Payment', 'desc' => 'Instructions are sent with your confirmation', 'done' => $paid],
+        ['label' => 'Pay and upload your receipt', 'desc' => $booking->payableAmount() > 0 ? 'Bank transfer or DuitNow QR, then upload proof of payment' : 'Our team confirms the price and sends you the amount to pay', 'done' => $paid || $receiptIn],
+        ['label' => 'Payment checked, booking confirmed', 'desc' => 'Usually within 1–2 business days of your upload', 'done' => in_array($status, ['confirmed', 'completed']) && ($paid || $booking->payableAmount() == 0)],
         ['label' => 'Your visit', 'desc' => $booking->check_in_date->format('d M Y'), 'done' => $status === 'completed'],
     ];
     $current = collect($timeline)->search(fn($s) => ! $s['done']);
@@ -27,21 +29,45 @@
 <div class="max-w-3xl mx-auto px-5 sm:px-6 lg:px-8 -mt-28 sm:-mt-32 pb-20 relative space-y-6">
 
     {{-- Reference --}}
-    <div class="panel p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-5 justify-between"
+    <div class="panel p-6 sm:p-7"
          x-data="{ copied: false, copy() { navigator.clipboard?.writeText(@js($booking->booking_ref)).then(() => { this.copied = true; setTimeout(() => this.copied = false, 2000) }) } }">
-        <div>
-            <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Booking reference</div>
-            <div class="text-2xl sm:text-3xl font-bold font-mono text-gray-900 mt-1 tracking-tight">{{ $booking->booking_ref }}</div>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-5 justify-between">
+            <div class="min-w-0">
+                <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Booking reference</div>
+                <div class="text-3xl sm:text-4xl font-bold font-mono text-gray-900 mt-1 tracking-tight break-all">{{ $booking->booking_ref }}</div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+                <span class="status-{{ $status }} text-sm px-3 py-1">{{ ucfirst($status) }}</span>
+                <button type="button" @click="copy()" x-cloak class="btn-secondary py-2 px-4 text-sm">
+                    <x-icon name="copy" class="w-4 h-4" x-show="!copied" />
+                    <x-icon name="check" class="w-4 h-4" x-show="copied" />
+                    <span x-text="copied ? 'Copied' : 'Copy'"></span>
+                </button>
+            </div>
         </div>
-        <div class="flex items-center gap-3">
-            <span class="status-{{ $status }} text-sm px-3 py-1">{{ ucfirst($status) }}</span>
-            <button type="button" @click="copy()" x-cloak class="btn-secondary py-2 px-4 text-sm">
-                <x-icon name="copy" class="w-4 h-4" x-show="!copied" />
-                <x-icon name="check" class="w-4 h-4" x-show="copied" />
-                <span x-text="copied ? 'Copied' : 'Copy'"></span>
-            </button>
-        </div>
+        @if($toPay)
+        <p class="mt-4 text-sm text-forest-900 bg-forest-50 ring-1 ring-forest-200 rounded-lg px-4 py-3 flex gap-2">
+            <x-icon name="information" class="w-5 h-5 text-forest-700" />
+            <span>Use this reference as the <strong>transfer description</strong> when you pay, so we can match your payment to your booking.</span>
+        </p>
+        @endif
     </div>
+
+    {{-- Payment --}}
+    @if($toPay)
+        @if($receiptIn && ! $booking->receipt_checked_at)
+        <div class="panel p-6 sm:p-7 flex gap-3">
+            <x-icon name="check-circle" class="w-6 h-6 text-forest-700" />
+            <div>
+                <h2 class="font-sans font-semibold text-gray-900">We have your payment receipt</h2>
+                <p class="text-sm text-gray-600 mt-1">Received {{ $booking->receipt_uploaded_at?->format('d M Y, H:i') }}. We will check it and confirm shortly.
+                    <a href="{{ route('booking.payment', ['ref' => $booking->booking_ref]) }}" class="text-forest-700 underline">Upload a different file</a></p>
+            </div>
+        </div>
+        @else
+        @include('partials.payment.how-to-pay')
+        @endif
+    @endif
 
     {{-- Progress --}}
     @if($status !== 'cancelled')
@@ -69,7 +95,7 @@
         </ol>
         <p class="text-sm text-gray-600 mt-6 pt-5 border-t border-gray-100 flex gap-2">
             <x-icon name="mail" class="w-5 h-5 text-forest-600" />
-            <span>We'll send confirmation and payment instructions to <strong class="font-semibold text-gray-900">{{ $booking->contact_email }}</strong>.</span>
+            <span>{{ $toPay ? 'We have emailed these payment details to' : 'We\'ll email updates about this booking to' }} <strong class="font-semibold text-gray-900">{{ $booking->contact_email }}</strong>{{ $toPay ? ', and we\'ll email you again once your payment is confirmed' : '' }}.</span>
         </p>
     </div>
     @endif
@@ -123,7 +149,7 @@
         @endif
 
         <div class="bg-gray-50 px-6 sm:px-7 py-5 space-y-2 border-t border-gray-100">
-            @include('bookings.price-summary', ['totalLabel' => 'Total amount', 'totalClass' => 'flex justify-between font-bold text-lg text-gray-900 pt-2 border-t border-gray-200'])
+            @include('bookings.price-summary', ['totalLabel' => $toPay ? 'Amount to pay' : 'Total amount', 'totalClass' => 'flex justify-between font-bold text-lg text-gray-900 pt-2 border-t border-gray-200'])
         </div>
     </div>
 

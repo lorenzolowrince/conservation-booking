@@ -33,7 +33,7 @@ next page load.
 | Role | Default |
 |---|---|
 | Super Administrator | Everything, in every area. Manages users, roles, permissions and settings. |
-| Administrator | Manages their areas: bookings (including status, payments, override), packages, accommodation, availability, galleries, quotations, finance, reports, audit log. Area details: view and edit (not create or delete). Visitor rates: view and edit draft cards, and activate them. System status: view only. Enquiries: view and edit. |
+| Administrator | Manages their areas: bookings (including status, payments and confirming payments, override), packages, accommodation, availability, galleries, quotations, finance, reports, audit log. Area details: view and edit (not create or delete). Visitor rates: view and edit draft cards, and activate them. System status: view only. Enquiries: view and edit. |
 | Staff | Their areas: view everything operational; create and edit bookings (not status, payments or override). Enquiries: view and edit. |
 | Management / Viewer | Their areas: view only, including reports and enquiries. No finance figures. |
 | Customer | No admin panel. |

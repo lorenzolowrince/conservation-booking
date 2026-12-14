@@ -15,7 +15,9 @@ use App\Models\User;
 use App\Services\AvailabilityService;
 use App\Services\BookingMailer;
 use App\Services\BookingCreationService;
+use App\Services\PaymentConfirmation;
 use App\Services\PaymentService;
+use App\Services\ReceiptStore;
 use App\Services\RoomAssignmentService;
 use App\Services\Rates\BookingPricer;
 use App\Services\Rates\BookingRateOptions;
@@ -29,6 +31,9 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class BookingController extends Controller
 {
+    /** Status filter value for the to-do list: proof of payment uploaded, not yet checked. */
+    public const FILTER_TO_CHECK = 'pending_receipt';
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -36,24 +41,22 @@ class BookingController extends Controller
             ->latest();
         $this->access()->scope($query, $user, 'bookings.view');
         $this->applyFilters($query, $request);
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
+        $this->applyStatus($query, $request);
 
         $bookings = $query->paginate(20)->withQueryString();
 
-        // Summary for the same filters, across all statuses.
+        // Summary for the same filters, across all statuses: count and amount
+        // (Booking::PAYABLE_COLUMN, the same figure as each row).
         $statsQuery = $this->access()->scope(Booking::query(), $user, 'bookings.view');
         $this->applyFilters($statsQuery, $request);
-        $byStatus = $statsQuery->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
-        $stats = [
-            'total' => (int) $byStatus->sum(),
-            'pending' => (int) ($byStatus['pending'] ?? 0),
-            'confirmed' => (int) ($byStatus['confirmed'] ?? 0),
-            'cancelled' => (int) ($byStatus['cancelled'] ?? 0),
-            'completed' => (int) ($byStatus['completed'] ?? 0),
-        ];
+        $byStatus = (clone $statsQuery)->selectRaw('status, COUNT(*) as n, SUM(' . Booking::PAYABLE_COLUMN . ') as amount')
+            ->groupBy('status')->get()->keyBy('status');
+        $stats = ['total' => (int) $byStatus->sum('n'), 'total_amount' => round((float) $byStatus->sum('amount'), 2)];
+        foreach (['pending', 'confirmed', 'cancelled', 'completed'] as $status) {
+            $stats[$status] = (int) ($byStatus[$status]->n ?? 0);
+            $stats[$status . '_amount'] = round((float) ($byStatus[$status]->amount ?? 0), 2);
+        }
+        $stats['to_check'] = (clone $statsQuery)->receiptToCheck()->count();
 
         $capacityDate = $request->filled('from') ? Carbon::parse($request->from)->startOfDay() : today();
         $capacity = $this->capacityOn($capacityDate, $request->integer('area') ?: null,
@@ -63,7 +66,84 @@ class BookingController extends Controller
             ->with(['packages' => fn ($q) => $q->orderBy('name'), 'accommodationTypes' => fn ($q) => $q->orderBy('name')])
             ->get();
 
-        return view('admin.bookings.index', compact('bookings', 'stats', 'capacity', 'capacityDate', 'areas'));
+        $canConfirm = $this->access()->areaIds($user, 'payments.approve') !== [];
+
+        return view('admin.bookings.index', compact('bookings', 'stats', 'capacity', 'capacityDate', 'areas', 'canConfirm'));
+    }
+
+    private function applyStatus($query, Request $request): void
+    {
+        if ($request->status === self::FILTER_TO_CHECK) {
+            $query->receiptToCheck();
+        } elseif ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+    }
+
+    /**
+     * Bulk "Confirm": confirms the payment of each selected booking that is
+     * still Pending and that the user may confirm; every other row is left
+     * as it is and counted as skipped.
+     */
+    public function bulkConfirm(Request $request, PaymentConfirmation $confirmation)
+    {
+        $data = $request->validate(['ids' => 'required|array|min:1|max:200', 'ids.*' => 'integer']);
+        $user = $request->user();
+        $confirmed = [];
+        $skipped = [];
+
+        foreach (Booking::whereIn('id', $data['ids'])->orderBy('id')->get() as $booking) {
+            if ($booking->status !== 'pending' || ! $user->can('payments.approve', $booking)) {
+                $skipped[] = $booking->booking_ref;
+                continue;
+            }
+            $result = $confirmation->confirm($booking, $user, true, via: 'bulk');
+            $result['status_changed'] ? $confirmed[] = $booking->booking_ref : $skipped[] = $booking->booking_ref;
+        }
+
+        if ($confirmed || $skipped) {
+            ActivityLog::record(ActivityLog::ACTION_BULK_CONFIRMED, null,
+                'Bulk confirm: ' . count($confirmed) . ' confirmed, ' . count($skipped) . ' skipped (not pending or not allowed).',
+                changes: ['confirmed' => $confirmed, 'skipped' => $skipped]);
+        }
+
+        return back()->with($confirmed ? 'success' : 'error',
+            count($confirmed) . ' ' . str('booking')->plural(count($confirmed)) . ' confirmed'
+            . ($skipped ? '; ' . count($skipped) . ' skipped because ' . (count($skipped) === 1 ? 'it was' : 'they were') . ' not pending (or not in your areas): ' . implode(', ', array_slice($skipped, 0, 10)) . (count($skipped) > 10 ? '…' : '') : '')
+            . '.');
+    }
+
+    /** CSV of the bookings in the list (same filters): reference, name, item, amount, status, receipt, date. */
+    public function export(Request $request)
+    {
+        $user = $request->user();
+        $query = Booking::with(['conservationArea:id,short_name,name', 'package:id,name', 'accommodationType:id,name'])->latest();
+        $this->access()->scope($query, $user, 'bookings.export');
+        $this->applyFilters($query, $request);
+        $this->applyStatus($query, $request);
+
+        ActivityLog::record(ActivityLog::ACTION_RECORD_CREATED, null, 'Bookings and payments exported as CSV.',
+            changes: ['filters' => $request->only(['search', 'status', 'source', 'area', 'type', 'resource', 'from', 'to'])]);
+
+        // A cell starting with = + - @ would run as a formula in Excel.
+        $cell = fn ($v) => is_string($v) && preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v;
+
+        return response()->streamDownload(function () use ($query, $cell) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // UTF-8 for Excel
+            fputcsv($out, ['Reference', 'Name', 'Area', 'Item', 'Amount (RM)', 'Status', 'Payment status', 'Receipt uploaded', 'Receipt checked', 'Booked on', 'Check-in']);
+            $query->chunk(500, function ($bookings) use ($out, $cell) {
+                foreach ($bookings as $b) {
+                    fputcsv($out, array_map($cell, [
+                        $b->booking_ref, $b->contact_name, $b->conservationArea?->short_name ?? $b->conservationArea?->name,
+                        $b->itemLabel(), number_format($b->payableAmount(), 2, '.', ''), ucfirst($b->status), ucfirst((string) $b->payment_status),
+                        $b->hasReceipt() ? 'Yes' : 'No', $b->receipt_checked_at ? 'Yes' : 'No',
+                        $b->created_at->format('Y-m-d'), $b->check_in_date->format('Y-m-d'),
+                    ]));
+                }
+            });
+            fclose($out);
+        }, 'bookings-payments-' . now()->format('Y-m-d') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /** Filters shared by the list and its summary (everything except status). */
@@ -516,10 +596,21 @@ class BookingController extends Controller
             }
         }
 
-        $booking->status = $newStatus;
         if ($newStatus === 'confirmed') {
-            $booking->confirmed_at = now();
-        } elseif ($newStatus === 'cancelled') {
+            // Confirming goes through the one confirmation path (status,
+            // optional payment record, a single "confirmed" email).
+            $record = $request->boolean('record_payment') && $request->user()->can('payments.approve', $booking);
+            $result = app(PaymentConfirmation::class)->confirm($booking, $request->user(), $record,
+                notifyGuest: $request->boolean('notify_guest', true));
+            $removed = app(RoomAssignmentService::class)->revalidate($booking);
+
+            return back()->with('success', ($result['status_changed'] ? "Booking #{$booking->booking_ref} confirmed." : "Booking #{$booking->booking_ref} was already confirmed.")
+                . ($result['payment'] ? ' Payment of RM ' . number_format((float) $result['payment']->amount, 2) . ' recorded.' : '')
+                . ($removed ? ' Rooms released: ' . implode(', ', $removed) . '.' : ''));
+        }
+
+        $booking->status = $newStatus;
+        if ($newStatus === 'cancelled') {
             $booking->cancelled_at = now();
             $booking->cancellation_reason = $request->reason;
         }

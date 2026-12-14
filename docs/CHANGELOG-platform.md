@@ -3,6 +3,25 @@
 Changes made under the Borneo Refugia master development brief (multi-area
 platform). Newest first.
 
+## Manual payment: bank transfer, DuitNow QR and receipt upload (2026-12-14)
+
+See `docs/rooms-and-payments.md` ("Paying by bank transfer or DuitNow QR").
+
+**Added**
+- Payment instructions on the booking confirmation page and in the
+  "Booking received – payment pending" email: amount, bank details, DuitNow QR,
+  upload link, WhatsApp.
+- Public Upload Payment Receipt page (`/booking/payment`).
+- Admin: receipts to check (alert, filter, tile), Payment Receipt card,
+  Confirm payment, bulk Confirm, CSV export. Permission `payments.approve`.
+- Migration `2026_12_14_300001`: `bookings.receipt_file`,
+  `receipt_uploaded_at`, `receipt_checked_at` (nullable; nothing existing
+  changed).
+
+**Changed**
+- New booking references are random: `DVCA20261214A1B2C3`.
+- Confirming a booking always goes through `PaymentConfirmation`.
+
 ## BRASB website: destinations, services and enquiries (2026-12-14)
 
 See `docs/enquiries.md`.

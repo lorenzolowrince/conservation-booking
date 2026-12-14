@@ -16,7 +16,7 @@
                     <div>
                         <label for="track-ref-input" class="form-label">Booking reference</label>
                         <input id="track-ref-input" type="text" name="ref" value="{{ request('ref') }}"
-                               class="form-input py-3" placeholder="e.g. DVCA-20260401-0001"
+                               class="form-input py-3" placeholder="e.g. DVCA20261214A1B2C3"
                                autocomplete="off" autocapitalize="characters" spellcheck="false" required>
                     </div>
                     <div>
@@ -28,7 +28,7 @@
                 <button type="submit" class="btn-primary justify-center py-3 mt-3 w-full sm:w-auto">
                     <x-icon name="search" class="w-5 h-5" /> Track
                 </button>
-                <p class="form-hint">The reference is on your confirmation page and in your confirmation email, e.g. DVCA-20260401-0001. Use the email address you gave when booking.</p>
+                <p class="form-hint">The reference is on your confirmation page and in your confirmation email, e.g. DVCA20261214A1B2C3. Use the email address you gave when booking.</p>
             </form>
         </div>
 
@@ -74,7 +74,7 @@
                     </div>
                     <div>
                         <div class="text-xs text-gray-500 uppercase tracking-wide mb-0.5">Total Amount</div>
-                        <div class="font-bold text-forest-700 text-lg">RM {{ number_format($booking->total_amount, 2) }}</div>
+                        <div class="font-bold text-forest-700 text-lg">{{ \App\Support\Money::rm($booking->payableAmount()) }}</div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-500 uppercase tracking-wide mb-0.5">Payment</div>
@@ -83,6 +83,21 @@
                         </span>
                     </div>
                 </div>
+
+                @if($booking->awaitingPayment())
+                <div class="rounded-xl bg-sand-50 ring-1 ring-sand-200 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+                    <p class="text-sm text-gray-700">
+                        @if($booking->receiptToCheck())
+                            We have your payment receipt ({{ $booking->receipt_uploaded_at?->format('d M Y') }}) and will confirm it shortly.
+                        @else
+                            Paid by bank transfer or DuitNow QR? Upload your receipt so we can confirm your booking.
+                        @endif
+                    </p>
+                    <a href="{{ route('booking.payment', ['ref' => $booking->booking_ref]) }}" class="btn-earth py-2 px-4 text-sm justify-center shrink-0">
+                        <x-icon name="upload" class="w-4 h-4" /> {{ $booking->receiptToCheck() ? 'Replace receipt' : 'Upload receipt' }}
+                    </a>
+                </div>
+                @endif
 
                 {{-- Status timeline --}}
                 <div class="mt-4 pt-4 border-t border-gray-100">

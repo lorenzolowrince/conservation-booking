@@ -60,6 +60,10 @@ class SystemWideTest extends TestCase
         $this->records['unit'] = \App\Models\AccommodationUnit::create(['accommodation_type_id' => $acc->id, 'conservation_area_id' => $area->id, 'name' => 'Room 1', 'is_active' => true]);
         $this->records['payment'] = Payment::create(['booking_id' => $this->records['booking']->id, 'conservation_area_id' => $area->id,
             'type' => 'payment', 'amount' => 10, 'method' => 'cash', 'paid_on' => '2030-05-01']);
+        // A receipt on the booking, so the receipt page has a file to show.
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::disk('local')->put('receipts/AAA_receipt.pdf', "%PDF-1.4\n%%EOF\n");
+        $this->records['booking']->forceFill(['receipt_file' => 'AAA_receipt.pdf', 'receipt_uploaded_at' => now()])->save();
     }
 
     protected function tearDown(): void
@@ -196,20 +200,17 @@ class SystemWideTest extends TestCase
         $this->actingAs($staff)->get(route('booking.confirmation', $ref))->assertOk();
     }
 
-    public function test_booking_references_never_repeat_after_a_deletion(): void
+    public function test_booking_references_are_random_and_never_repeat(): void
     {
         $area = $this->records['area'];
         $first = Booking::generateRef('AAA');
         Booking::factory()->create(['conservation_area_id' => $area->id, 'booking_ref' => $first]);
         $second = Booking::generateRef('AAA');
-        $b2 = Booking::factory()->create(['conservation_area_id' => $area->id, 'booking_ref' => $second]);
-        Booking::where('booking_ref', $first)->delete();
 
-        $this->assertSame('AAA-20300601-0001', $first);
-        $this->assertSame('AAA-20300601-0002', $second);
-        $this->assertSame('AAA-20300601-0003', Booking::generateRef('AAA'));
-        $this->assertSame('BBB-20300601-0001', Booking::generateRef('BBB'));
-        $this->assertNotNull($b2->fresh());
+        $this->assertMatchesRegularExpression('/^AAA20300601[0-9A-F]{6}$/', $first);
+        $this->assertMatchesRegularExpression('/^AAA20300601[0-9A-F]{6}$/', $second);
+        $this->assertNotSame($first, $second);
+        $this->assertStringStartsWith('BBB20300601', Booking::generateRef('BBB'));
     }
 
     public function test_public_json_endpoints_reveal_no_booking_details(): void

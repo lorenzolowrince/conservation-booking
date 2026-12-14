@@ -26,7 +26,7 @@ class PaymentService
             ->selectRaw('type, SUM(amount) as s')->groupBy('type')->pluck('s', 'type');
         $paid = round((float) ($sums[Payment::TYPE_PAYMENT] ?? 0), 2);
         $refunded = round((float) ($sums[Payment::TYPE_REFUND] ?? 0), 2);
-        $total = round((float) $booking->total_amount, 2);
+        $total = $booking->payableAmount();
         $net = round($paid - $refunded, 2);
 
         return ['paid' => $paid, 'refunded' => $refunded, 'net' => $net, 'total' => $total, 'balance' => round(max(0, $total - $net), 2)];
