@@ -32,7 +32,14 @@
                     <td class="px-4 py-3 font-medium text-gray-900">{{ $pkg->name }}</td>
                     <td class="px-4 py-3 text-gray-500 text-xs">{{ $pkg->conservationArea->short_name }}</td>
                     <td class="px-4 py-3 text-gray-600">{{ $pkg->duration_days }} day(s)</td>
-                    <td class="px-4 py-3 font-semibold text-forest-700">RM {{ number_format($pkg->price_per_person, 0) }}</td>
+                    <td class="px-4 py-3 font-semibold text-forest-700">
+                        @if($pkg->priced_from_rates)
+                            from RM {{ number_format($pkg->display_price, 0) }}
+                            <span class="block text-[11px] font-normal text-gray-500">Visitor Rates</span>
+                        @else
+                            RM {{ number_format($pkg->price_per_person, 0) }}
+                        @endif
+                    </td>
                     <td class="px-4 py-3 text-gray-500">{{ $pkg->min_pax }}{{ $pkg->max_pax ? '–'.$pkg->max_pax : '+' }}</td>
                     <td class="px-4 py-3">
                         <span class="badge {{ $pkg->is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">

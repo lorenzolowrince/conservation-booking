@@ -236,8 +236,17 @@
                                         <span class="sm:text-right shrink-0">
                                             @if($area->rateRoomTypes->isNotEmpty())
                                             {{-- Priced from the rate card by room type, stay and occupancy. --}}
+                                            @if($pkg->priced_from_rates && $pkg->display_price)
+                                            <span class="block text-lg font-bold text-gray-900"><span class="text-xs font-normal text-gray-500">from</span> RM {{ number_format($pkg->display_price, 0) }}</span>
+                                            <span class="block text-xs text-gray-500">per adult · Malaysian</span>
+                                            @if($pkg->display_price_foreigner)
+                                            <span class="block text-xs text-gray-500 mt-0.5">from RM {{ number_format($pkg->display_price_foreigner, 0) }} non-Malaysian</span>
+                                            @endif
+                                            <span class="block text-xs text-gray-500 mt-0.5">Varies by room type</span>
+                                            @else
                                             <span class="block text-sm font-semibold text-gray-900">Priced by room</span>
                                             <span class="block text-xs text-gray-500">Choose a room type below</span>
+                                            @endif
                                             @else
                                             <span class="block text-lg font-bold text-gray-900">RM {{ number_format($pkg->price_per_person, 0) }}</span>
                                             <span class="block text-xs text-gray-500">per adult · Malaysian</span>

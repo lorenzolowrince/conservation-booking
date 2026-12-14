@@ -336,7 +336,7 @@
                     <div class="mt-auto pt-5 flex items-center justify-between gap-3 text-sm">
                         <span class="text-gray-600">
                             @if($pkg->duration_days){{ $pkg->duration_days }} {{ Str::plural('day', $pkg->duration_days) }} · @endif
-                            from <span class="font-semibold text-gray-900">RM {{ number_format($pkg->price_per_person, 0) }}</span>
+                            from <span class="font-semibold text-gray-900">RM {{ number_format($pkg->display_price, 0) }}</span>
                         </span>
                         <x-icon name="arrow-right" class="w-4 h-4 text-forest-700 transition-transform duration-300 group-hover:translate-x-1" />
                     </div>

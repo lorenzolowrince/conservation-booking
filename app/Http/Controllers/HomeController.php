@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ConservationArea;
 use App\Models\Package;
+use App\Services\Rates\PackageDisplayPrices;
 use App\Support\Destinations;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -16,8 +17,11 @@ class HomeController extends Controller
 
         $areas = ConservationArea::active()
             ->withCount(['packages' => $activePackages])
-            ->withMin(['packages' => $activePackages], 'price_per_person')
             ->get();
+
+        // "From" prices follow Visitor Rates where the area has them.
+        $prices = app(PackageDisplayPrices::class);
+        $areas->each(fn ($a) => $a->packages_min_price_per_person = $prices->areaFrom($a));
 
         [$featured, $others] = $areas->partition(fn ($a) => $a->is_featured);
 

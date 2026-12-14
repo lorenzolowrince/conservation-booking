@@ -26,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
         // Permissions are read once per request, so a change made by a
         // Super Admin applies from the affected user's next request.
         $this->app->scoped(AccessControl::class);
+        $this->app->scoped(\App\Services\Rates\PackageDisplayPrices::class);
     }
 
     /**

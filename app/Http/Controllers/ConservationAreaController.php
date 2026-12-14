@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ConservationArea;
+use App\Services\Rates\PackageDisplayPrices;
 
 class ConservationAreaController extends Controller
 {
@@ -24,11 +25,14 @@ class ConservationAreaController extends Controller
         // The other main conservation areas, for "More to explore".
         $related = ConservationArea::active()
             ->where('id', '!=', $area->id)
-            ->withMin(['packages' => fn ($q) => $q->where('is_active', true)], 'price_per_person')
             ->get()
             ->filter(fn ($a) => $a->is_featured)
             ->take(4)
             ->values();
+
+        // "From" prices follow Visitor Rates where the area has them.
+        $prices = app(PackageDisplayPrices::class);
+        $related->each(fn ($a) => $a->packages_min_price_per_person = $prices->areaFrom($a));
 
         return view('areas.show', compact('area', 'related'));
     }

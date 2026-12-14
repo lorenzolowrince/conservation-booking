@@ -11,7 +11,7 @@
 @php
     $identity = $area->identity;
     $gallery = $area->gallery;
-    $minPrice = $area->packages->min('price_per_person');
+    $minPrice = $area->packages->map->display_price->filter()->min();
     $facts = array_filter([
         'Difficulty' => $area->difficulty_level ? ucfirst($area->difficulty_level) : null,
         'Protected area' => $area->area_hectares ? number_format($area->area_hectares).' ha' : null,
@@ -220,10 +220,14 @@
                             </div>
                             <div class="sm:w-48 shrink-0 flex sm:flex-col items-end sm:items-end justify-between gap-4 pt-5 sm:pt-0 border-t sm:border-t-0 sm:border-l border-gray-200 sm:pl-8">
                                 <div class="sm:text-right">
-                                    <div class="font-display font-semibold text-3xl text-forest-900 leading-none">RM {{ number_format($package->price_per_person, 0) }}</div>
+                                    @if($package->priced_from_rates)<div class="text-gray-500 text-xs mb-1">From</div>@endif
+                                    <div class="font-display font-semibold text-3xl text-forest-900 leading-none">RM {{ number_format($package->display_price, 0) }}</div>
                                     <div class="text-gray-500 text-xs mt-1.5">per person (Malaysian)</div>
-                                    @if($package->price_per_person_foreigner)
-                                        <div class="text-gray-600 text-sm mt-1">RM {{ number_format($package->price_per_person_foreigner, 0) }} <span class="text-xs text-gray-500">(Foreigner)</span></div>
+                                    @if($package->display_price_foreigner)
+                                        <div class="text-gray-600 text-sm mt-1">RM {{ number_format($package->display_price_foreigner, 0) }} <span class="text-xs text-gray-500">(Foreigner)</span></div>
+                                    @endif
+                                    @if($package->priced_from_rates)
+                                        <div class="text-gray-500 text-xs mt-1">Varies by room type</div>
                                     @endif
                                 </div>
                                 <a href="{{ route('booking.create', ['area' => $area->slug, 'package' => $package->id]) }}" class="btn-primary text-sm px-5 py-2.5 shrink-0">

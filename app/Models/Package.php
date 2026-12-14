@@ -28,6 +28,24 @@ class Package extends Model
         'price_per_person_foreigner' => 'decimal:2',
     ];
 
+    /** Per-person "from" price shown on the website for Malaysians (Visitor Rates if the area has them). */
+    public function getDisplayPriceAttribute(): ?float
+    {
+        return app(\App\Services\Rates\PackageDisplayPrices::class)->for($this)['local'];
+    }
+
+    /** As display_price, for non-Malaysians. */
+    public function getDisplayPriceForeignerAttribute(): ?float
+    {
+        return app(\App\Services\Rates\PackageDisplayPrices::class)->for($this)['intl'];
+    }
+
+    /** True when the shown prices come from Visitor Rates (they then vary by room and stay). */
+    public function getPricedFromRatesAttribute(): bool
+    {
+        return app(\App\Services\Rates\PackageDisplayPrices::class)->for($this)['from_rates'];
+    }
+
     public function conservationArea(): BelongsTo
     {
         return $this->belongsTo(ConservationArea::class);

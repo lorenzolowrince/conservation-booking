@@ -53,6 +53,13 @@
                     <label class="form-label">Price/Person (Foreigner)</label>
                     <input type="number" name="price_per_person_foreigner" class="form-input" step="0.01" min="0" value="{{ old('price_per_person_foreigner', $package->price_per_person_foreigner) }}">
                 </div>
+                @if($package->priced_from_rates)
+                <p class="col-span-2 text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
+                    {{ $package->conservationArea->short_name }} is priced from Visitor Rates, so the website shows and charges those prices
+                    (from RM {{ number_format($package->display_price, 2) }} Malaysian, RM {{ number_format($package->display_price_foreigner, 2) }} foreigner).
+                    The prices above are only used if the area's Package Prices are removed.
+                </p>
+                @endif
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
