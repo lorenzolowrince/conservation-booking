@@ -10,13 +10,12 @@ abstract class TestCase extends BaseTestCase
     protected function dayVisitProfile(array $overrides = []): array
     {
         return ['visit_profile' => array_merge([
-            'country' => 'Malaysia',
+            'country' => 'MY',
             'state_region' => 'Sabah',
             'age_group' => '31_45',
             'visitor_type' => 'first_time',
-            'residency' => 'local',
             'heard_from' => 'website',
-            'primary_purpose' => 'See wildlife with the family',
+            'visit_purpose' => 'family_experience',
         ], $overrides)];
     }
 }

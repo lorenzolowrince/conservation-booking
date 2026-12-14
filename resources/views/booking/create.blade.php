@@ -602,6 +602,7 @@
                             <p id="contact_nationality_error" class="form-error" x-show="fieldErrors.contact_nationality" x-text="fieldErrors.contact_nationality" x-cloak></p>
                             @error('contact_nationality')<p class="form-error">{{ $message }}</p>@enderror
                         </div>
+                        @include('booking.partials.day-visit-contact', ['isDayVisit' => $initial['type'] === 'day_trip'])
                         <div class="md:col-span-2" x-data="{ count: {{ strlen(old('special_requests', '')) }} }">
                             <div class="flex justify-between items-baseline">
                                 <label for="special_requests" class="form-label">Special requests <span class="font-normal text-gray-500">(optional)</span></label>
@@ -1229,7 +1230,8 @@ function bookingWizard(initial, catalog, startStep, rates) {
             const notes = f('special_requests');
             if (notes !== '—') rows.push({ label: 'Special requests', value: notes, step: 4 });
             if (this.isDayVisit()) {
-                rows.push({ label: 'Visitor profile', value: this.profileSummary('profile') || '—', step: 4 });
+                rows.push({ label: 'Residence & contact', value: this.profileSummary('contact') || '—', step: 4 });
+                rows.push({ label: 'About your visit', value: this.profileSummary('profile') || '—', step: 4 });
                 const prefs = this.profileSummary('activity');
                 if (prefs) rows.push({ label: 'Activity preferences', value: prefs, step: 4 });
             }
@@ -1240,9 +1242,10 @@ function bookingWizard(initial, catalog, startStep, rates) {
             const box = this.$refs.form.querySelector(`[data-profile-section="${section}"]`);
             if (!box) return '';
             return [...box.querySelectorAll('[data-profile-field]')].map((el) => {
+                if (el.style.display === 'none') return ''; // x-show hidden, e.g. "Other purpose" unless Other
                 const radio = el.querySelector('input[type=radio]:checked');
-                const select = el.querySelector('select');
-                const text = el.querySelector('input[type=text]');
+                const select = el.querySelector('select:not(:disabled)');
+                const text = el.querySelector('input[type=text]:not(:disabled)');
                 const value = radio ? radio.dataset.text
                     : select ? (select.value ? select.selectedOptions[0].text : '')
                     : (text?.value.trim() || '');

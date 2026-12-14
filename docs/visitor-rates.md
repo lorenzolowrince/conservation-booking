@@ -154,24 +154,30 @@ How the details are decided:
 
 ### Day Visit questions
 
-A Day Visit booking also asks, on the Details step, for a **visitor profile**
-and **activity preferences**. They are defined once in
-`app/Support/DayVisitProfile.php` (labels, options, which are required) and
-stored as JSON in `bookings.visit_profile`.
+A Day Visit booking also asks, on the Details step, a few questions defined
+once in `app/Support/DayVisitProfile.php` (labels, options, which are required)
+and stored as JSON in `bookings.visit_profile`. Each answer is asked once:
 
-- Required: country, state / region, age group (of the lead booker),
-  first-time or repeat visitor, residency (Local = Sabah, Domestic = elsewhere
-  in Malaysia, International), how they heard about the area, primary purpose
-  of visit.
-- Optional: preferred communication, visit purpose, preferred activity,
-  special interest, morning / afternoon / night activity, private guide,
-  transfer, preferred duration, activity flexibility.
-- Not asked again: booking ID, booking date, visit date, adults, children and
-  group size come from the booking itself.
-- Residency is for reporting only. The price still follows nationality.
-- Staff see the answers in the **Day Visit Profile** panel on the booking page.
-  The bookings CSV export has one column per question (blank for other booking
-  types). Bookings made by staff and other booking types have no profile.
+- **With the lead booker's details:** country of residence (a list of
+  countries, pre-selected from the nationality), state / region (a list of
+  Malaysian states for Malaysia, free text elsewhere), preferred communication
+  (optional).
+- **Residency is not asked.** It is worked out from country and state:
+  Sabah = Local, the rest of Malaysia (Labuan included) = Domestic, any other
+  country = International. It is for reporting only; the price still follows
+  nationality.
+- **About your visit:** age group (of the lead booker), first-time or repeat
+  visitor, how they heard about the area, main purpose of visit. "Other" asks
+  for a description.
+- **Activity preferences** (all optional): preferred activity, special
+  interest, morning / afternoon / night activity, private guide, transfer,
+  preferred duration, activity flexibility.
+- **From the booking, not asked again:** booking ID, booking date, visit date,
+  and the adults, children and group size counted on the Dates step.
+
+Staff see the answers in the **Day Visit Profile** panel on the booking page.
+The bookings CSV export has one column per question (blank for other booking
+types). Bookings made by staff and other booking types have no profile.
 
 ## 6. Quotations for customised tours
 

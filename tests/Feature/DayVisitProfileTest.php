@@ -52,7 +52,9 @@ class DayVisitProfileTest extends TestCase
     public function test_the_booking_form_asks_the_day_visit_questions(): void
     {
         $this->get(route('booking.create', ['area' => $this->imbak->slug, 'type' => 'day_trip']))->assertOk()
-            ->assertSee('Visitor profile')->assertSee('Activity preferences')
+            ->assertSee('About your visit')->assertSee('Activity preferences')
+            ->assertSee('Country of residence')->assertSee('<option value="MY"', false)->assertSee('Negeri Sembilan')
+            ->assertDontSee('name="visit_profile[residency]"', false)
             ->assertSee('name="visit_profile[age_group]"', false)
             ->assertSee('Nature / rainforest experience')->assertSee('Interpretation')
             ->assertSee('Full day');
@@ -61,8 +63,8 @@ class DayVisitProfileTest extends TestCase
     public function test_a_day_visit_stores_the_profile(): void
     {
         $this->post(route('booking.store'), $this->dayVisit() + $this->dayVisitProfile([
-            'country' => '  Malaysia ', 'preferred_contact' => 'whatsapp', 'visit_purpose' => 'birdwatching',
-            'preferred_activity' => 'birding', 'special_interest' => 'birds', 'morning_activity' => 'yes',
+            'state_region' => ' Sabah ', 'preferred_contact' => 'whatsapp', 'visit_purpose' => 'birdwatching',
+            'preferred_activity' => 'birding', 'residency' => 'international', 'special_interest' => 'birds', 'morning_activity' => 'yes',
             'night_activity' => 'no', 'private_guide' => 'yes', 'transfer' => 'no',
             'preferred_duration' => 'full_day', 'activity_flexibility' => 'flexible',
             'afternoon_activity' => '', 'unknown_field' => 'dropped',
@@ -71,7 +73,10 @@ class DayVisitProfileTest extends TestCase
         $booking = Booking::sole();
         $this->assertSame(2, $booking->num_adults);
         $this->assertSame(1, $booking->num_children);
-        $this->assertSame('Malaysia', $booking->visit_profile['country']);
+        $this->assertSame('MY', $booking->visit_profile['country']);
+        $this->assertSame('Sabah', $booking->visit_profile['state_region']);
+        $this->assertSame('local', $booking->visit_profile['residency']); // worked out, not taken from input
+        $this->assertSame('Malaysia', DayVisitProfile::display($booking->visit_profile, 'country'));
         $this->assertSame('full_day', $booking->visit_profile['preferred_duration']);
         $this->assertArrayNotHasKey('afternoon_activity', $booking->visit_profile);
         $this->assertArrayNotHasKey('unknown_field', $booking->visit_profile);
@@ -82,11 +87,17 @@ class DayVisitProfileTest extends TestCase
     {
         $this->post(route('booking.store'), $this->dayVisit())->assertSessionHasErrors([
             'visit_profile.country', 'visit_profile.state_region', 'visit_profile.age_group', 'visit_profile.visitor_type',
-            'visit_profile.residency', 'visit_profile.heard_from', 'visit_profile.primary_purpose',
+            'visit_profile.heard_from', 'visit_profile.visit_purpose',
         ]);
 
-        $this->post(route('booking.store'), $this->dayVisit() + $this->dayVisitProfile(['primary_purpose' => '']))
-            ->assertSessionHasErrors(['visit_profile.primary_purpose' => 'The primary purpose of visit field is required.']);
+        $this->post(route('booking.store'), $this->dayVisit() + $this->dayVisitProfile(['visit_purpose' => 'other']))
+            ->assertSessionHasErrors(['visit_profile.purpose_other' => 'Please describe the purpose of your visit.']);
+
+        $this->post(route('booking.store'), $this->dayVisit() + $this->dayVisitProfile(['state_region' => 'Narnia']))
+            ->assertSessionHasErrors('visit_profile.state_region'); // Malaysia: one of the states
+
+        $this->post(route('booking.store'), $this->dayVisit() + $this->dayVisitProfile(['country' => 'Malaysia']))
+            ->assertSessionHasErrors('visit_profile.country'); // a country code from the list
 
         $this->assertSame(0, Booking::count());
     }
@@ -94,10 +105,34 @@ class DayVisitProfileTest extends TestCase
     public function test_answers_must_be_one_of_the_options(): void
     {
         $this->post(route('booking.store'), $this->dayVisit() + $this->dayVisitProfile([
-            'age_group' => '99', 'residency' => 'martian', 'preferred_duration' => '3h', 'night_activity' => 'maybe',
+            'age_group' => '99', 'preferred_duration' => '3h', 'night_activity' => 'maybe',
         ]))->assertSessionHasErrors([
-            'visit_profile.age_group', 'visit_profile.residency', 'visit_profile.preferred_duration', 'visit_profile.night_activity',
+            'visit_profile.age_group', 'visit_profile.preferred_duration', 'visit_profile.night_activity',
         ]);
+    }
+
+    public function test_residency_follows_country_and_state(): void
+    {
+        $this->assertSame('local', DayVisitProfile::residency('MY', 'Sabah'));
+        $this->assertSame('domestic', DayVisitProfile::residency('MY', 'Selangor'));
+        $this->assertSame('domestic', DayVisitProfile::residency('MY', 'Labuan'));
+        $this->assertSame('international', DayVisitProfile::residency('SG', 'Central'));
+
+        $this->post(route('booking.store'), $this->dayVisit() + $this->dayVisitProfile([
+            'country' => 'GB', 'state_region' => 'Yorkshire', 'visit_purpose' => 'other', 'purpose_other' => 'School field trip',
+        ]))->assertRedirect()->assertSessionHasNoErrors();
+
+        $profile = Booking::sole()->visit_profile;
+        $this->assertSame('international', $profile['residency']);
+        $this->assertSame('School field trip', $profile['purpose_other']);
+    }
+
+    public function test_the_other_purpose_is_kept_only_for_other(): void
+    {
+        $this->post(route('booking.store'), $this->dayVisit() + $this->dayVisitProfile(['purpose_other' => 'Leftover text']))
+            ->assertRedirect();
+
+        $this->assertArrayNotHasKey('purpose_other', Booking::sole()->visit_profile);
     }
 
     public function test_other_booking_types_do_not_need_or_keep_a_profile(): void
@@ -120,7 +155,8 @@ class DayVisitProfileTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.bookings.show', $booking))->assertOk()
             ->assertSee('Day Visit Profile')->assertSee('31–45')->assertSee('First-time')
-            ->assertSee('Social media')->assertSee('See wildlife with the family')
+            ->assertSee('Social media')->assertSee('Family experience')
+            ->assertSee('Country of residence')->assertSee('Malaysia')->assertSee('Residency')->assertSee('Local')
             ->assertSee('Transfer requested')->assertSee('(2 adults, 1 child)');
 
         $csv = $this->actingAs($admin)->get(route('admin.bookings.export'))->assertOk()->streamedContent();

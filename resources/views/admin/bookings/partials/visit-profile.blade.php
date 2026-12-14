@@ -20,8 +20,8 @@
             <dd class="font-semibold">{{ $booking->num_adults + $booking->num_children }}
                 <span class="font-normal text-gray-500">({{ $booking->num_adults }} {{ Str::plural('adult', $booking->num_adults) }}, {{ $booking->num_children }} {{ $booking->num_children === 1 ? 'child' : 'children' }})</span></dd>
         </div>
-        @foreach(\App\Support\DayVisitProfile::answers($booking->visit_profile, 'profile') as $label => $answer)
-        <div class="{{ $label === 'Primary purpose of visit' ? 'col-span-2' : '' }}">
+        @foreach(\App\Support\DayVisitProfile::answers($booking->visit_profile, 'contact', 'profile') as $label => $answer)
+        <div class="{{ $label === 'Other purpose' ? 'col-span-2' : '' }}">
             <dt class="text-xs text-gray-400 uppercase tracking-wide mb-0.5">{{ $label }}</dt>
             <dd class="font-semibold break-words">{{ $answer }}</dd>
         </div>

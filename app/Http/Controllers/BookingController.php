@@ -62,7 +62,8 @@ class BookingController extends Controller
             'num_adults' => 'required|integer|min:1|max:20',
             'num_children' => 'required|integer|min:0|max:20',
             'special_requests' => 'nullable|string|max:1000',
-        ] + BookingPricer::rules() + DayVisitProfile::rules($request->input('booking_type')), [], DayVisitProfile::attributes());
+        ] + BookingPricer::rules() + DayVisitProfile::rules($request->input('booking_type'), $request->input('visit_profile')),
+            DayVisitProfile::messages(), DayVisitProfile::attributes());
 
         BookingPricer::assertOffered((int) $validated['conservation_area_id'], $validated['booking_type']);
 

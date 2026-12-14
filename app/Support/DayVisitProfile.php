@@ -5,41 +5,46 @@ namespace App\Support;
 use Illuminate\Validation\Rule;
 
 /**
- * The extra questions a guest answers when booking a Day Visit: a visitor
- * profile and activity preferences. One definition drives the booking form,
- * validation, the admin booking page and the CSV export.
+ * The extra questions a guest answers when booking a Day Visit. One definition
+ * drives the booking form, validation, the admin booking page and the CSV export.
  *
- * Booking ID, booking date, visit date and the numbers of adults and children
- * are not here: they come from the booking itself (booking_ref, created_at,
- * check_in_date, num_adults, num_children).
+ * Asked once only:
+ * - Booking ID, booking date, visit date, adults, children and group size come
+ *   from the booking itself (booking_ref, created_at, check_in_date,
+ *   num_adults, num_children).
+ * - Residency is not asked: it follows from country and state (derived()).
+ * - Visit purpose is one question; "Other" asks for a description.
  */
 class DayVisitProfile
 {
     private const YES_NO = ['yes' => 'Yes', 'no' => 'No'];
 
+    public const RESIDENCY = ['local' => 'Local', 'domestic' => 'Domestic', 'international' => 'International'];
+
     /**
-     * key => [label, type (text|select|choice), options|null, required, section].
-     * Sections: profile, activity.
+     * key => [label, type, options|null, required, section].
+     * Types: text, select, choice, country, state (dropdown for Malaysia, text
+     * elsewhere), derived (worked out, not asked).
+     * Sections: contact (with the lead booker's details), profile, activity.
      */
     public const FIELDS = [
-        'country' => ['Country', 'text', null, true, 'profile'],
-        'state_region' => ['State / Region', 'text', null, true, 'profile'],
+        'country' => ['Country of residence', 'country', null, true, 'contact'],
+        'state_region' => ['State / Region', 'state', null, true, 'contact'],
+        'preferred_contact' => ['Preferred communication', 'choice', [
+            'email' => 'Email', 'whatsapp' => 'WhatsApp',
+        ], false, 'contact'],
+        'residency' => ['Residency', 'derived', self::RESIDENCY, false, 'contact'],
+
         'age_group' => ['Age group', 'select', [
             'under_18' => 'Under 18', '18_30' => '18–30', '31_45' => '31–45', '46_60' => '46–60', 'over_60' => 'Over 60',
         ], true, 'profile'],
         'visitor_type' => ['First-time or repeat visitor', 'choice', [
             'first_time' => 'First-time', 'repeat' => 'Repeat visitor',
         ], true, 'profile'],
-        'residency' => ['Residency', 'choice', [
-            'local' => 'Local', 'domestic' => 'Domestic', 'international' => 'International',
-        ], true, 'profile'],
         'heard_from' => ['How did you hear about this area?', 'select', [
             'social_media' => 'Social media', 'friend' => 'Friend', 'website' => 'Website', 'agent' => 'Agent',
         ], true, 'profile'],
-        'preferred_contact' => ['Preferred communication', 'choice', [
-            'email' => 'Email', 'whatsapp' => 'WhatsApp',
-        ], false, 'profile'],
-        'visit_purpose' => ['Visit purpose', 'select', [
+        'visit_purpose' => ['Main purpose of visit', 'select', [
             'wildlife_observation' => 'Wildlife observation',
             'birdwatching' => 'Birdwatching',
             'photography' => 'Photography',
@@ -51,8 +56,8 @@ class DayVisitProfile
             'sightseeing' => 'General sightseeing',
             'conservation_interest' => 'Conservation interest',
             'other' => 'Other',
-        ], false, 'profile'],
-        'primary_purpose' => ['Primary purpose of visit', 'text', null, true, 'profile'],
+        ], true, 'profile'],
+        'purpose_other' => ['Other purpose', 'text', null, false, 'profile'],
 
         'preferred_activity' => ['Preferred activity', 'select', [
             'wildlife' => 'Wildlife', 'birding' => 'Birding', 'trekking' => 'Trekking',
@@ -76,10 +81,16 @@ class DayVisitProfile
 
     /** Short hints shown under a field on the booking form. */
     public const HINTS = [
-        'country' => 'Where you live.',
+        'country' => 'Where you live, which may differ from your nationality.',
         'age_group' => 'Of the lead booker.',
-        'residency' => 'Local: Sabah. Domestic: elsewhere in Malaysia. International: outside Malaysia.',
-        'primary_purpose' => 'In a few words, e.g. "See orangutans in the wild".',
+    ];
+
+    /** Names in validation messages, where the form label does not read well in a sentence. */
+    private const MESSAGE_NAMES = [
+        'country' => 'country of residence',
+        'visitor_type' => 'first-time or repeat visit',
+        'heard_from' => 'where you heard about this area',
+        'purpose_other' => 'description of your purpose',
     ];
 
     public static function fields(?string $section = null): array
@@ -89,34 +100,39 @@ class DayVisitProfile
             : array_filter(self::FIELDS, fn ($f) => $f[4] === $section);
     }
 
+    /** Fields the guest fills in (not derived), for a section. */
+    public static function asked(string $section): array
+    {
+        return array_filter(self::fields($section), fn ($f) => $f[1] !== 'derived');
+    }
+
     /**
      * Validation rules, for day visits only. Other booking types never store a
      * profile (BookingCreationService drops it), so it is not validated there.
      */
-    public static function rules(?string $bookingType): array
+    public static function rules(?string $bookingType, mixed $profile = null): array
     {
         if ($bookingType !== 'day_trip') {
             return [];
         }
+        $inMalaysia = is_array($profile) && ($profile['country'] ?? null) === Countries::MALAYSIA;
 
         $rules = ['visit_profile' => 'nullable|array'];
         foreach (self::FIELDS as $key => [$label, $type, $options, $required]) {
-            $rules["visit_profile.$key"] = array_filter([
-                $required ? 'required' : 'nullable',
-                $type === 'text' ? 'string' : null,
-                $type === 'text' ? 'max:' . ($key === 'primary_purpose' ? 255 : 100) : null,
-                $options ? Rule::in(array_keys($options)) : null,
-            ]);
+            $rules["visit_profile.$key"] = match ($type) {
+                'derived' => [],
+                'country' => ['required', Rule::in(array_keys(Countries::all()))],
+                'state' => $inMalaysia
+                    ? ['required', Rule::in(Countries::MALAYSIAN_STATES)]
+                    : ['required', 'string', 'max:100'],
+                'text' => [$key === 'purpose_other' ? 'required_if:visit_profile.visit_purpose,other' : ($required ? 'required' : 'nullable'),
+                    'nullable', 'string', 'max:255'],
+                default => [$required ? 'required' : 'nullable', Rule::in(array_keys($options))],
+            };
         }
 
-        return $rules;
+        return array_filter($rules);
     }
-
-    /** Names in validation messages, where the form label does not read well in a sentence. */
-    private const MESSAGE_NAMES = [
-        'visitor_type' => 'first-time or repeat visit',
-        'heard_from' => 'where you heard about this area',
-    ];
 
     /** Validation messages use the field labels, not "visit profile.age group". */
     public static function attributes(): array
@@ -129,18 +145,45 @@ class DayVisitProfile
         return $out;
     }
 
-    /** Only known keys, trimmed, blanks dropped. */
+    public static function messages(): array
+    {
+        return ['visit_profile.purpose_other.required_if' => 'Please describe the purpose of your visit.'];
+    }
+
+    /** Residency from where the guest lives: Sabah is local, the rest of Malaysia domestic. */
+    public static function residency(?string $country, ?string $state): ?string
+    {
+        if (! $country) {
+            return null;
+        }
+        if ($country !== Countries::MALAYSIA) {
+            return 'international';
+        }
+
+        return mb_strtolower(trim((string) $state)) === 'sabah' ? 'local' : 'domestic';
+    }
+
+    /** Only known keys, trimmed, blanks dropped; derived answers worked out here. */
     public static function clean(?array $input): ?array
     {
         if (! $input) {
             return null;
         }
         $out = [];
-        foreach (array_keys(self::FIELDS) as $key) {
+        foreach (self::FIELDS as $key => $f) {
+            if ($f[1] === 'derived') {
+                continue;
+            }
             $v = isset($input[$key]) && is_string($input[$key]) ? trim($input[$key]) : null;
             if ($v !== null && $v !== '') {
                 $out[$key] = $v;
             }
+        }
+        if (($out['visit_purpose'] ?? null) !== 'other') {
+            unset($out['purpose_other']);
+        }
+        if ($residency = self::residency($out['country'] ?? null, $out['state_region'] ?? null)) {
+            $out['residency'] = $residency;
         }
 
         return $out ?: null;
@@ -153,17 +196,20 @@ class DayVisitProfile
         if ($value === null || $value === '') {
             return null;
         }
+        if (self::FIELDS[$key][1] === 'country') {
+            return Countries::name($value);
+        }
         $options = self::FIELDS[$key][2] ?? null;
 
         return $options[$value] ?? $value;
     }
 
-    /** label => answer for every answered field of a section, in form order. */
-    public static function answers(?array $profile, ?string $section = null): array
+    /** label => answer for every answered field of the given sections, in form order. */
+    public static function answers(?array $profile, string ...$sections): array
     {
         $out = [];
-        foreach (self::fields($section) as $key => $f) {
-            if (($text = self::display($profile, $key)) !== null) {
+        foreach (self::FIELDS as $key => $f) {
+            if (($sections === [] || in_array($f[4], $sections, true)) && ($text = self::display($profile, $key)) !== null) {
                 $out[$f[0]] = $text;
             }
         }
