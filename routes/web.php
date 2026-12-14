@@ -35,6 +35,7 @@ use App\Http\Controllers\DestinationController;
 use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\PaymentReceiptController;
 use App\Http\Controllers\Admin\BookingReceiptController as AdminBookingReceiptController;
+use App\Http\Controllers\Admin\ChangelogController as AdminChangelogController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SystemStatusPollController;
@@ -175,6 +176,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
     Route::get('/reports/export', [AdminReportController::class, 'export'])->name('reports.export')->middleware('can:reports.export');
 
     // Activity log (audit trail)
+    // System Changelog
+    Route::prefix('changelog')->name('changelog.')->group(function () {
+        Route::get('/', [AdminChangelogController::class, 'index'])->name('index')->middleware('can:changelog.view');
+        Route::get('/export/{format}', [AdminChangelogController::class, 'export'])->name('export')->middleware('can:changelog.view')->where('format', 'xlsx|pdf');
+        Route::post('/', [AdminChangelogController::class, 'store'])->name('store')->middleware('can:changelog.edit');
+        Route::patch('/{entry}', [AdminChangelogController::class, 'update'])->name('update')->middleware('can:changelog.edit');
+        Route::delete('/{entry}', [AdminChangelogController::class, 'destroy'])->name('destroy')->middleware('can:changelog.edit');
+    });
+
     Route::get('/activity-log', [AdminActivityLogController::class, 'index'])->name('activity-log.index')->middleware('can:audit.view');
 
     // Conservation areas, their cover photo and gallery

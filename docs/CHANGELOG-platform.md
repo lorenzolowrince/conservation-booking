@@ -3,6 +3,15 @@
 Changes made under the Borneo Refugia master development brief (multi-area
 platform). Newest first.
 
+## System Changelog (2026-12-14)
+
+See `docs/system-changelog.md`. Admin > System Changelog lists every commit
+(synced on each deploy) and changes entered by hand, with period filters,
+summary, breakdown, Excel and PDF downloads. Permissions `changelog.view` /
+`changelog.edit`. Table `changelog_entries`. Commit messages now carry a
+`Changelog:` trailer (`CLAUDE.md`). The deploy script now reads itself in full
+before running, because the pull rewrites it.
+
 ## Manual payment: bank transfer, DuitNow QR and receipt upload (2026-12-14)
 
 See `docs/rooms-and-payments.md` ("Paying by bank transfer or DuitNow QR").

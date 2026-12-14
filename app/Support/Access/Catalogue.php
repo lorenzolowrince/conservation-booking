@@ -45,6 +45,7 @@ final class Catalogue
         'rates' => ['Visitor rates', false, ['view', 'edit', 'approve'], 'Rate cards are shared by all areas. Edit = draft cards and activating them; Approve = change prices on the active (live) card directly.'],
         'users' => ['Users and access', false, ['view', 'create', 'edit', 'delete'], 'User accounts, roles, area assignments and permissions.'],
         'settings' => ['System settings', false, ['view', 'edit'], 'System status, maintenance mode and backups.'],
+        'changelog' => ['System changelog', false, ['view', 'edit'], 'Every change made to the system, from the code history and entered by hand. View = see the page and download it; Edit = add, edit, hide and delete entries.'],
     ];
 
     /** Built-in roles: key => [name, description, admin panel?] */
@@ -66,6 +67,7 @@ final class Catalogue
             'rates' => ['view', 'edit'], // draft cards; changing the live card directly (approve) stays with Super Admins
             'settings' => ['view'], // system status page, read only
             'enquiries' => ['view', 'edit'],
+            'changelog' => ['view'],
         ],
         'staff' => [
             'areas' => ['view'], 'galleries' => ['view'], 'accommodation' => ['view'], 'units' => ['view'],

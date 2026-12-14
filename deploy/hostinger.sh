@@ -31,6 +31,9 @@
 # is switched to 8.4 by a handler line added to public/.htaccess on the server
 # only, which git is told to ignore (skip-worktree). Before pulling we restore
 # the committed file so the pull applies cleanly, then add the line back.
+# The whole script is one { ... } block, so the shell reads all of it before
+# running anything: the pull below rewrites this file while it runs.
+{
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -52,6 +55,19 @@ pull() {
     git update-index --skip-worktree public/.htaccess
 }
 
+# System Changelog (docs/system-changelog.md): add the new commits, marked as
+# deployed now. The git history is right here on the server, so it is exported
+# and synced in place. A failure only warns: it never fails the deploy.
+sync_changelog() {
+    if { $PHP artisan changelog:export --output=storage/app/changelog-export.json \
+        && $PHP artisan changelog:sync storage/app/changelog-export.json --deployed --batch="$(date +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)"; } 2>&1; then
+        :
+    else
+        echo "WARNING: the System Changelog could not be updated (the deploy itself succeeded)."
+    fi
+    rm -f storage/app/changelog-export.json
+}
+
 git fetch origin main
 CHANGED=$(git diff --name-only HEAD origin/main)
 TARGET=$(git log -1 --format='%h %s' origin/main)
@@ -60,6 +76,7 @@ if [ "${1:-}" != "--maintenance" ] && ! printf '%s\n' "$CHANGED" | grep -qE '^(d
     # Code-only change: no maintenance mode.
     pull
     $PHP artisan optimize
+    sync_changelog
     echo "Deployed $(git log -1 --oneline) (no database or package changes: no maintenance mode)"
     exit 0
 fi
@@ -116,4 +133,7 @@ curl -fsS -o /dev/null --max-time 20 "$APP_URL/up"
 $PHP artisan system:update finish --note="Deployed $(git log -1 --format='%h %s')"
 
 DONE=1
+sync_changelog
 echo "Deployed $(git log -1 --oneline). Normal operation restored."
+exit 0
+}

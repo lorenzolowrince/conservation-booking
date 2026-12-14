@@ -60,6 +60,9 @@ class SystemWideTest extends TestCase
         $this->records['unit'] = \App\Models\AccommodationUnit::create(['accommodation_type_id' => $acc->id, 'conservation_area_id' => $area->id, 'name' => 'Room 1', 'is_active' => true]);
         $this->records['payment'] = Payment::create(['booking_id' => $this->records['booking']->id, 'conservation_area_id' => $area->id,
             'type' => 'payment', 'amount' => 10, 'method' => 'cash', 'paid_on' => '2030-05-01']);
+        $this->records['format'] = 'xlsx';
+        $this->records['entry'] = \App\Models\ChangelogEntry::create(['source' => 'manual', 'committed_at' => '2030-05-01 01:00:00',
+            'title' => 'Manual change', 'summary' => 'Manual change', 'category' => 'data_ops']);
         // A receipt on the booking, so the receipt page has a file to show.
         \Illuminate\Support\Facades\Storage::fake('local');
         \Illuminate\Support\Facades\Storage::disk('local')->put('receipts/AAA_receipt.pdf', "%PDF-1.4\n%%EOF\n");

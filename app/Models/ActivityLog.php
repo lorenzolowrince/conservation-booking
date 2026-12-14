@@ -53,6 +53,10 @@ class ActivityLog extends Model
     public const ACTION_RECEIPT_REMOVED = 'payment.receipt_removed';
     public const ACTION_PAYMENT_CONFIRMED = 'payment.confirmed';
     public const ACTION_BULK_CONFIRMED = 'booking.bulk_confirmed';
+    public const ACTION_CHANGELOG_CREATED = 'changelog.created';
+    public const ACTION_CHANGELOG_UPDATED = 'changelog.updated';
+    public const ACTION_CHANGELOG_DELETED = 'changelog.deleted';
+    public const ACTION_CHANGELOG_DOWNLOADED = 'changelog.downloaded';
 
     public const ACTIONS = [
         self::ACTION_EMAIL_SENT,
@@ -100,6 +104,10 @@ class ActivityLog extends Model
         self::ACTION_RECEIPT_REMOVED,
         self::ACTION_PAYMENT_CONFIRMED,
         self::ACTION_BULK_CONFIRMED,
+        self::ACTION_CHANGELOG_CREATED,
+        self::ACTION_CHANGELOG_UPDATED,
+        self::ACTION_CHANGELOG_DELETED,
+        self::ACTION_CHANGELOG_DOWNLOADED,
     ];
 
     public $timestamps = false;
