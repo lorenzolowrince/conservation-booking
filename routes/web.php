@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\BackupController as AdminBackupController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
+use App\Http\Controllers\Admin\GrievanceController as AdminGrievanceController;
 use App\Http\Controllers\Admin\PackageController as AdminPackageController;
 use App\Http\Controllers\Admin\Rates\AddOnController as RatesAddOnController;
 use App\Http\Controllers\Admin\Rates\BookingTypeController as RatesBookingTypeController;
@@ -33,6 +34,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ConservationAreaController;
 use App\Http\Controllers\DestinationController;
 use App\Http\Controllers\EnquiryController;
+use App\Http\Controllers\GrievanceController;
 use App\Http\Controllers\PaymentReceiptController;
 use App\Http\Controllers\Admin\BookingReceiptController as AdminBookingReceiptController;
 use App\Http\Controllers\Admin\ChangelogController as AdminChangelogController;
@@ -57,6 +59,14 @@ Route::prefix('enquiry')->name('enquiry.')->middleware('system.available:public'
     Route::post('/', [EnquiryController::class, 'store'])->name('store')->middleware('throttle:5,1');
     Route::get('/sent', [EnquiryController::class, 'sent'])->name('sent');
 });
+
+// Grievance / Complaints (docs/grievances.md)
+Route::prefix('complaints')->name('grievance.')->middleware('system.available:public')->group(function () {
+    Route::get('/', [GrievanceController::class, 'create'])->name('create');
+    Route::post('/', [GrievanceController::class, 'store'])->name('store')->middleware('throttle:5,1');
+    Route::get('/submitted', [GrievanceController::class, 'submitted'])->name('submitted');
+});
+Route::get('/privacy', [GrievanceController::class, 'privacy'])->name('privacy');
 
 // Conservation Areas
 Route::prefix('areas')->name('areas.')->group(function () {
@@ -117,6 +127,18 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
     Route::put('/area-access', [AdminAccessController::class, 'updateAreas'])->name('area-access.update')->middleware('can:users.edit');
     Route::get('/rooms', [AdminAccommodationUnitController::class, 'overview'])->name('rooms.overview')->middleware('can:units.view');
     Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments.index')->middleware('can:payments.view');
+
+    // Grievance / Complaints (docs/grievances.md). Each action also checks the
+    // complaint's area in the controller (complaints with no area need All areas).
+    Route::prefix('grievances')->name('grievances.')->group(function () {
+        Route::get('/', [AdminGrievanceController::class, 'index'])->name('index')->middleware('can:grievances.view');
+        Route::get('/{grievance}', [AdminGrievanceController::class, 'show'])->name('show')->middleware('can:grievances.view');
+        Route::get('/{grievance}/attachments/{attachment}', [AdminGrievanceController::class, 'attachment'])->name('attachment')->middleware('can:grievances.view');
+        Route::patch('/{grievance}/status', [AdminGrievanceController::class, 'status'])->name('status')->middleware('can:grievances.edit');
+        Route::post('/{grievance}/remarks', [AdminGrievanceController::class, 'remark'])->name('remark')->middleware('can:grievances.edit');
+        Route::post('/{grievance}/assign', [AdminGrievanceController::class, 'assign'])->name('assign')->middleware('can:grievances.approve');
+        Route::post('/{grievance}/resolve', [AdminGrievanceController::class, 'resolve'])->name('resolve')->middleware('can:grievances.approve');
+    });
 
     // Enquiries from the website (docs/enquiries.md)
     Route::prefix('enquiries')->name('enquiries.')->group(function () {

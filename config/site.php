@@ -179,4 +179,11 @@ return [
     | ENQUIRY_NOTIFY_EMAIL in .env, e.g. a shared reservations mailbox).
     */
     'enquiry_notify' => array_values(array_filter(array_map('trim', explode(',', (string) env('ENQUIRY_NOTIFY_EMAIL', ''))))),
+
+    /*
+    | Extra addresses told about every new complaint (docs/grievances.md), besides
+    | the Super Admins and the Administrators who can manage it. Comma-separated
+    | GRIEVANCE_NOTIFY_EMAIL in .env; when unset, ENQUIRY_NOTIFY_EMAIL is used.
+    */
+    'grievance_notify' => array_values(array_filter(array_map('trim', explode(',', (string) env('GRIEVANCE_NOTIFY_EMAIL', env('ENQUIRY_NOTIFY_EMAIL', '')))))),
 ];

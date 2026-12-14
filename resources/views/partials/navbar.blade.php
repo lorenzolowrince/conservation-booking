@@ -6,6 +6,7 @@
         ['route' => 'booking.create', 'label' => 'Book Now', 'active' => 'booking.create'],
         ['route' => 'booking.track', 'label' => 'Track Booking', 'active' => 'booking.track'],
         ['route' => 'booking.payment', 'label' => 'Upload Receipt', 'active' => 'booking.payment*'],
+        ['route' => 'grievance.create', 'label' => 'Grievance / Complaints', 'active' => 'grievance.*', 'wide' => true],
         ['route' => 'about', 'label' => 'About', 'active' => 'about', 'wide' => true],
     ];
 @endphp

@@ -67,6 +67,12 @@ class SystemWideTest extends TestCase
         \Illuminate\Support\Facades\Storage::fake('local');
         \Illuminate\Support\Facades\Storage::disk('local')->put('receipts/AAA_receipt.pdf', "%PDF-1.4\n%%EOF\n");
         $this->records['booking']->forceFill(['receipt_file' => 'AAA_receipt.pdf', 'receipt_uploaded_at' => now()])->save();
+        // A complaint in the area, with an attachment to download.
+        $this->records['grievance'] = \App\Models\Grievance::create(['reference' => 'GRV-2030-000001', 'name' => 'Test Visitor', 'email' => 'visitor@example.com',
+            'phone' => '+60123456789', 'category' => 'service', 'conservation_area_id' => $area->id, 'subject' => 'Late pick-up',
+            'description' => 'The transfer was two hours late.', 'status' => 'submitted', 'priority' => 'normal']);
+        \Illuminate\Support\Facades\Storage::disk('local')->put('grievances/GRV-2030-000001/a.pdf', "%PDF-1.4\n%%EOF\n");
+        $this->records['attachment'] = $this->records['grievance']->attachments()->create(['original_name' => 'ticket.pdf', 'stored_name' => 'a.pdf', 'mime' => 'application/pdf', 'size' => 15]);
     }
 
     protected function tearDown(): void

@@ -41,6 +41,7 @@
                         ['group' => 'rates'],
                         ['route' => 'admin.bookings.index', 'match' => 'admin.bookings.*', 'can' => 'bookings.view', 'label' => 'Bookings & Reservations', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'],
                         ['route' => 'admin.enquiries.index', 'match' => 'admin.enquiries.*', 'can' => 'enquiries.view', 'label' => 'Enquiries', 'count' => 'enquiries', 'icon' => 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z'],
+                        ['route' => 'admin.grievances.index', 'match' => 'admin.grievances.*', 'can' => 'grievances.view', 'label' => 'Grievance / Complaints', 'count' => 'grievances', 'icon' => 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z'],
                         ['route' => 'admin.availability-calendar', 'match' => 'admin.availability-calendar*', 'can' => 'availability.view', 'label' => 'Availability Calendar', 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
                         ['route' => 'admin.blocked-dates.index', 'match' => 'admin.blocked-dates.*', 'can' => 'availability.view', 'label' => 'Blocked Dates', 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
                         ['route' => 'admin.payments.index', 'match' => 'admin.payments.*', 'can' => 'payments.view', 'label' => 'Payments', 'icon' => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'],
@@ -102,6 +103,9 @@
                     {{ $item['label'] }}
                     @if(($item['count'] ?? null) === 'enquiries' && ($newEnquiries = \App\Models\Enquiry::where('status', \App\Models\Enquiry::STATUS_NEW)->count()))
                         <span class="ml-auto rounded-full bg-earth-600 text-white text-[11px] font-semibold px-2 py-0.5 tabular-nums">{{ $newEnquiries }}<span class="sr-only"> new</span></span>
+                    @endif
+                    @if(($item['count'] ?? null) === 'grievances' && ($newGrievances = \App\Models\Grievance::visibleTo(auth()->user())->where('status', \App\Models\Grievance::SUBMITTED)->count()))
+                        <span class="ml-auto rounded-full bg-earth-600 text-white text-[11px] font-semibold px-2 py-0.5 tabular-nums">{{ $newGrievances }}<span class="sr-only"> new</span></span>
                     @endif
                 </a>
                 @endif

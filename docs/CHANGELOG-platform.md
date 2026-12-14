@@ -3,6 +3,15 @@
 Changes made under the Borneo Refugia master development brief (multi-area
 platform). Newest first.
 
+## Grievance & Complaints (2026-12-14)
+
+See `docs/grievances.md`. Public form at `/complaints` with attachments and a
+GRV-<year>-<number> reference; Admin > Grievance / Complaints with summary,
+filters, assignment, internal remarks, status workflow and resolution; emails
+at each step. New Privacy Notice page at `/privacy`. Permissions
+`grievances.view/edit/approve` (area-scoped). Tables `grievances`,
+`grievance_attachments`, `grievance_updates`.
+
 ## Day Visit visitor profile (2026-12-14)
 
 See `docs/visitor-rates.md` ("Day Visit questions"). Day Visit bookings ask for

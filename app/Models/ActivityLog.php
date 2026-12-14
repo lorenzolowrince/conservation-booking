@@ -57,6 +57,11 @@ class ActivityLog extends Model
     public const ACTION_CHANGELOG_UPDATED = 'changelog.updated';
     public const ACTION_CHANGELOG_DELETED = 'changelog.deleted';
     public const ACTION_CHANGELOG_DOWNLOADED = 'changelog.downloaded';
+    public const ACTION_GRIEVANCE_RECEIVED = 'grievance.received';
+    public const ACTION_GRIEVANCE_UPDATED = 'grievance.updated';
+    public const ACTION_GRIEVANCE_ASSIGNED = 'grievance.assigned';
+    public const ACTION_GRIEVANCE_RESOLVED = 'grievance.resolved';
+    public const ACTION_GRIEVANCE_ATTACHMENT_OPENED = 'grievance.attachment_opened';
 
     public const ACTIONS = [
         self::ACTION_EMAIL_SENT,
@@ -108,6 +113,11 @@ class ActivityLog extends Model
         self::ACTION_CHANGELOG_UPDATED,
         self::ACTION_CHANGELOG_DELETED,
         self::ACTION_CHANGELOG_DOWNLOADED,
+        self::ACTION_GRIEVANCE_RECEIVED,
+        self::ACTION_GRIEVANCE_UPDATED,
+        self::ACTION_GRIEVANCE_ASSIGNED,
+        self::ACTION_GRIEVANCE_RESOLVED,
+        self::ACTION_GRIEVANCE_ATTACHMENT_OPENED,
     ];
 
     public $timestamps = false;

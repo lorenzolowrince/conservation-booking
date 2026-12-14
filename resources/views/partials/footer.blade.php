@@ -36,6 +36,7 @@
                     <li><a href="{{ route('booking.payment') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Upload Payment Receipt</a></li>
                     <li><a href="{{ route('about') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">About Us</a></li>
                     <li><a href="{{ route('contact') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Contact</a></li>
+                    <li><a href="{{ route('grievance.create') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Grievance / Complaints</a></li>
                 </ul>
             </nav>
 
@@ -68,7 +69,10 @@
 
         <div class="border-t border-white/10 mt-10 pt-6 text-sm text-forest-100/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <p>&copy; {{ date('Y') }} Borneo Refugia Adventure by Yayasan Sabah Conservation Division. All rights reserved.</p>
-            <a href="{{ route('credits') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Photo credits</a>
+            <span class="flex gap-5">
+                <a href="{{ route('privacy') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Privacy Notice</a>
+                <a href="{{ route('credits') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Photo credits</a>
+            </span>
         </div>
     </div>
 </footer>

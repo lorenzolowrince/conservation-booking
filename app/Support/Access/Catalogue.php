@@ -41,6 +41,7 @@ final class Catalogue
         'reports' => ['Reports', true, ['view', 'export'], 'Operational reports and analytics.'],
         'quotations' => ['Quotations', true, ['view', 'create', 'edit', 'delete'], 'Quotations for customised tours.'],
         'enquiries' => ['Enquiries', false, ['view', 'edit', 'delete'], 'Enquiries sent from the website (travel plans, Kawag Danum, transport, collaborations). Edit = change status and add notes. Enquiries are not tied to an area.'],
+        'grievances' => ['Grievances and complaints', true, ['view', 'edit', 'approve'], 'Complaints sent from the website. Edit = add internal remarks and move a complaint through review (Under review, In progress, Awaiting information). Approve = assign officers, set priority, resolve, close and reopen. Complaints with no conservation area need "All areas". Complaints cannot be deleted.'],
         'audit' => ['Audit log', true, ['view'], 'Users see entries for their own areas; entries not tied to an area need "All areas".'],
         'rates' => ['Visitor rates', false, ['view', 'edit', 'approve'], 'Rate cards are shared by all areas. Edit = draft cards and activating them; Approve = change prices on the active (live) card directly.'],
         'users' => ['Users and access', false, ['view', 'create', 'edit', 'delete'], 'User accounts, roles, area assignments and permissions.'],
@@ -67,6 +68,7 @@ final class Catalogue
             'rates' => ['view', 'edit'], // draft cards; changing the live card directly (approve) stays with Super Admins
             'settings' => ['view'], // system status page, read only
             'enquiries' => ['view', 'edit'],
+            'grievances' => '*',
             'changelog' => ['view'],
         ],
         'staff' => [
@@ -74,12 +76,14 @@ final class Catalogue
             'packages' => ['view'], 'activities' => ['view'], 'availability' => ['view'],
             'bookings' => ['view', 'create', 'edit'], 'quotations' => ['view'],
             'enquiries' => ['view', 'edit'],
+            'grievances' => ['view', 'edit'],
         ],
         'viewer' => [
             'areas' => ['view'], 'galleries' => ['view'], 'accommodation' => ['view'], 'units' => ['view'],
             'packages' => ['view'], 'activities' => ['view'], 'availability' => ['view'],
             'bookings' => ['view'], 'quotations' => ['view'], 'reports' => ['view'],
             'enquiries' => ['view'],
+            'grievances' => ['view'],
         ],
         'user' => [],
     ];
