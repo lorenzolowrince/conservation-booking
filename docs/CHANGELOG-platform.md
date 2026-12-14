@@ -3,6 +3,13 @@
 Changes made under the Borneo Refugia master development brief (multi-area
 platform). Newest first.
 
+## Day Visit visitor profile (2026-12-14)
+
+See `docs/visitor-rates.md` ("Day Visit questions"). Day Visit bookings ask for
+a visitor profile and activity preferences on the Details step; staff see them
+on the booking page and in the CSV export. Migration `2026_12_14_500001` adds
+`bookings.visit_profile` (nullable JSON).
+
 ## System Changelog (2026-12-14)
 
 See `docs/system-changelog.md`. Admin > System Changelog lists every commit

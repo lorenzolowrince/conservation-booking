@@ -142,6 +142,8 @@
 
         @include('admin.bookings.partials.rooms')
 
+        @include('admin.bookings.partials.visit-profile')
+
         @include('admin.bookings.partials.receipt')
 
         @include('admin.bookings.partials.payments')

@@ -38,7 +38,7 @@
         1 => ['conservation_area_id'],
         2 => ['booking_type', 'package_id', 'accommodation_type_id', 'rate_room_type_id'],
         3 => ['check_in_date', 'check_out_date', 'num_adults', 'num_children', 'availability', 'pax_', 'visitors', 'addons'],
-        4 => ['contact_name', 'contact_email', 'contact_phone', 'contact_nationality', 'special_requests'],
+        4 => ['contact_name', 'contact_email', 'contact_phone', 'contact_nationality', 'special_requests', 'visit_profile'],
     ];
     $startStep = null;
     foreach ($stepFields as $n => $fields) {
@@ -613,6 +613,8 @@
                             @error('special_requests')<p class="form-error">{{ $message }}</p>@enderror
                         </div>
                     </div>
+
+                    @include('booking.partials.day-visit-profile', ['isDayVisit' => $initial['type'] === 'day_trip'])
                 </section>
 
                 {{-- ---------- Step 5: Review ---------- --}}
@@ -1223,7 +1225,26 @@ function bookingWizard(initial, catalog, startStep, rates) {
             ];
             const notes = f('special_requests');
             if (notes !== '—') rows.push({ label: 'Special requests', value: notes, step: 4 });
+            if (this.isDayVisit()) {
+                rows.push({ label: 'Visitor profile', value: this.profileSummary('profile') || '—', step: 4 });
+                const prefs = this.profileSummary('activity');
+                if (prefs) rows.push({ label: 'Activity preferences', value: prefs, step: 4 });
+            }
             return rows;
+        },
+        // "Label: answer · Label: answer" for the answered day-visit questions of a section.
+        profileSummary(section) {
+            const box = this.$refs.form.querySelector(`[data-profile-section="${section}"]`);
+            if (!box) return '';
+            return [...box.querySelectorAll('[data-profile-field]')].map((el) => {
+                const radio = el.querySelector('input[type=radio]:checked');
+                const select = el.querySelector('select');
+                const text = el.querySelector('input[type=text]');
+                const value = radio ? radio.dataset.text
+                    : select ? (select.value ? select.selectedOptions[0].text : '')
+                    : (text?.value.trim() || '');
+                return value ? `${el.dataset.label.replace(/\?$/, '')}: ${value}` : '';
+            }).filter(Boolean).join(' · ');
         },
     };
 }

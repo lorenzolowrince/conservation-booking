@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\ConservationArea;
 use App\Services\Rates\BookingPricer;
+use App\Support\DayVisitProfile;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
@@ -128,6 +129,8 @@ class BookingCreationService
                 'status' => $data['status'] ?? 'pending',
                 'payment_status' => $data['payment_status'] ?? 'unpaid',
                 'special_requests' => $data['special_requests'] ?? null,
+                'visit_profile' => ($data['booking_type'] ?? null) === 'day_trip'
+                    ? DayVisitProfile::clean($data['visit_profile'] ?? null) : null,
             ]);
 
             // Snapshot of the unit prices used, so later rate changes never

@@ -152,6 +152,27 @@ How the details are decided:
   bookings the tax shown is the SST and tourism tax already included in the
   package prices.
 
+### Day Visit questions
+
+A Day Visit booking also asks, on the Details step, for a **visitor profile**
+and **activity preferences**. They are defined once in
+`app/Support/DayVisitProfile.php` (labels, options, which are required) and
+stored as JSON in `bookings.visit_profile`.
+
+- Required: country, state / region, age group (of the lead booker),
+  first-time or repeat visitor, residency (Local = Sabah, Domestic = elsewhere
+  in Malaysia, International), how they heard about the area, primary purpose
+  of visit.
+- Optional: preferred communication, visit purpose, preferred activity,
+  special interest, morning / afternoon / night activity, private guide,
+  transfer, preferred duration, activity flexibility.
+- Not asked again: booking ID, booking date, visit date, adults, children and
+  group size come from the booking itself.
+- Residency is for reporting only. The price still follows nationality.
+- Staff see the answers in the **Day Visit Profile** panel on the booking page.
+  The bookings CSV export has one column per question (blank for other booking
+  types). Bookings made by staff and other booking types have no profile.
+
 ## 6. Quotations for customised tours
 
 1. **Create:** under **Quotations › New quotation**, enter:

@@ -43,6 +43,7 @@ class Booking extends Model
         'payment_method', 'special_requests', 'admin_notes',
         'confirmed_at', 'cancelled_at', 'cancellation_reason',
         'receipt_file', 'receipt_uploaded_at', 'receipt_checked_at',
+        'visit_profile',
     ];
 
     protected $casts = [
@@ -52,6 +53,7 @@ class Booking extends Model
         'cancelled_at' => 'datetime',
         'receipt_uploaded_at' => 'datetime',
         'receipt_checked_at' => 'datetime',
+        'visit_profile' => 'array',
         'subtotal' => 'decimal:2',
         'tax' => 'decimal:2',
         'total_amount' => 'decimal:2',

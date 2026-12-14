@@ -9,6 +9,7 @@ use App\Imports\BookingsImport;
 use App\Models\AccommodationType;
 use App\Models\ActivityLog;
 use App\Models\Booking;
+use App\Support\DayVisitProfile;
 use App\Models\ConservationArea;
 use App\Models\Package;
 use App\Models\User;
@@ -131,14 +132,19 @@ class BookingController extends Controller
         return response()->streamDownload(function () use ($query, $cell) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // UTF-8 for Excel
-            fputcsv($out, ['Reference', 'Name', 'Area', 'Item', 'Amount (RM)', 'Status', 'Payment status', 'Receipt uploaded', 'Receipt checked', 'Booked on', 'Check-in']);
-            $query->chunk(500, function ($bookings) use ($out, $cell) {
+            // Day Visit profile answers follow, one column each (blank for other bookings).
+            $profileKeys = array_keys(DayVisitProfile::FIELDS);
+            fputcsv($out, ['Reference', 'Name', 'Area', 'Item', 'Amount (RM)', 'Status', 'Payment status', 'Receipt uploaded', 'Receipt checked', 'Booked on', 'Check-in',
+                'Adults', 'Children', ...array_map(fn ($k) => DayVisitProfile::FIELDS[$k][0], $profileKeys)]);
+            $query->chunk(500, function ($bookings) use ($out, $cell, $profileKeys) {
                 foreach ($bookings as $b) {
                     fputcsv($out, array_map($cell, [
                         $b->booking_ref, $b->contact_name, $b->conservationArea?->short_name ?? $b->conservationArea?->name,
                         $b->itemLabel(), number_format($b->payableAmount(), 2, '.', ''), ucfirst($b->status), ucfirst((string) $b->payment_status),
                         $b->hasReceipt() ? 'Yes' : 'No', $b->receipt_checked_at ? 'Yes' : 'No',
                         $b->created_at->format('Y-m-d'), $b->check_in_date->format('Y-m-d'),
+                        $b->num_adults, $b->num_children,
+                        ...array_map(fn ($k) => DayVisitProfile::display($b->visit_profile, $k) ?? '', $profileKeys),
                     ]));
                 }
             });

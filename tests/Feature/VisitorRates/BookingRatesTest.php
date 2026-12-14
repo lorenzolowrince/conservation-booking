@@ -198,7 +198,7 @@ class BookingRatesTest extends TestCase
         $this->assertGreaterThan($local['total'], $foreign['total']);
         $this->assertStringContainsString('(free)', collect($local['lines'])->pluck('description')->implode(' '));
 
-        $this->post(route('booking.store'), $data + $this->contact())->assertRedirect();
+        $this->post(route('booking.store'), $data + $this->contact() + $this->dayVisitProfile())->assertRedirect();
         $booking = Booking::latest('id')->first();
         $this->assertSame('2026-07-10', $booking->check_out_date->toDateString()); // same-day visit
         $this->assertSame(4, $booking->num_adults);   // adult, senior, OKU
@@ -225,7 +225,7 @@ class BookingRatesTest extends TestCase
         $this->post(route('booking.store'), [
             'conservation_area_id' => $this->danum->id, 'booking_type' => 'day_trip',
             'check_in_date' => '2026-07-10', 'num_adults' => 2, 'num_children' => 0, 'contact_nationality' => 'Malaysian',
-        ] + $this->contact())->assertSessionHasErrors('booking_type');
+        ] + $this->contact() + $this->dayVisitProfile())->assertSessionHasErrors('booking_type');
     }
 
     public function test_customised_tour_is_a_quotation_request(): void

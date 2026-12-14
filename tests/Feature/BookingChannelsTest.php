@@ -160,7 +160,7 @@ class BookingChannelsTest extends TestCase
 
     public function test_duplicate_check_applies_to_day_visits_without_capacity(): void
     {
-        $data = $this->payload(['booking_type' => 'day_trip', 'accommodation_type_id' => null, 'check_out_date' => '2026-07-10', 'num_adults' => 2]);
+        $data = $this->payload(['booking_type' => 'day_trip', 'accommodation_type_id' => null, 'check_out_date' => '2026-07-10', 'num_adults' => 2]) + $this->dayVisitProfile();
 
         $this->post(route('booking.store'), $data)->assertRedirect();
         $this->post(route('booking.store'), $data)->assertSessionHasErrors('availability');

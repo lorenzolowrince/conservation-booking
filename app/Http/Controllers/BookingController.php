@@ -12,6 +12,7 @@ use App\Services\BookingCreationService;
 use App\Services\Rates\BookingPricer;
 use App\Services\Rates\BookingRateOptions;
 use App\Services\BookingMailer;
+use App\Support\DayVisitProfile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -61,7 +62,7 @@ class BookingController extends Controller
             'num_adults' => 'required|integer|min:1|max:20',
             'num_children' => 'required|integer|min:0|max:20',
             'special_requests' => 'nullable|string|max:1000',
-        ] + BookingPricer::rules());
+        ] + BookingPricer::rules() + DayVisitProfile::rules($request->input('booking_type')), [], DayVisitProfile::attributes());
 
         BookingPricer::assertOffered((int) $validated['conservation_area_id'], $validated['booking_type']);
 
