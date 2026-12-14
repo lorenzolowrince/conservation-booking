@@ -49,38 +49,7 @@
                     <x-icon name="calendar" class="w-4 h-4" /> Plan Your Journey
                 </a>
                 @auth
-                    @if(auth()->user()->canAccessAdminPanel())
-                        <a href="{{ route('admin.dashboard') }}" class="inline-flex items-center h-10 px-3.5 bg-earth-700 hover:bg-earth-800 rounded-lg text-white text-sm font-semibold transition-colors">
-                            Admin Portal
-                        </a>
-                    @endif
-                    <div x-data="{ userMenu: false }" class="relative" @keydown.escape="userMenu = false">
-                        <button type="button" @click="userMenu = !userMenu" :aria-expanded="userMenu" aria-haspopup="menu"
-                                class="flex items-center gap-2 h-10 pl-1 pr-2 rounded-lg text-white/80 hover:text-white hover:bg-white/5 text-sm font-medium">
-                            <span class="w-8 h-8 bg-forest-600 rounded-full flex items-center justify-center text-white text-xs font-bold" aria-hidden="true">
-                                {{ mb_substr(auth()->user()->name, 0, 1) }}
-                            </span>
-                            <span class="hidden 2xl:block max-w-[10rem] truncate">{{ auth()->user()->name }}</span>
-                            <span class="sr-only 2xl:hidden">Account menu</span>
-                            <x-icon name="chevron-down" class="w-4 h-4" />
-                        </button>
-                        <div x-show="userMenu" x-cloak @click.outside="userMenu = false" x-transition.origin.top.right role="menu"
-                             class="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-xl ring-1 ring-black/5 py-1.5 z-50">
-                            <a href="{{ route('booking.my-bookings') }}" role="menuitem" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-forest-50 hover:text-forest-800">
-                                <x-icon name="clipboard" class="w-4 h-4" /> My Bookings
-                            </a>
-                            <a href="{{ route('profile.edit') }}" role="menuitem" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-forest-50 hover:text-forest-800">
-                                <x-icon name="user" class="w-4 h-4" /> Profile
-                            </a>
-                            <div class="border-t border-gray-100 my-1.5"></div>
-                            <form method="POST" action="{{ route('logout') }}">
-                                @csrf
-                                <button type="submit" role="menuitem" class="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-red-700 hover:bg-red-50">
-                                    <x-icon name="arrow-right" class="w-4 h-4" /> Log Out
-                                </button>
-                            </form>
-                        </div>
-                    </div>
+                    <x-user-menu theme="dark" />
                 @else
                     <a href="{{ route('login') }}" class="inline-flex items-center h-10 px-3 whitespace-nowrap rounded-lg text-white/80 hover:text-white hover:bg-white/5 text-sm font-medium">Log in</a>
                     <a href="{{ route('register') }}" class="inline-flex items-center h-10 px-4 bg-earth-700 hover:bg-earth-800 text-white text-sm font-semibold rounded-lg transition-colors">

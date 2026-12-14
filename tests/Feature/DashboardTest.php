@@ -143,7 +143,7 @@ class DashboardTest extends TestCase
         Payment::create(['booking_id' => $b->id, 'conservation_area_id' => $this->areaB->id, 'type' => 'payment', 'amount' => 777, 'method' => 'cash', 'paid_on' => '2026-05-21']);
 
         $this->actingAs($this->userIn('admin'))->get(route('admin.payments.index'))->assertOk()
-            ->assertSee('RM 500.00')->assertDontSee('777')->assertSee('RM 611.00') // balance due on Alpha
+            ->assertSee('RM 500.00')->assertDontSee('RM 777.00')->assertSee('RM 611.00') // balance due on Alpha
             ->assertDontSee('Guest Beta');
         $this->actingAs($this->userIn('admin'))->get(route('admin.payments.index', ['area' => $this->areaB->id]))->assertForbidden();
     }

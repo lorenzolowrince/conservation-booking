@@ -125,39 +125,14 @@
                 @endif
                 @endforeach
 
-                <div class="pt-4 border-t border-forest-900 mt-4">
-                    <a href="{{ route('home') }}" title="View Public Site"
-                       class="flex items-center gap-3 px-3 lg:collapsed:justify-center py-2.5 rounded-xl text-sm font-medium text-forest-300 hover:bg-forest-900 hover:text-white transition-colors">
-                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                        <span class="lg:collapsed:sr-only">View Public Site</span>
-                    </a>
-                </div>
             </nav>
 
-            {{-- User info --}}
-            <div class="p-4 lg:collapsed:px-2 border-t border-forest-900">
-                <div class="flex items-center gap-3 lg:collapsed:flex-col lg:collapsed:gap-2">
-                    <div title="{{ auth()->user()->name }}" class="w-9 h-9 shrink-0 bg-forest-700 rounded-full flex items-center justify-center text-white font-bold text-sm">
-                        {{ substr(auth()->user()->name, 0, 1) }}
-                    </div>
-                    <div class="flex-1 min-w-0 lg:collapsed:hidden">
-                        <div class="text-white text-sm font-medium truncate">{{ auth()->user()->name }}</div>
-                        <div class="text-forest-400 text-xs">{{ auth()->user()->roleLabel() }}</div>
-                    </div>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" title="Log out" class="text-forest-400 hover:text-white transition-colors">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                        </button>
-                    </form>
-                </div>
-            </div>
         </aside>
 
         {{-- Main content --}}
         <div class="flex-1 min-w-0 lg:ml-64 lg:collapsed:ml-[4.5rem] transition-[margin] duration-200 motion-reduce:transition-none flex flex-col min-h-screen">
             {{-- Top bar --}}
-            <header class="h-16 min-h-[4rem] max-h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-40 overflow-hidden">
+            <header class="h-16 min-h-[4rem] max-h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-40">
                 <div class="flex items-center gap-3 min-w-0 flex-1 mr-4">
                     <button type="button" @click="sidebarOpen = !sidebarOpen" :aria-expanded="sidebarOpen.toString()" aria-controls="admin-sidebar" aria-label="Toggle navigation menu" class="lg:hidden text-gray-500 hover:text-gray-700 shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -174,7 +149,7 @@
                     <h1 class="text-lg font-semibold text-gray-900 truncate">@yield('page_title', 'Dashboard')</h1>
                 </div>
                 <div class="flex items-center gap-3 text-sm text-gray-500 shrink-0">
-                    <span class="hidden sm:inline whitespace-nowrap">{{ now()->format('d M Y') }}</span>
+                    <span class="hidden md:inline whitespace-nowrap">{{ now()->format('d M Y') }}</span>
 
                     {{-- Quick Backup Button — only on Backup Management page --}}
                     @if(request()->routeIs('admin.backup.*'))
@@ -198,6 +173,8 @@
                         </button>
                     </form>
                     @endif
+
+                    <x-user-menu theme="light" />
                 </div>
             </header>
 
