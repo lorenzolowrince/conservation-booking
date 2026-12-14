@@ -95,20 +95,22 @@
     @endif
 </div>
 
-<div class="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
+<div class="space-y-6 mb-6">
     {{-- Summary --}}
-    <div class="bg-white rounded-xl border border-gray-200 p-5">
-        <h3 class="font-display font-bold text-gray-900 mb-4">Summary</h3>
-        <div class="text-3xl font-bold text-gray-900 tabular-nums">{{ number_format($summary['total']) }} <span class="text-sm font-normal text-gray-500">{{ Str::plural('change', $summary['total']) }}</span></div>
-        <ul class="mt-4 space-y-1.5 text-sm">
+    <div class="bg-white rounded-xl border border-gray-200 p-5 flex flex-col lg:flex-row gap-6">
+        <div class="lg:w-56 shrink-0">
+            <h3 class="font-display font-bold text-gray-900">Summary</h3>
+            <div class="text-3xl font-bold text-gray-900 tabular-nums mt-2">{{ number_format($summary['total']) }} <span class="text-sm font-normal text-gray-500">{{ Str::plural('change', $summary['total']) }}</span></div>
+        </div>
+        <ul class="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2 text-sm content-start">
             @foreach($cats as $key => [$label, $badge])
-            <li class="flex items-center justify-between gap-3">
+            <li class="flex items-center justify-between gap-2">
                 <span class="badge {{ $badge }}">{{ $label }}</span>
                 <span class="tabular-nums font-medium text-gray-900">{{ $summary['by_category'][$key] }}</span>
             </li>
             @endforeach
         </ul>
-        <dl class="mt-4 pt-4 border-t border-gray-100 grid grid-cols-2 gap-y-2 text-sm">
+        <dl class="lg:w-72 shrink-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm lg:border-l lg:border-gray-100 lg:pl-6">
             <dt class="text-gray-500">Files changed</dt><dd class="text-right tabular-nums">{{ number_format($summary['files']) }}</dd>
             <dt class="text-gray-500">Lines</dt><dd class="text-right tabular-nums"><span class="text-green-700">+{{ number_format($summary['insertions']) }}</span> / <span class="text-red-700">−{{ number_format($summary['deletions']) }}</span></dd>
             <dt class="text-gray-500">Active days</dt><dd class="text-right tabular-nums">{{ $summary['active_days'] }}</dd>
@@ -118,7 +120,7 @@
     </div>
 
     {{-- Breakdown: table with a bar per row --}}
-    <div class="bg-white rounded-xl border border-gray-200 xl:col-span-2 overflow-hidden">
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div class="px-5 pt-5 pb-3 flex items-baseline justify-between">
             <h3 class="font-display font-bold text-gray-900">Breakdown by {{ strtolower($unitLabel) }}</h3>
             <span class="text-xs text-gray-500">Hidden entries are not counted</span>
