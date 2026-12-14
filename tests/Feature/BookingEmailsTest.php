@@ -91,11 +91,14 @@ class BookingEmailsTest extends TestCase
         $booking = Booking::firstOrFail();
 
         Mail::assertSent(BookingGuestMail::class, fn ($m) => $m->hasTo('jane@example.com') && $m->kind === BookingMailer::RECEIVED);
-        Mail::assertSent(NewBookingAlertMail::class, function ($m) use ($super, $areaAdmin, $otherAdmin, $areaStaff, $inactive) {
-            return $m->hasTo($super->email) && $m->hasTo($areaAdmin->email)
-                && ! $m->hasTo($otherAdmin->email) && ! $m->hasTo($areaStaff->email) && ! $m->hasTo($inactive->email);
-        });
-        $this->assertSame(2, ActivityLog::where('action', ActivityLog::ACTION_EMAIL_SENT)->where('subject_id', $booking->id)->count());
+        // One alert per staff member, so a rejected address cannot block the rest.
+        Mail::assertSent(NewBookingAlertMail::class, 2);
+        foreach ([$super, $areaAdmin] as $user) {
+            Mail::assertSent(NewBookingAlertMail::class, fn ($m) => $m->hasTo(strtolower($user->email)) && count($m->to) === 1);
+        }
+        Mail::assertNotSent(NewBookingAlertMail::class, fn ($m) => $m->hasTo(strtolower($otherAdmin->email))
+            || $m->hasTo(strtolower($areaStaff->email)) || $m->hasTo(strtolower($inactive->email)));
+        $this->assertSame(3, ActivityLog::where('action', ActivityLog::ACTION_EMAIL_SENT)->where('subject_id', $booking->id)->count());
     }
 
     public function test_admin_created_booking_emails_the_guest_unless_unticked(): void

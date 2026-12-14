@@ -11,6 +11,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
 
 /**
  * Enquiry emails (docs/enquiries.md): an acknowledgement to the visitor and an
@@ -29,9 +30,10 @@ class EnquiryMailer
 
         $this->deliver($enquiry, new EnquiryReceivedMail($enquiry), [$enquiry->email], 'acknowledgement to the visitor');
 
-        $team = $this->teamRecipients();
-        if ($team->isNotEmpty()) {
-            $this->deliver($enquiry, new NewEnquiryAlertMail($enquiry), $team->all(), 'new enquiry alert to '.$team->count().' '.($team->count() === 1 ? 'recipient' : 'recipients'));
+        // One email per team member, so an address the mail server rejects
+        // cannot stop the alert reaching everyone else.
+        foreach ($this->teamRecipients() as $address) {
+            $this->deliver($enquiry, new NewEnquiryAlertMail($enquiry), [$address], "new enquiry alert to {$address}");
         }
     }
 
@@ -61,6 +63,15 @@ class EnquiryMailer
             Mail::to($to)->send($mail);
             ActivityLog::record(ActivityLog::ACTION_EMAIL_SENT, $enquiry, "Email sent: {$what} ({$enquiry->reference}).");
         } catch (\Throwable $e) {
+            // A 5xx reply (e.g. "550 No Such User Here") is permanent: retrying
+            // would only fail again, so record it for staff to fix the address.
+            if ($e instanceof UnexpectedResponseException && $e->getCode() >= 500) {
+                Log::warning("Enquiry email for {$enquiry->reference} rejected: ".$e->getMessage());
+                ActivityLog::record(ActivityLog::ACTION_EMAIL_FAILED, $enquiry, "Email could not be sent ({$what}, {$enquiry->reference}): the mail server rejected the address.");
+
+                return;
+            }
+
             Log::warning("Enquiry email for {$enquiry->reference} not sent, queued for retry: ".$e->getMessage());
             try {
                 Mail::to($to)->queue($mail);

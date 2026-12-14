@@ -11,6 +11,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
+use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
 
 /**
  * Booking emails (docs/booking-emails.md). Sending never stops the booking
@@ -72,12 +73,13 @@ class BookingMailer
         $recipients = User::where('is_active', true)->whereNotNull('email')
             ->whereIn('role', [User::ROLE_SUPER_ADMIN, 'admin'])->get()
             ->filter(fn (User $u) => $access->allows($u, 'bookings.approve', $booking->conservation_area_id))
-            ->pluck('email')->unique()->values();
+            ->pluck('email')->map(fn ($e) => strtolower($e))->unique()->values();
 
-        if ($recipients->isEmpty()) {
-            return;
+        // One email per staff member, so an address the mail server rejects
+        // cannot stop the alert reaching everyone else.
+        foreach ($recipients as $address) {
+            $this->deliver($booking, new NewBookingAlertMail($booking), [$address], "New booking alert to {$address}");
         }
-        $this->deliver($booking, new NewBookingAlertMail($booking), $recipients->all(), 'New booking alert to ' . $recipients->count() . ' staff');
     }
 
     /** A link that opens the booking's confirmation page without signing in. */
@@ -101,6 +103,15 @@ class BookingMailer
             Mail::to($to)->send($mail);
             ActivityLog::record(ActivityLog::ACTION_EMAIL_SENT, $booking, "Email sent: {$what}.");
         } catch (\Throwable $e) {
+            // A 5xx reply (e.g. "550 No Such User Here") is permanent: retrying
+            // would only fail again, so record it for staff to fix the address.
+            if ($e instanceof UnexpectedResponseException && $e->getCode() >= 500) {
+                Log::warning("Booking email for {$booking->booking_ref} rejected: " . $e->getMessage());
+                ActivityLog::record(ActivityLog::ACTION_EMAIL_FAILED, $booking, "Email could not be sent ({$what}): the mail server rejected the address.");
+
+                return;
+            }
+
             Log::warning("Booking email for {$booking->booking_ref} not sent, queued for retry: " . $e->getMessage());
             try {
                 Mail::to($to)->queue($mail);

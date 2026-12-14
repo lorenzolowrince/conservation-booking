@@ -107,11 +107,15 @@ class EnquiryTest extends TestCase
         $this->assertSame(4, $enquiry->visitors);
 
         Mail::assertSent(EnquiryReceivedMail::class, fn ($m) => $m->hasTo('aisha@example.com') && $m->enquiry->is($enquiry));
-        Mail::assertSent(NewEnquiryAlertMail::class, fn ($m) => $m->hasTo('boss@example.com') && $m->hasTo('reservations@example.com')
-            && ! $m->hasTo('gone@example.com') && ! $m->hasTo('staff@example.com') && $m->hasReplyTo('aisha@example.com'));
+        // One alert per team member, each with the visitor as the reply-to.
+        Mail::assertSent(NewEnquiryAlertMail::class, 2);
+        foreach (['boss@example.com', 'reservations@example.com'] as $address) {
+            Mail::assertSent(NewEnquiryAlertMail::class, fn ($m) => $m->hasTo($address) && count($m->to) === 1 && $m->hasReplyTo('aisha@example.com'));
+        }
+        Mail::assertNotSent(NewEnquiryAlertMail::class, fn ($m) => $m->hasTo('gone@example.com') || $m->hasTo('staff@example.com'));
 
         $this->assertTrue(ActivityLog::where('action', ActivityLog::ACTION_ENQUIRY_RECEIVED)->where('subject_id', $enquiry->id)->exists());
-        $this->assertSame(2, ActivityLog::where('action', ActivityLog::ACTION_EMAIL_SENT)->where('subject_type', Enquiry::class)->count());
+        $this->assertSame(3, ActivityLog::where('action', ActivityLog::ACTION_EMAIL_SENT)->where('subject_type', Enquiry::class)->count());
 
         $this->followingRedirects()->post(route('enquiry.store'), $this->payload(['email' => 'second@example.com']))
             ->assertOk()->assertSee('ENQ-')->assertSee('second@example.com');
@@ -157,6 +161,30 @@ class EnquiryTest extends TestCase
 
         $this->assertSame(1, Enquiry::count());
         $this->assertTrue(ActivityLog::where('action', ActivityLog::ACTION_EMAIL_FAILED)->exists());
+    }
+
+    public function test_an_address_the_mail_server_rejects_does_not_stop_the_other_alerts(): void
+    {
+        config(['site.enquiry_notify' => ['nobody@example.com', 'reservations@example.com']]);
+        $sentTo = [];
+        Mail::shouldReceive('to')->andReturnUsing(function ($to) use (&$sentTo) {
+            $pending = \Mockery::mock();
+            $pending->shouldReceive('send')->andReturnUsing(function () use ($to, &$sentTo) {
+                if ($to === ['nobody@example.com']) {
+                    throw new \Symfony\Component\Mailer\Exception\UnexpectedResponseException('550 No Such User Here', 550);
+                }
+                $sentTo[] = $to[0];
+            });
+            $pending->shouldNotReceive('queue'); // a permanent rejection is not retried
+
+            return $pending;
+        });
+
+        $this->post(route('enquiry.store'), $this->payload())->assertRedirect(route('enquiry.sent'));
+
+        $this->assertSame(['aisha@example.com', 'reservations@example.com'], $sentTo);
+        $this->assertSame(2, ActivityLog::where('action', ActivityLog::ACTION_EMAIL_SENT)->count());
+        $this->assertStringContainsString('nobody@example.com', ActivityLog::where('action', ActivityLog::ACTION_EMAIL_FAILED)->sole()->description);
     }
 
     public function test_staff_handle_enquiries_and_changes_are_audited(): void
