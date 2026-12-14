@@ -53,6 +53,17 @@
         @endif
     </div>
     @endforeach
+    <div class="bg-white rounded-xl border border-gray-200 p-4 col-span-2 lg:col-span-1">
+        <div class="text-xs text-gray-500 uppercase tracking-wide">Free capacity, night of {{ $capacityDate->format('d M') }}</div>
+        <div class="text-sm mt-1.5 space-y-0.5">
+            <div><span class="font-bold text-forest-700">{{ $capacity['units']['free'] }}</span> <span class="text-gray-500">of {{ $capacity['units']['total'] }} rooms/units</span></div>
+            @if($capacity['places']['total'])
+            <div><span class="font-bold text-forest-700">{{ $capacity['places']['free'] }}</span> <span class="text-gray-500">of {{ $capacity['places']['total'] }} package places</span></div>
+            @endif
+        </div>
+    </div>
+</div>
+
 {{-- Filters --}}
 <div class="bg-white rounded-xl border border-gray-200 p-4 mb-6">
     <form method="GET" class="flex flex-wrap gap-3 items-end">

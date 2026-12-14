@@ -264,7 +264,13 @@ class PaymentReceiptTest extends TestCase
             ->assertSee('Proof of payment received, waiting for confirmation.')
             ->assertSee('1 with receipt — to confirm')
             ->assertSee('Pending + receipt uploaded')
-            ->assertSee('Receipt uploaded, to check');
+            ->assertSee('Receipt uploaded, to check')
+            ->assertSee('Free capacity, night of');
+
+        // The page's tags stay balanced (an unclosed tile grid swallowed the filters and the table once).
+        $html = $this->actingAs($admin)->get(route('admin.bookings.index'))->getContent();
+        $main = substr($html, strpos($html, '<main'), strrpos($html, '</main>') - strpos($html, '<main'));
+        $this->assertSame(preg_match_all('/<div\b/', $main), substr_count($main, '</div>'), 'Unbalanced <div> tags on the bookings list.');
 
         $this->actingAs($admin)->get(route('admin.bookings.index', ['status' => 'pending_receipt']))->assertOk()
             ->assertSee($withReceipt->booking_ref)->assertDontSee($plain->booking_ref);
