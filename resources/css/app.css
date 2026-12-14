@@ -7,6 +7,9 @@
 @import "@fontsource-variable/fraunces/wght.css";
 @import "@fontsource-variable/fraunces/wght-italic.css";
 
+/* Admin menu shrunk to icons (desktop): <html class="sidebar-collapsed">. Use as lg:collapsed:... */
+@custom-variant collapsed (&:where(.sidebar-collapsed *));
+
 /* ==========================================================================
    Design tokens — "field journal of the rainforest"
    forest = canopy greens (brand, primary actions, dark sections)

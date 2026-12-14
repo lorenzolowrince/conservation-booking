@@ -7,27 +7,39 @@
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
     <title>@yield('title', 'Admin') — Borneo Refugia Adventure Admin</title>
-    <script>document.documentElement.classList.add('js')</script>
+    <script>
+        document.documentElement.classList.add('js');
+        // Admin menu shrunk to icons, remembered per browser; set before paint so the page doesn't jump.
+        try { if (localStorage.getItem('adminSidebarCollapsed') === '1') document.documentElement.classList.add('sidebar-collapsed'); } catch (e) {}
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body class="h-full bg-gray-100 font-sans" x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false">
+<body class="h-full bg-gray-100 font-sans" x-data="{
+          sidebarOpen: false,
+          collapsed: document.documentElement.classList.contains('sidebar-collapsed'),
+          toggleCollapsed() {
+              this.collapsed = !this.collapsed;
+              document.documentElement.classList.toggle('sidebar-collapsed', this.collapsed);
+              try { localStorage.setItem('adminSidebarCollapsed', this.collapsed ? '1' : '0'); } catch (e) {}
+          },
+      }" @keydown.escape.window="sidebarOpen = false">
 
     <div class="flex h-full">
         {{-- Sidebar --}}
-        <aside id="admin-sidebar" class="w-64 bg-forest-950 text-white flex flex-col fixed inset-y-0 left-0 z-50 -translate-x-full lg:translate-x-0 transition-transform duration-200 motion-reduce:transition-none"
+        <aside id="admin-sidebar" class="w-64 lg:collapsed:w-[4.5rem] bg-forest-950 text-white flex flex-col fixed inset-y-0 left-0 z-50 -translate-x-full lg:translate-x-0 transition-[transform,width] duration-200 motion-reduce:transition-none"
                :class="{ 'translate-x-0!': sidebarOpen }">
             {{-- Logo --}}
-            <div class="h-16 flex items-center gap-3 px-5 border-b border-forest-900">
-                <x-brand-mark class="w-8 h-8" />
-                <div>
+            <div class="h-16 flex items-center gap-3 px-5 lg:collapsed:px-0 lg:collapsed:justify-center border-b border-forest-900">
+                <x-brand-mark class="w-8 h-8 shrink-0" />
+                <div class="min-w-0 lg:collapsed:hidden">
                     <div class="text-white font-display font-semibold text-sm leading-tight">Borneo Refugia Adventure</div>
                     <div class="text-forest-300 text-xs">Admin Portal</div>
                 </div>
             </div>
 
             {{-- Nav --}}
-            <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+            <nav class="flex-1 px-3 lg:collapsed:px-2 py-4 space-y-1 overflow-y-auto overflow-x-hidden">
                 @php
                     // Menu order follows the platform brief (Part 13). Each link shows only
                     // with its permission (in at least one area).
@@ -77,13 +89,15 @@
                     $ratesOpen = request()->routeIs('admin.rates.*');
                 @endphp
                 <div x-data="{ open: {{ $ratesOpen ? 'true' : 'false' }} }">
-                    <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-controls="nav-rates"
-                            class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors {{ $ratesOpen ? 'text-white' : 'text-forest-300 hover:bg-forest-900 hover:text-white' }}">
+                    <button type="button" title="Visitor Rates"
+                            @click="if (collapsed && window.matchMedia('(min-width: 1024px)').matches) { toggleCollapsed(); open = true } else { open = !open }"
+                            :aria-expanded="open.toString()" aria-controls="nav-rates"
+                            class="w-full flex items-center gap-3 px-3 lg:collapsed:justify-center py-2.5 rounded-xl text-sm font-medium transition-colors {{ $ratesOpen ? 'text-white' : 'text-forest-300 hover:bg-forest-900 hover:text-white' }}">
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5a1.99 1.99 0 011.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
-                        <span class="flex-1 text-left">Visitor Rates</span>
-                        <svg class="w-4 h-4 shrink-0 transition-transform" :class="open && 'rotate-90'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                        <span class="flex-1 text-left lg:collapsed:sr-only">Visitor Rates</span>
+                        <svg class="w-4 h-4 shrink-0 transition-transform lg:collapsed:hidden" :class="open && 'rotate-90'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                     </button>
-                    <div id="nav-rates" x-show="open" @if(!$ratesOpen) x-cloak @endif class="mt-1 ml-5 pl-3 border-l border-forest-800 space-y-0.5">
+                    <div id="nav-rates" x-show="open" @if(!$ratesOpen) x-cloak @endif class="mt-1 ml-5 pl-3 border-l border-forest-800 space-y-0.5 lg:collapsed:hidden">
                         @foreach($rateItems as $item)
                         <a href="{{ route($item['route']) }}"
                            @if(request()->routeIs($item['match'])) aria-current="page" @endif
@@ -96,37 +110,37 @@
                 @endif
                 @else
                 @php $active = request()->routeIs($item['match']); @endphp
-                <a href="{{ route($item['route']) }}" @if($active) aria-current="page" @endif
-                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
+                <a href="{{ route($item['route']) }}" @if($active) aria-current="page" @endif title="{{ $item['label'] }}"
+                   class="relative flex items-center gap-3 px-3 lg:collapsed:justify-center py-2.5 rounded-xl text-sm font-medium transition-colors
                           {{ $active ? 'bg-forest-800 text-white' : 'text-forest-300 hover:bg-forest-900 hover:text-white' }}">
                     <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $item['icon'] }}"/></svg>
-                    {{ $item['label'] }}
+                    <span class="lg:collapsed:sr-only">{{ $item['label'] }}</span>
                     @if(($item['count'] ?? null) === 'enquiries' && ($newEnquiries = \App\Models\Enquiry::where('status', \App\Models\Enquiry::STATUS_NEW)->count()))
-                        <span class="ml-auto rounded-full bg-earth-600 text-white text-[11px] font-semibold px-2 py-0.5 tabular-nums">{{ $newEnquiries }}<span class="sr-only"> new</span></span>
+                        <span class="ml-auto rounded-full bg-earth-600 text-white text-[11px] font-semibold px-2 py-0.5 tabular-nums lg:collapsed:absolute lg:collapsed:top-0.5 lg:collapsed:right-0.5 lg:collapsed:text-[10px] lg:collapsed:px-1.5 lg:collapsed:py-0">{{ $newEnquiries }}<span class="sr-only"> new</span></span>
                     @endif
                     @if(($item['count'] ?? null) === 'grievances' && ($newGrievances = \App\Models\Grievance::visibleTo(auth()->user())->where('status', \App\Models\Grievance::SUBMITTED)->count()))
-                        <span class="ml-auto rounded-full bg-earth-600 text-white text-[11px] font-semibold px-2 py-0.5 tabular-nums">{{ $newGrievances }}<span class="sr-only"> new</span></span>
+                        <span class="ml-auto rounded-full bg-earth-600 text-white text-[11px] font-semibold px-2 py-0.5 tabular-nums lg:collapsed:absolute lg:collapsed:top-0.5 lg:collapsed:right-0.5 lg:collapsed:text-[10px] lg:collapsed:px-1.5 lg:collapsed:py-0">{{ $newGrievances }}<span class="sr-only"> new</span></span>
                     @endif
                 </a>
                 @endif
                 @endforeach
 
                 <div class="pt-4 border-t border-forest-900 mt-4">
-                    <a href="{{ route('home') }}"
-                       class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-forest-300 hover:bg-forest-900 hover:text-white transition-colors">
+                    <a href="{{ route('home') }}" title="View Public Site"
+                       class="flex items-center gap-3 px-3 lg:collapsed:justify-center py-2.5 rounded-xl text-sm font-medium text-forest-300 hover:bg-forest-900 hover:text-white transition-colors">
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                        View Public Site
+                        <span class="lg:collapsed:sr-only">View Public Site</span>
                     </a>
                 </div>
             </nav>
 
             {{-- User info --}}
-            <div class="p-4 border-t border-forest-900">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 bg-forest-700 rounded-full flex items-center justify-center text-white font-bold text-sm">
+            <div class="p-4 lg:collapsed:px-2 border-t border-forest-900">
+                <div class="flex items-center gap-3 lg:collapsed:flex-col lg:collapsed:gap-2">
+                    <div title="{{ auth()->user()->name }}" class="w-9 h-9 shrink-0 bg-forest-700 rounded-full flex items-center justify-center text-white font-bold text-sm">
                         {{ substr(auth()->user()->name, 0, 1) }}
                     </div>
-                    <div class="flex-1 min-w-0">
+                    <div class="flex-1 min-w-0 lg:collapsed:hidden">
                         <div class="text-white text-sm font-medium truncate">{{ auth()->user()->name }}</div>
                         <div class="text-forest-400 text-xs">{{ auth()->user()->roleLabel() }}</div>
                     </div>
@@ -141,12 +155,21 @@
         </aside>
 
         {{-- Main content --}}
-        <div class="flex-1 min-w-0 lg:ml-64 flex flex-col min-h-screen">
+        <div class="flex-1 min-w-0 lg:ml-64 lg:collapsed:ml-[4.5rem] transition-[margin] duration-200 motion-reduce:transition-none flex flex-col min-h-screen">
             {{-- Top bar --}}
             <header class="h-16 min-h-[4rem] max-h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-40 overflow-hidden">
                 <div class="flex items-center gap-3 min-w-0 flex-1 mr-4">
                     <button type="button" @click="sidebarOpen = !sidebarOpen" :aria-expanded="sidebarOpen.toString()" aria-controls="admin-sidebar" aria-label="Toggle navigation menu" class="lg:hidden text-gray-500 hover:text-gray-700 shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
+                    <button type="button" @click="toggleCollapsed()" aria-controls="admin-sidebar"
+                            :aria-label="collapsed ? 'Expand the menu' : 'Collapse the menu'" :title="collapsed ? 'Expand the menu' : 'Collapse the menu'" aria-label="Collapse the menu"
+                            class="hidden lg:inline-flex items-center justify-center w-9 h-9 -ml-1.5 rounded-lg text-gray-500 hover:text-gray-800 hover:bg-gray-100 shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>
+                            <path x-show="!collapsed" stroke-linecap="round" stroke-linejoin="round" d="M15 10l-2 2 2 2"/>
+                            <path x-show="collapsed" x-cloak stroke-linecap="round" stroke-linejoin="round" d="M13 10l2 2-2 2"/>
+                        </svg>
                     </button>
                     <h1 class="text-lg font-semibold text-gray-900 truncate">@yield('page_title', 'Dashboard')</h1>
                 </div>
