@@ -884,6 +884,9 @@ function bookingWizard(initial, catalog, startStep, rates) {
         // ---------- Field validation (client-side hints; the server is authoritative) ----------
         validate(el) {
             if (!el.name) return true;
+            // Disabled fields (e.g. the Day Visit questions on other booking types) are
+            // never sent; Chrome still flags an empty disabled select or radio as missing.
+            if (!el.willValidate) { this.fieldErrors[el.name] = ''; return true; }
             let msg = '';
             if (el.validity.valueMissing) msg = 'This field is required.';
             else if (el.validity.typeMismatch && el.type === 'email') msg = 'Enter a valid email address, e.g. name@example.com.';
