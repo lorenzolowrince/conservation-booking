@@ -3,6 +3,16 @@
 Changes made under the Borneo Refugia master development brief (multi-area
 platform). Newest first.
 
+## Availability Calendar redesign (2026-12-15)
+
+See `docs/availability-calendar.md`. New dashboard: summary cards, colour and
+label statuses (Available, Limited, Fully booked, Blocked, Unlimited, No
+inventory), sticky matrix with a TODAY column, details popover, mobile layout,
+filters, Quick Availability Lookup with a prefilled New Booking link, and a
+Management Overview. "Today" now uses Malaysia time. Booking engine: multi-night
+stays are checked against the busiest night instead of the sum of all
+overlapping bookings (`AvailabilityService::peakNightlyUse`). No migrations.
+
 ## Grievance & Complaints (2026-12-14)
 
 See `docs/grievances.md`. Public form at `/complaints` with attachments and a

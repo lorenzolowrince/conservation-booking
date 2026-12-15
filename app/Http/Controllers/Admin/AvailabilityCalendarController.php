@@ -3,132 +3,109 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\AccommodationType;
-use App\Models\AvailabilityBlock;
-use App\Models\Booking;
-use App\Models\ConservationArea;
-use App\Models\Package;
-use App\Services\AvailabilityService;
-use Carbon\Carbon;
+use App\Services\AvailabilityMatrix;
+use App\Services\SystemStatus;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
+/**
+ * Admin > Availability Calendar (docs/availability-calendar.md): the
+ * availability dashboard for accommodations (rooms) and packages (guest
+ * places), with the Quick Availability Lookup. Figures come from
+ * AvailabilityMatrix, which follows the booking engine's rules.
+ */
 class AvailabilityCalendarController extends Controller
 {
-    public function index(Request $request)
+    public const PERIODS = [7, 14, 21];
+
+    public function index(Request $request, AvailabilityMatrix $matrix)
     {
-        $view = $request->input('view', 'accommodations') === 'packages' ? 'packages' : 'accommodations';
-        $start = Carbon::parse($request->input('start') ?: now()->toDateString())->startOfDay();
-        $days = min(21, max(7, (int) $request->input('days', 14)));
-        $dates = collect(range(0, $days - 1))->map(fn ($i) => $start->copy()->addDays($i));
+        $user = $request->user();
+        $view = $request->input('view') === AvailabilityMatrix::PACKAGES ? AvailabilityMatrix::PACKAGES : AvailabilityMatrix::ACCOMMODATIONS;
+        $days = in_array((int) $request->input('days'), self::PERIODS, true) ? (int) $request->input('days') : 14;
+        $today = AvailabilityMatrix::today();
+        $start = $this->date($request->input('start')) ?? $today->copy();
+        $areas = $matrix->areas($user);
+        $areaId = $areas->contains('id', (int) $request->input('area_id')) ? (int) $request->input('area_id') : null;
 
-        $areas = $this->access()->scope(ConservationArea::active(), $request->user(), 'availability.view', 'id')->get();
-        $areaId = $request->input('area_id');
-
-        $rows = $view === 'packages'
-            ? $this->packageRows($dates, $start, $days, $areaId)
-            : $this->accommodationRows($dates, $start, $days, $areaId);
+        $data = null;
+        $error = false;
+        try {
+            $data = $matrix->build($user, $view, $start, $days, $areaId);
+        } catch (\Throwable $e) {
+            report($e);
+            $error = true;
+        }
 
         return view('admin.availability-calendar.index', [
             'view' => $view,
-            'dates' => $dates,
-            'rows' => $rows,
+            'days' => $days,
+            'start' => $start,
+            'end' => $start->copy()->addDays($days - 1),
+            'today' => $today,
             'areas' => $areas,
             'areaId' => $areaId,
-            'start' => $start,
-            'days' => $days,
+            'data' => $data,
+            'error' => $error,
+            'lookup' => $this->lookup($request, $matrix, $view, $areaId, $today),
+            'updatedAt' => now(SystemStatus::DISPLAY_TIMEZONE),
         ]);
     }
 
-    private function accommodationRows($dates, Carbon $start, int $days, ?string $areaId): array
+    /** Quick Availability Lookup, when the form was sent (lookup=1). */
+    private function lookup(Request $request, AvailabilityMatrix $matrix, string $view, ?int $areaId, Carbon $today): ?array
     {
-        $accommodations = $this->access()->scope(AccommodationType::query(), auth()->user(), 'availability.view')
-            ->with('conservationArea')
-            ->where('is_active', true)
-            ->when($areaId, fn ($q) => $q->where('conservation_area_id', $areaId))
-            ->orderBy('conservation_area_id')->orderBy('name')
-            ->get();
+        if (! $request->boolean('lookup')) {
+            return null;
+        }
 
-        $rangeEnd = $start->copy()->addDays($days);
+        $in = $this->date($request->input('check_in'));
+        $out = $this->date($request->input('check_out'));
+        $guests = (int) $request->input('guests', 2);
+        $errors = [];
+        if (! $in) {
+            $errors[] = 'Choose a check-in date.';
+        } elseif ($in->lt($today)) {
+            $errors[] = 'The check-in date is in the past.';
+        }
+        if (! $out) {
+            $errors[] = 'Choose a check-out date.';
+        } elseif ($in && $out->lte($in)) {
+            $errors[] = 'The check-out date must be after the check-in date.';
+        } elseif ($in && $in->diffInDays($out) > 60) {
+            $errors[] = 'Look up stays of 60 nights or fewer.';
+        }
+        if ($guests < 1 || $guests > 200) {
+            $errors[] = 'Enter between 1 and 200 guests.';
+        }
 
-        $bookings = Booking::whereIn('accommodation_type_id', $accommodations->pluck('id'))
-            ->whereIn('status', Booking::ACTIVE_STATUSES)
-            ->whereDate('check_out_date', '>', $start)
-            ->whereDate('check_in_date', '<', $rangeEnd)
-            ->get(['accommodation_type_id', 'check_in_date', 'check_out_date', 'num_adults', 'num_children']);
+        $base = [
+            'check_in' => $in, 'check_out' => $out, 'guests' => max(1, min(200, $guests)),
+            'q' => trim((string) $request->input('q')), 'errors' => $errors, 'results' => [],
+        ];
+        if ($errors) {
+            return $base;
+        }
 
-        $blocks = AvailabilityBlock::whereIn('accommodation_type_id', $accommodations->pluck('id'))
-            ->whereDate('start_date', '<', $rangeEnd)
-            ->whereDate('end_date', '>=', $start)
-            ->get(['accommodation_type_id', 'start_date', 'end_date']);
+        try {
+            $base['results'] = $matrix->lookup($request->user(), $view, $areaId, $in, $out, $base['guests'], $base['q']);
+        } catch (\Throwable $e) {
+            report($e);
+            $base['errors'][] = 'Unable to load availability information. Please try again.';
+        }
 
-        return $accommodations->map(function (AccommodationType $acc) use ($dates, $bookings, $blocks) {
-            $perUnit = max(1, $acc->capacity);
-            $accBookings = $bookings->where('accommodation_type_id', $acc->id);
-            $accBlocks = $blocks->where('accommodation_type_id', $acc->id);
-
-            $cells = $dates->map(function (Carbon $date) use ($acc, $perUnit, $accBookings, $accBlocks) {
-                $blocked = $accBlocks->contains(fn ($b) => $b->start_date->lte($date) && $b->end_date->gte($date));
-
-                $used = $accBookings
-                    ->filter(fn ($b) => $b->check_in_date->lte($date) && $b->check_out_date->gt($date))
-                    ->sum(fn ($b) => AvailabilityService::unitsRequiredFor($b->num_adults + $b->num_children, $perUnit));
-
-                return [
-                    'date' => $date,
-                    'blocked' => $blocked,
-                    'used' => $used,
-                    'total' => $acc->total_units,
-                    'remaining' => max(0, $acc->total_units - $used),
-                ];
-            });
-
-            return ['resource' => $acc, 'cells' => $cells];
-        })->all();
+        return $base;
     }
 
-    private function packageRows($dates, Carbon $start, int $days, ?string $areaId): array
+    private function date($value): ?Carbon
     {
-        $packages = $this->access()->scope(Package::query(), auth()->user(), 'availability.view')
-            ->with('conservationArea')
-            ->where('is_active', true)
-            ->when($areaId, fn ($q) => $q->where('conservation_area_id', $areaId))
-            ->orderBy('conservation_area_id')->orderBy('name')
-            ->get();
-
-        $rangeEnd = $start->copy()->addDays($days);
-
-        $bookings = Booking::whereIn('package_id', $packages->pluck('id'))
-            ->whereIn('status', Booking::ACTIVE_STATUSES)
-            ->whereDate('check_out_date', '>', $start)
-            ->whereDate('check_in_date', '<', $rangeEnd)
-            ->get(['package_id', 'check_in_date', 'check_out_date', 'num_adults', 'num_children']);
-
-        $blocks = AvailabilityBlock::whereIn('package_id', $packages->pluck('id'))
-            ->whereDate('start_date', '<', $rangeEnd)
-            ->whereDate('end_date', '>=', $start)
-            ->get(['package_id', 'start_date', 'end_date']);
-
-        return $packages->map(function (Package $pkg) use ($dates, $bookings, $blocks) {
-            $pkgBookings = $bookings->where('package_id', $pkg->id);
-            $pkgBlocks = $blocks->where('package_id', $pkg->id);
-
-            $cells = $dates->map(function (Carbon $date) use ($pkg, $pkgBookings, $pkgBlocks) {
-                $blocked = $pkgBlocks->contains(fn ($b) => $b->start_date->lte($date) && $b->end_date->gte($date));
-
-                $used = $pkgBookings
-                    ->filter(fn ($b) => $b->check_in_date->lte($date) && $b->check_out_date->gt($date))
-                    ->sum(fn ($b) => $b->num_adults + $b->num_children);
-
-                return [
-                    'date' => $date,
-                    'blocked' => $blocked,
-                    'used' => $used,
-                    'total' => $pkg->daily_capacity,
-                    'remaining' => $pkg->daily_capacity === null ? null : max(0, $pkg->daily_capacity - $used),
-                ];
-            });
-
-            return ['resource' => $pkg, 'cells' => $cells];
-        })->all();
+        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+        try {
+            return Carbon::createFromFormat('!Y-m-d', $value);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }

@@ -144,11 +144,13 @@ class AvailabilityService
             return ['capacity' => null, 'used' => 0, 'remaining' => null, 'available' => true];
         }
 
-        $used = (int) Booking::query()
-            ->activeOverlap($checkIn, $checkOut, $excludeBookingId)
-            ->where('package_id', $packageId)
-            ->selectRaw('COALESCE(SUM(num_adults + num_children), 0) as total')
-            ->value('total');
+        // The busiest night of the stay, not every booking that touches the stay added up.
+        $used = self::peakNightlyUse(
+            Booking::query()->activeOverlap($checkIn, $checkOut, $excludeBookingId)->where('package_id', $packageId)
+                ->get(['check_in_date', 'check_out_date', 'num_adults', 'num_children']),
+            $checkIn, $checkOut,
+            fn (Booking $b) => $b->num_adults + $b->num_children,
+        );
 
         $remaining = max(0, $package->daily_capacity - $used);
 
@@ -167,11 +169,12 @@ class AvailabilityService
 
         $unitsRequired = self::unitsRequiredFor($requestedPax, $perUnitCapacity);
 
-        $usedUnits = Booking::query()
-            ->activeOverlap($checkIn, $checkOut, $excludeBookingId)
-            ->where('accommodation_type_id', $accommodationTypeId)
-            ->get(['num_adults', 'num_children'])
-            ->sum(fn (Booking $booking) => self::unitsRequiredFor($booking->num_adults + $booking->num_children, $perUnitCapacity));
+        $usedUnits = self::peakNightlyUse(
+            Booking::query()->activeOverlap($checkIn, $checkOut, $excludeBookingId)->where('accommodation_type_id', $accommodationTypeId)
+                ->get(['check_in_date', 'check_out_date', 'num_adults', 'num_children']),
+            $checkIn, $checkOut,
+            fn (Booking $b) => self::unitsRequiredFor($b->num_adults + $b->num_children, $perUnitCapacity),
+        );
 
         $remainingUnits = max(0, $accommodationType->total_units - $usedUnits);
 
@@ -280,6 +283,32 @@ class AvailabilityService
      * $perUnitCapacity people. Shared with the Availability Calendar so the
      * ceil-division rule lives in exactly one place.
      */
+    /**
+     * The most a resource is used on any one night of [$checkIn, $checkOut):
+     * the sum over the bookings covering that night ($units each), at its
+     * highest. A booking covers the nights from its check-in up to, not
+     * including, its check-out. A same-day request ($checkOut = $checkIn)
+     * looks at that one day. Bookings that never meet on the same night are
+     * never added together, so a stay is refused only if some night is full.
+     */
+    public static function peakNightlyUse(\Illuminate\Support\Collection $bookings, $checkIn, $checkOut, callable $units): int
+    {
+        $from = Carbon::parse($checkIn)->startOfDay();
+        $to = Carbon::parse($checkOut)->startOfDay();
+        if ($to->lte($from)) {
+            $to = $from->copy()->addDay();
+        }
+
+        $peak = 0;
+        for ($night = $from->copy(); $night->lt($to); $night->addDay()) {
+            $peak = max($peak, (int) $bookings
+                ->filter(fn ($b) => $b->check_in_date->lte($night) && $b->check_out_date->gt($night))
+                ->sum($units));
+        }
+
+        return $peak;
+    }
+
     public static function unitsRequiredFor(int $pax, int $perUnitCapacity): int
     {
         return (int) ceil($pax / max(1, $perUnitCapacity));

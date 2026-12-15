@@ -302,4 +302,48 @@ class AvailabilityServiceTest extends TestCase
         $this->assertTrue($result->package['available']);
         $this->assertFalse($result->accommodation['available']);
     }
+
+    // --- Multi-night stays: the busiest night decides, not every booking added up ---
+
+    public function test_bookings_on_different_nights_of_a_stay_are_not_added_together(): void
+    {
+        // 3 rooms of 2: nights 1-2 use 2 rooms, nights 3-4 use 2 rooms. No night has more than 2 taken.
+        $acc = $this->accommodation(totalUnits: 3, capacityPerUnit: 2);
+        $this->existingBooking($acc, '2030-03-01', '2030-03-03', 'confirmed', adults: 4);
+        $this->existingBooking($acc, '2030-03-03', '2030-03-05', 'pending', adults: 4);
+
+        $result = $this->check($acc, '2030-03-01', '2030-03-05', adults: 2);
+        $this->assertTrue($result->available);
+        $this->assertSame(2, $result->accommodation['used_units']);
+        $this->assertSame(1, $result->accommodation['remaining_units']);
+
+        // Two rooms would make one night 4 of 3: refused.
+        $this->assertFalse($this->check($acc, '2030-03-01', '2030-03-05', adults: 4)->available);
+    }
+
+    public function test_bookings_on_the_same_night_still_add_up(): void
+    {
+        $acc = $this->accommodation(totalUnits: 3, capacityPerUnit: 2);
+        $this->existingBooking($acc, '2030-03-01', '2030-03-04', 'confirmed', adults: 2);
+        $this->existingBooking($acc, '2030-03-02', '2030-03-03', 'pending', adults: 4);
+
+        $result = $this->check($acc, '2030-03-01', '2030-03-04', adults: 1);
+        $this->assertSame(3, $result->accommodation['used_units']); // night of the 2nd: 1 + 2 rooms
+        $this->assertFalse($result->available);
+    }
+
+    public function test_package_places_use_the_busiest_night(): void
+    {
+        $area = ConservationArea::factory()->create();
+        $package = Package::factory()->create(['conservation_area_id' => $area->id, 'daily_capacity' => 10]);
+        foreach ([['2030-04-01', '2030-04-02', 6], ['2030-04-02', '2030-04-03', 6]] as [$in, $out, $pax]) {
+            Booking::factory()->create(['conservation_area_id' => $area->id, 'package_id' => $package->id, 'accommodation_type_id' => null,
+                'check_in_date' => $in, 'check_out_date' => $out, 'status' => 'confirmed', 'num_adults' => $pax, 'num_children' => 0]);
+        }
+
+        $result = $this->check(null, '2030-04-01', '2030-04-03', adults: 4, package: $package);
+        $this->assertTrue($result->available);
+        $this->assertSame(6, $result->package['used']);
+        $this->assertFalse($this->check(null, '2030-04-01', '2030-04-03', adults: 5, package: $package)->available);
+    }
 }

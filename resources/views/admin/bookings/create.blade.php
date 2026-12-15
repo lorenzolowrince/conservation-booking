@@ -24,7 +24,7 @@
                     <select name="conservation_area_id" x-model="areaId" @change="onAreaChange()" class="form-input" required>
                         <option value="">— Select an area —</option>
                         @foreach($areas as $area)
-                        <option value="{{ $area->id }}" {{ old('conservation_area_id') == $area->id ? 'selected' : '' }}>{{ $area->name }}</option>
+                        <option value="{{ $area->id }}" {{ old('conservation_area_id', request('conservation_area_id')) == $area->id ? 'selected' : '' }}>{{ $area->name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -45,7 +45,7 @@
                     <option value="">— Select a package —</option>
                     @foreach($areas as $area)
                         @foreach($area->packages as $pkg)
-                        <option value="{{ $pkg->id }}" x-show="areaId == '{{ $area->id }}'" {{ old('package_id') == $pkg->id ? 'selected' : '' }}>
+                        <option value="{{ $pkg->id }}" x-show="areaId == '{{ $area->id }}'" {{ old('package_id', request('package_id')) == $pkg->id ? 'selected' : '' }}>
                             {{ $area->short_name }} — {{ $pkg->name }}
                         </option>
                         @endforeach
@@ -67,7 +67,7 @@
                     <option value="">— Select accommodation —</option>
                     @foreach($areas as $area)
                         @foreach($area->accommodationTypes as $acc)
-                        <option value="{{ $acc->id }}" x-show="areaId == '{{ $area->id }}'" {{ old('accommodation_type_id') == $acc->id ? 'selected' : '' }}>
+                        <option value="{{ $acc->id }}" x-show="areaId == '{{ $area->id }}'" {{ old('accommodation_type_id', request('accommodation_type_id')) == $acc->id ? 'selected' : '' }}>
                             {{ $area->short_name }} — {{ $acc->name }}
                         </option>
                         @endforeach
@@ -123,7 +123,7 @@
             <div x-show="mode() === ''" class="grid grid-cols-2 gap-4">
                 <div>
                     <label class="form-label">Adults <span class="text-red-500">*</span></label>
-                    <input type="number" name="num_adults" class="form-input" min="1" max="20" value="{{ old('num_adults', 1) }}" :disabled="mode() !== ''">
+                    <input type="number" name="num_adults" class="form-input" min="1" max="20" value="{{ old('num_adults', (int) request('num_adults') ?: 1) }}" :disabled="mode() !== ''">
                 </div>
                 <div>
                     <label class="form-label">Children</label>
@@ -266,12 +266,12 @@ function adminBookingForm() {
     ]]));
     const rates = @js($rateOptions);
     return {
-        areaId: @js((string) old('conservation_area_id', '')),
-        bookingType: @js(old('booking_type', 'package')),
-        packageId: @js((string) old('package_id', '')),
+        areaId: @js((string) old('conservation_area_id', request('conservation_area_id', ''))),
+        bookingType: @js(old('booking_type', in_array(request('booking_type'), ['package', 'accommodation_only', 'day_trip', 'customised'], true) ? request('booking_type') : 'package')),
+        packageId: @js((string) old('package_id', request('package_id', ''))),
         roomId: @js((string) old('rate_room_type_id', '')),
-        checkIn: @js(old('check_in_date', '')),
-        checkOut: @js(old('check_out_date', '')),
+        checkIn: @js(old('check_in_date', (string) request('check_in_date', ''))),
+        checkOut: @js(old('check_out_date', (string) request('check_out_date', ''))),
         oldAddOns: @js((object) old('addons', [])),
         override: {{ old('override') ? 'true' : 'false' }},
         area() { return areas[this.areaId] || null; },
