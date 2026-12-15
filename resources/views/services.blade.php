@@ -8,7 +8,7 @@
 @section('content')
 
 <x-page-header eyebrow="{{ $company['name'] }}" title="Services & Capabilities"
-    lead="A Sabah-based inbound tour operator and a wholly-owned company of Yayasan Sabah, working with travellers, organisations, institutions and communities." />
+    lead="A conservation-driven company wholly owned by Yayasan Sabah, working with travellers, organisations, institutions and communities." />
 
 @include('partials.brasb.services', ['servicesPage' => true])
 

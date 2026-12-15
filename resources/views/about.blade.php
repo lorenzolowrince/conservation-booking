@@ -1,24 +1,31 @@
 @extends('layouts.app')
 
-@section('title', 'About — Borneo Refugia Adventure')
-@section('meta_description', "Borneo Refugia Adventure Sdn Bhd (NeoGia): established 2015, wholly owned by Yayasan Sabah, a Sabah-based inbound tour operator for eco-tourism, rainforest adventures and conservation-related tourism.")
+@section('title', 'About NeoGia — Borneo Refugia Adventure')
+@section('meta_description', "Borneo Refugia Adventure Sdn. Bhd., also known as NeoGia, translates Yayasan Sabah’s conservation and environmental management mandate into practical, measurable and sustainable action.")
 
 @php($company = config('site.company'))
 
 @section('content')
 
-<x-page-header eyebrow="{{ $company['name'] }}" title="About Us" lead="A Sabah-based inbound tour operator, wholly owned by Yayasan Sabah, specialising in eco-tourism, rainforest adventures and conservation-related tourism." />
+<x-page-header eyebrow="{{ $company['name'] }}" title="About Us" lead="Protecting biodiversity, restoring forests and connecting people with nature through responsible experiences and sustainable conservation initiatives." />
 
 {{-- Who we are --}}
 <section class="section bg-canvas pb-0 sm:pb-0 lg:pb-0" aria-labelledby="who-heading">
     <div class="container-page grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
         <div class="lg:col-span-7">
-            <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>Who we are</p>
-            <h2 id="who-heading" class="text-display-lg font-display font-semibold text-forest-950 mt-5">Borneo Refugia <em class="italic font-normal text-earth-700">Adventure</em></h2>
+            <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>Company overview</p>
+            <h2 id="who-heading" class="text-display-lg font-display font-semibold text-forest-950 mt-5">Who <em class="italic font-normal text-earth-700">We Are</em></h2>
+            {{-- Company overview from the NeoGia content brief (2026-12-15). --}}
             <div class="lead mt-6 max-w-2xl space-y-4">
-                <p>{{ $company['name'] }} ({{ $company['short'] }}) was established in 2015 and is a wholly-owned company of Yayasan Sabah. From our headquarters in Kota Kinabalu and our branch office in Lahad Datu, we organise tourism experiences for local and international visitors across Sabah.</p>
-                <p>Our flagship is Kawag Danum Rainforest Lodge, on the edge of the Danum Valley Conservation Area. We also arrange visits to the conservation areas managed by Yayasan Sabah, community-based tourism, transport, and programmes with educational and research institutions.</p>
+                <p>{{ $company['name'] }}, also known as {{ $company['short'] }}, is a Malaysian-based company established to translate Yayasan Sabah’s conservation and environmental management mandate into practical, measurable and sustainable action.</p>
+                <p>Inspired by the concept of <em>refugia</em> — natural sanctuaries that provide resilience for biodiversity — {{ $company['short'] }} integrates biodiversity conservation, forest restoration, sustainable financing and responsible nature-based experiences.</p>
+                <p>Through professional governance, responsible environmental stewardship and community empowerment, we strive to create lasting environmental, social and economic value while preserving Sabah’s unique rainforest landscapes for generations to come.</p>
             </div>
+            <ul class="flex flex-wrap gap-2 mt-7" aria-label="Our focus areas">
+                @foreach($company['focus_areas'] as [$icon, $label])
+                    <li class="inline-flex items-center gap-2 rounded-full bg-forest-50 ring-1 ring-forest-100 text-forest-800 text-sm font-medium px-3.5 py-1.5"><x-icon :name="$icon" class="w-4 h-4" />{{ $label }}</li>
+                @endforeach
+            </ul>
             <div class="flex flex-col min-[420px]:flex-row gap-3 mt-8">
                 <a href="{{ route('destinations.index') }}" class="btn-primary justify-center">Our destinations <x-icon name="arrow-right" class="w-4 h-4" /></a>
                 <a href="{{ route('services') }}" class="btn-secondary justify-center">Services &amp; capabilities</a>

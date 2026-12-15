@@ -44,12 +44,22 @@ return [
     ],
 
     /*
-    | Borneo Refugia Adventure Sdn Bhd (short name NeoGia): the company facts shown in
+    | Borneo Refugia Adventure Sdn. Bhd. (short name NeoGia): the company facts shown in
     | "NeoGia at a Glance" (homepage, About) and the offices (Contact, footer).
     */
     'company' => [
-        'name' => 'Borneo Refugia Adventure Sdn Bhd',
+        'name' => 'Borneo Refugia Adventure Sdn. Bhd.',
         'short' => 'NeoGia',
+        // Website content brief (2026-12-15): footer description and focus areas.
+        'description' => 'NeoGia is a conservation-driven company dedicated to safeguarding Sabah’s natural heritage through biodiversity conservation, forest restoration and sustainable nature-based experiences.',
+        'focus_areas' => [
+            ['leaf', 'Biodiversity Conservation'],
+            ['refresh', 'Forest Restoration'],
+            ['sun', 'Nature-Based Experiences'],
+            ['bank', 'Sustainable Conservation Financing'],
+            ['users', 'Community Empowerment'],
+            ['globe', 'Environmental Stewardship'],
+        ],
         'glance' => [
             ['icon' => 'calendar', 'value' => '2015', 'label' => 'Established',
                 'text' => 'A Sabah-based tourism operator with experience in eco-tourism and conservation-related activities.'],

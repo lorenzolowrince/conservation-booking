@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Borneo Refugia Adventure — Yayasan Sabah Conservation Areas of Borneo')
-@section('meta_description', "Borneo Refugia Adventure, a Sabah-based inbound tour operator wholly owned by Yayasan Sabah: Kawag Danum Rainforest Lodge, Danum Valley, Maliau Basin, Imbak Canyon, community-based tourism and transport in Sabah, Borneo.")
+@section('title', 'NeoGia — Conserving Nature, Creating Sustainable Value | Borneo Refugia Adventure')
+@section('meta_description', "NeoGia (Borneo Refugia Adventure Sdn. Bhd.): protecting biodiversity, restoring forests and connecting people with nature through responsible experiences and sustainable conservation initiatives in Sabah, Borneo.")
 
 @php
     $maxHectares = max(1, (int) $areas->max('area_hectares'));
@@ -63,23 +63,26 @@
     <div class="container-page relative {{ $hero ? 'pt-28 sm:pt-36 lg:pt-44 pb-40 sm:pb-56 lg:pb-64 min-h-[88svh] sm:min-h-0 flex flex-col justify-center sm:block' : 'pt-32 sm:pt-36 lg:pt-44 pb-48 sm:pb-56 lg:pb-64' }}">
         <div class="max-w-3xl">
             <p class="inline-flex items-center gap-2.5 text-sand-300 text-xs font-semibold uppercase tracking-[0.18em] [text-shadow:0_1px_12px_rgb(0_0_0/0.35)]" data-hero-item>
-                <span class="w-6 h-px bg-sand-300/70" aria-hidden="true"></span>Borneo Refugia Adventure<span class="hidden sm:inline">&nbsp;· Yayasan Sabah</span>
+                <span class="w-6 h-px bg-sand-300/70" aria-hidden="true"></span>{{ config('site.company.name') }}
             </p>
 
-            <h1 class="text-display-xl font-display font-semibold mt-6 text-[#fbf8f1] [text-shadow:0_2px_24px_rgb(0_0_0/0.35)]" data-hero-item>
-                Into the ancient rainforests of <em class="font-normal italic text-sand-300">Borneo</em>
+            {{-- Website identity from the NeoGia content brief (2026-12-15). --}}
+            <p class="font-display font-semibold text-sand-300 text-[clamp(1.9rem,1.5rem+1.6vw,2.75rem)] leading-none mt-6 [text-shadow:0_2px_24px_rgb(0_0_0/0.35)]" data-hero-item>{{ config('site.company.short') }}</p>
+
+            <h1 class="text-display-xl font-display font-semibold mt-4 text-[#fbf8f1] [text-shadow:0_2px_24px_rgb(0_0_0/0.35)]" data-hero-item>
+                Conserving Nature, <em class="font-normal italic text-sand-300">Creating Sustainable Value.</em>
             </h1>
 
             <p class="text-lead text-[#efeadf] max-w-xl mt-6 [text-shadow:0_1px_16px_rgb(0_0_0/0.4)]" data-hero-item>
-                Eco-tourism, rainforest adventures and conservation travel in Sabah, from Kawag Danum Rainforest Lodge to Danum Valley, Maliau Basin and Imbak Canyon.
+                Protecting our natural heritage. Restoring our landscapes. Connecting people with nature.
             </p>
 
             <div class="flex flex-col min-[420px]:flex-row gap-3 mt-9" data-hero-item>
-                <a href="{{ route('enquiry.create') }}" class="btn-earth justify-center px-7 py-3.5">
-                    <x-icon name="calendar" class="w-5 h-5" /> Plan Your Journey
+                <a href="{{ route('about') }}" class="btn-earth justify-center px-7 py-3.5">
+                    Discover {{ config('site.company.short') }} <x-icon name="arrow-right" class="w-4 h-4" />
                 </a>
                 <a href="#destinations" class="btn-on-dark justify-center px-7 py-3.5 bg-forest-950/35 backdrop-blur-sm">
-                    Explore destinations <x-icon name="arrow-right" class="w-4 h-4 rotate-90" />
+                    Explore Our Destinations <x-icon name="arrow-right" class="w-4 h-4 rotate-90" />
                 </a>
             </div>
         </div>
@@ -145,6 +148,34 @@
             {{-- Required by the photo's licence --}}
             <x-photo-credit :credit="$hero['credit']" class="mt-2 text-center sm:text-right" />
         @endif
+    </div>
+</section>
+
+{{-- ===================== Introduction (NeoGia content brief) ===================== --}}
+<section class="pt-14 sm:pt-16 bg-canvas" aria-labelledby="neogia-intro">
+    <div class="container-page grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+        <div class="lg:col-span-7">
+            <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>About {{ config('site.company.short') }}</p>
+            <h2 id="neogia-intro" class="text-display-lg font-display font-semibold text-forest-950 mt-5">
+                Conserving Nature, <em class="italic font-normal text-earth-700">Creating Sustainable Value</em>
+            </h2>
+            <div class="lead mt-6 max-w-2xl space-y-4">
+                <p>{{ config('site.company.name') }} ({{ config('site.company.short') }}) brings Yayasan Sabah’s conservation and environmental management vision to life through biodiversity protection, forest restoration and responsible nature-based experiences.</p>
+                <p>By connecting conservation with sustainable economic opportunities, {{ config('site.company.short') }} safeguards Sabah’s natural heritage, empowers local communities and contributes to a resilient future for both people and nature.</p>
+            </div>
+            <a href="{{ route('about') }}" class="btn-tertiary mt-6">Discover {{ config('site.company.short') }} <x-icon name="arrow-right" class="w-4 h-4" /></a>
+        </div>
+        <div class="lg:col-span-5">
+            <h3 class="text-xs font-semibold uppercase tracking-[0.14em] text-gray-500">Our focus areas</h3>
+            <ul class="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3 mt-4">
+                @foreach(config('site.company.focus_areas') as [$icon, $label])
+                    <li class="flex items-center gap-3 rounded-xl bg-white ring-1 ring-gray-900/5 shadow-soft px-4 py-3.5">
+                        <span class="w-9 h-9 rounded-lg bg-forest-50 ring-1 ring-forest-100 text-forest-700 flex items-center justify-center shrink-0"><x-icon :name="$icon" class="w-4.5 h-4.5" /></span>
+                        <span class="font-semibold text-sm text-forest-950 leading-snug">{{ $label }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
     </div>
 </section>
 

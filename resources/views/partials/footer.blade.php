@@ -12,7 +12,7 @@
                     </span>
                 </a>
                 <p class="text-forest-100/70 text-sm leading-relaxed max-w-sm">
-                    {{ config('site.company.name') }}: a Sabah-based inbound tour operator, wholly owned by Yayasan Sabah, specialising in eco-tourism, rainforest adventures and conservation-related tourism.
+                    {{ config('site.company.description') }}
                 </p>
                 <div class="flex flex-wrap gap-2.5 mt-6">
                     <a href="{{ route('enquiry.create') }}" class="btn-earth text-sm py-2.5 px-5">
