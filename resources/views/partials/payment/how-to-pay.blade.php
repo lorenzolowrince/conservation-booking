@@ -1,7 +1,7 @@
 {{--
     How to pay a booking: bank transfer details and the DuitNow QR, from
     config/payment.php (App\Support\PaymentDetails). Used by the booking
-    confirmation page and the receipt upload page.
+    confirmation, Track Booking and receipt upload pages.
     $booking        the booking (reference and amount)
     $showUpload     show the "Upload payment receipt" button (default true)
 --}}
@@ -92,6 +92,7 @@
         </div>
         @endif
 
+        @if(($showUpload ?? true) || $wa)
         <div class="flex flex-col sm:flex-row gap-3 pt-1">
             @if($showUpload ?? true)
             <a href="{{ route('booking.payment', ['ref' => $ref]) }}" class="btn-earth justify-center py-3.5 px-6 text-base flex-1">
@@ -104,6 +105,7 @@
             </a>
             @endif
         </div>
+        @endif
         @if(\App\Support\PaymentDetails::whatsappDisplay())
         <p class="text-xs text-gray-500 -mt-3">Questions about paying? WhatsApp {{ \App\Support\PaymentDetails::whatsappDisplay() }}.</p>
         @endif

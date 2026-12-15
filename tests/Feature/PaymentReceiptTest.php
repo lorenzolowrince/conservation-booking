@@ -136,6 +136,30 @@ class PaymentReceiptTest extends TestCase
         });
     }
 
+    public function test_track_booking_shows_how_to_pay_then_the_upload_form(): void
+    {
+        $b = $this->booking();
+
+        $this->get(route('booking.track', ['ref' => $b->booking_ref, 'email' => 'jane@example.com']))->assertOk()
+            ->assertSeeInOrder(['Step 1 ·', 'Make your payment', 'Test Bank Berhad', '1234 5678 9012', 'DuitNow QR', 'Step 2 ·', 'Upload your receipt', 'Proof of payment'], false)
+            ->assertSee(route('booking.payment.upload'), false)
+            ->assertDontSee('Not this booking?');
+
+        // Pay first on the upload page too.
+        $this->get(route('booking.payment', ['ref' => $b->booking_ref]))->assertOk()
+            ->assertSeeInOrder(['Make your payment', 'Test Bank Berhad', 'Upload your receipt', 'Proof of payment'], false);
+
+        // Once a receipt is in, Track shows that instead of the payment details.
+        $b->update(['receipt_file' => 'receipts/x.jpg', 'receipt_uploaded_at' => now()]);
+        $this->get(route('booking.track', ['ref' => $b->booking_ref, 'email' => 'jane@example.com']))->assertOk()
+            ->assertSee('We have your payment receipt')->assertDontSee('Make your payment')->assertSee('Replace receipt');
+
+        // Paid: nothing to pay.
+        $b->update(['payment_status' => 'paid']);
+        $this->get(route('booking.track', ['ref' => $b->booking_ref, 'email' => 'jane@example.com']))->assertOk()
+            ->assertDontSee('Make your payment')->assertDontSee('Proof of payment');
+    }
+
     public function test_a_mail_failure_still_shows_the_thank_you_page(): void
     {
         Mail::shouldReceive('to')->andThrow(new \RuntimeException('SMTP down'));

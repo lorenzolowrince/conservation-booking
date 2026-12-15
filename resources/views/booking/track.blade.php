@@ -84,7 +84,7 @@
                     </div>
                 </div>
 
-                @if($booking->awaitingPayment())
+                @if($booking->awaitingPayment() && $booking->hasReceipt())
                 <div class="rounded-xl bg-sand-50 ring-1 ring-sand-200 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                     <p class="text-sm text-gray-700">
                         @if($booking->receiptToCheck())
@@ -137,6 +137,18 @@
                 </div>
             </div>
         </div>
+
+        {{-- Not paid yet: how to pay, then the receipt upload, right here --}}
+        @if($booking->awaitingPayment() && ! $booking->hasReceipt())
+        <div class="mt-8">
+            <h2 class="font-sans font-semibold text-gray-900 mb-3 px-1"><span class="text-earth-700">Step 1 ·</span> Make your payment</h2>
+            @include('partials.payment.how-to-pay', ['showUpload' => false])
+        </div>
+        <div class="panel shadow-lift p-5 sm:p-6 mt-6">
+            <h2 class="font-sans font-semibold text-gray-900 mb-4"><span class="text-earth-700">Step 2 ·</span> Upload your receipt</h2>
+            @include('partials.payment.upload-form', ['changeLink' => false])
+        </div>
+        @endif
         @endif
 
     </div>
