@@ -130,6 +130,16 @@ class CustomisedTourTest extends TestCase
         $this->get(route('booking.confirmation', $booking->booking_ref))->assertOk()->assertSee('6,010.20')->assertSee('SST');
     }
 
+    public function test_item_settings_list_every_item_of_the_area(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'all_areas' => true]);
+        $html = $this->actingAs($admin)->get(route('admin.rates.customised.index', ['card' => $this->card->id, 'area' => $this->danum->id]))->assertOk()->getContent();
+
+        $count = CustomisedItem::where('rate_card_id', $this->card->id)->where('conservation_area_id', $this->danum->id)->count();
+        $this->assertSame($count, substr_count($html, 'only for visitor type"'));
+        $this->assertStringContainsString('aria-label="Bench Fee only for visitor type"', $html);
+    }
+
     public function test_only_researchers_pay_the_bench_fee(): void
     {
         $this->assertSame($this->type('RESEARCHER'), CustomisedItem::find($this->item('Bench Fee'))->customised_visitor_type_id);
