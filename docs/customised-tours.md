@@ -168,3 +168,11 @@ confirmation page and the booking emails show only:
 
 The form never receives the rates: it only knows which categories each item is
 offered to. Staff see every line on the booking page and the quotation.
+
+The **Charged automatically** box shows, for each compulsory charge, what it is
+for and who it applies to, worked out from the guest list and dates, for
+example "All 4 guests, once" or "1 researcher × 2 nights". It also says when a
+charge does not apply ("No bench fee: no researchers in your group", "No bench
+fee on a one-day tour"). The wording of what each charge is for is in
+`CustomisedTour::CHARGE_NOTES` (matched on the item name); please have the
+admins confirm it, especially for the bench fee and user charges.

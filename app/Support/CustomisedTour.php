@@ -96,6 +96,29 @@ class CustomisedTour
         return $international ? 'CAT_F' : 'CAT_C';
     }
 
+    /**
+     * What a compulsory charge is for, shown to guests on the booking form
+     * instead of its rate (rates are for the admin team only). Matched on the
+     * item name; the first match wins. Edit the wording here.
+     */
+    public const CHARGE_NOTES = [
+        'conservation' => 'Supports the protection and management of the conservation area.',
+        'bench' => 'A charge for research visits, for each researcher, for each night.',
+        'user charge' => 'A daily charge for each guest visiting the area.',
+        'camera' => 'For each non-DSLR camera brought into the area.',
+    ];
+
+    public static function chargeNote(string $name): string
+    {
+        foreach (self::CHARGE_NOTES as $match => $note) {
+            if (str_contains(strtolower($name), $match)) {
+                return $note;
+            }
+        }
+
+        return 'A compulsory charge for visiting the area.';
+    }
+
     public static function guidesFor(int $pax): int
     {
         return $pax > 0 ? (int) ceil($pax / self::PAX_PER_GUIDE) : 0;

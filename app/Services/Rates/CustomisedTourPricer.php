@@ -440,6 +440,8 @@ class CustomisedTourPricer
                 'type' => $i->customised_visitor_type_id, 'unit' => $i->unit,
                 // The categories it is offered to; never the rates (for the admin team only).
                 'cats' => $i->rates->pluck('visitor_category_id')->values(),
+                // What a compulsory charge is for, shown instead of its rate.
+                'note' => in_array($i->category, ['COMPULSORY', 'USER_CHARGE'], true) ? CustomisedTour::chargeNote($i->name) : null,
             ])->values());
     }
 

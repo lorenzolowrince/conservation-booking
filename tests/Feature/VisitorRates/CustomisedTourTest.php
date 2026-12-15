@@ -197,6 +197,11 @@ class CustomisedTourTest extends TestCase
         $deluxe = collect($card['customised'][$this->danum->id])->firstWhere('name', 'Deluxe');
         $this->assertArrayNotHasKey('rates', $deluxe);
         $this->assertContains($this->category('CAT_F'), $deluxe['cats']->all());
+        // Compulsory charges carry what they are for, instead of a rate.
+        $fee = collect($card['customised'][$this->danum->id])->firstWhere('name', 'Conservation Fee');
+        $this->assertSame(CustomisedTour::chargeNote('Conservation Fee'), $fee['note']);
+        $this->assertArrayNotHasKey('rates', $fee);
+        $this->assertNull($deluxe['note']);
         $this->get(route('booking.create', ['area' => $this->danum->slug, 'type' => 'customised']))->assertOk();
     }
 

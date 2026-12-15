@@ -1226,6 +1226,40 @@ function bookingWizard(initial, catalog, startStep, rates) {
             const userCharge = charges.find((i) => !!i.basic === lodgingBasic) || charges[0];
             return [...this.tourItems('COMPULSORY').filter((i) => i.basis !== 'QUANTITY'), ...(userCharge ? [userCharge] : [])];
         },
+        // "Charged automatically": who each compulsory charge applies to and how often, from the guest
+        // list and dates. Counts only: the rates are for the admin team and never reach the page.
+        autoCharges() {
+            const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+            const ready = this.readyGuests();
+            const dated = !!(this.checkIn && this.checkOut);
+            const nights = this.nights(), days = nights + 1;
+            const rows = [], skipped = [];
+            for (const i of this.autoItems()) {
+                const typeName = i.type === null ? '' : (this.rates.visitorTypes.find((t) => String(t.id) === String(i.type)) || {});
+                const guests = ready.filter((g) => (i.type === null || String(g.type) === String(i.type)) && i.cats.includes(g.cat.id)).length;
+                let who = i.type === null && guests === this.tour.guests.length && guests > 1 ? `all ${guests} guests`
+                    : typeName.code === 'RESEARCHER' ? plural(guests, 'researcher', 'researchers')
+                    : plural(guests, 'guest', 'guests') + (typeName.name ? ` (${typeName.name})` : '');
+                let applies = '';
+                if (!ready.length || !dated) applies = 'Worked out from your guest list and dates';
+                else if (i.basis === 'PER_PERSON_NIGHT' && nights === 0) { skipped.push(`No ${i.name.toLowerCase()} on a one-day tour.`); continue; }
+                else if (i.basis === 'PER_PERSON_NIGHT') applies = `${who} × ${plural(nights, 'night', 'nights')}`;
+                else if (i.basis === 'PER_PERSON_DAY') applies = `${who} × ${plural(days, 'day', 'days')}`;
+                else if (i.basis === 'PER_PERSON') applies = `${who}, once`;
+                else applies = 'For your group';
+                rows.push({ id: i.id, name: i.name, note: i.note || '', applies: applies.charAt(0).toUpperCase() + applies.slice(1) });
+            }
+            // Charges for one visitor type that this group does not have (e.g. the bench fee: researchers only).
+            if (dated && ready.length) {
+                const shown = new Set(this.autoItems().map((i) => i.id));
+                for (const i of this.allTourItems()) {
+                    if (i.category !== 'COMPULSORY' || i.basis === 'QUANTITY' || i.type === null || shown.has(i.id)) continue;
+                    const t = this.rates.visitorTypes.find((x) => String(x.id) === String(i.type));
+                    skipped.push(t?.code === 'RESEARCHER' ? `No ${i.name.toLowerCase()}: no researchers in your group.` : `No ${i.name.toLowerCase()}: only for ${t?.name || 'another visitor type'}.`);
+                }
+            }
+            return { rows, skipped };
+        },
         // How an item is charged, without its rate (e.g. "Charged per guest, per night").
         tourRateText(i) { const u = this.unitText(i); return u ? `Charged ${u}` : ''; },
         unitText(i) {

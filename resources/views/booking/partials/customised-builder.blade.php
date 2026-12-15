@@ -143,13 +143,23 @@
     </section>
     @endforeach
 
-    {{-- Charged automatically --}}
-    <section class="rounded-2xl bg-gray-50 p-4 text-sm" x-show="autoItems().length" aria-labelledby="tour-auto-title">
-        <h3 id="tour-auto-title" class="font-semibold text-gray-900 mb-1.5">Charged automatically</h3>
-        <ul class="space-y-1 text-gray-600">
-            <template x-for="i in autoItems()" :key="i.id">
-                <li class="flex justify-between gap-3"><span x-text="i.name"></span><span class="whitespace-nowrap" x-text="unitText(i)"></span></li>
+    {{-- Charged automatically: what each charge is for and who it applies to (never its rate) --}}
+    <section class="rounded-2xl bg-gray-50 p-4 text-sm" x-show="autoCharges().rows.length || autoCharges().skipped.length" aria-labelledby="tour-auto-title">
+        <h3 id="tour-auto-title" class="font-semibold text-gray-900">Charged automatically</h3>
+        <p class="text-xs text-gray-500 mt-0.5 mb-3">Compulsory for every visit. Already included in the estimated total below, and not discounted.</p>
+        <ul class="space-y-3">
+            <template x-for="c in autoCharges().rows" :key="c.id">
+                <li class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-4">
+                    <div class="min-w-0">
+                        <div class="font-medium text-gray-900" x-text="c.name"></div>
+                        <div class="text-xs text-gray-500" x-show="c.note" x-text="c.note"></div>
+                    </div>
+                    <div class="text-gray-700 sm:text-right sm:shrink-0 sm:max-w-[45%]" x-text="c.applies"></div>
+                </li>
             </template>
+        </ul>
+        <ul class="mt-3 pt-3 border-t border-gray-200 space-y-1 text-xs text-gray-500" x-show="autoCharges().skipped.length">
+            <template x-for="t in autoCharges().skipped" :key="t"><li x-text="t"></li></template>
         </ul>
     </section>
 
