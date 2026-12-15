@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'About — Borneo Refugia Adventure')
-@section('meta_description', "Borneo Refugia Adventure Sdn Bhd (BRASB): established 2015, wholly owned by Yayasan Sabah, a Sabah-based inbound tour operator for eco-tourism, rainforest adventures and conservation-related tourism.")
+@section('meta_description', "Borneo Refugia Adventure Sdn Bhd (NeoGia): established 2015, wholly owned by Yayasan Sabah, a Sabah-based inbound tour operator for eco-tourism, rainforest adventures and conservation-related tourism.")
 
 @php($company = config('site.company'))
 

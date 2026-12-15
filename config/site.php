@@ -44,12 +44,12 @@ return [
     ],
 
     /*
-    | Borneo Refugia Adventure Sdn Bhd (BRASB): the company facts shown in
-    | "BRASB at a Glance" (homepage, About) and the offices (Contact, footer).
+    | Borneo Refugia Adventure Sdn Bhd (short name NeoGia): the company facts shown in
+    | "NeoGia at a Glance" (homepage, About) and the offices (Contact, footer).
     */
     'company' => [
         'name' => 'Borneo Refugia Adventure Sdn Bhd',
-        'short' => 'BRASB',
+        'short' => 'NeoGia',
         'glance' => [
             ['icon' => 'calendar', 'value' => '2015', 'label' => 'Established',
                 'text' => 'A Sabah-based tourism operator with experience in eco-tourism and conservation-related activities.'],
@@ -88,7 +88,7 @@ return [
             'accent' => '#e0b07e',
             'enquiry' => 'kawag_reservation',
             'about' => [
-                "Kawag Danum Rainforest Lodge is BRASB's flagship eco-tourism destination. The lodge sits in the buffer zone of the Danum Valley Conservation Area, within the Ulu Segama-Malua Forest Reserve near Lahad Datu, surrounded by lowland dipterocarp rainforest.",
+                "Kawag Danum Rainforest Lodge is NeoGia's flagship eco-tourism destination. The lodge sits in the buffer zone of the Danum Valley Conservation Area, within the Ulu Segama-Malua Forest Reserve near Lahad Datu, surrounded by lowland dipterocarp rainforest.",
                 'Days follow the rhythm of the forest: early birdwatching, guided jungle treks, and night drives to look for the animals that come out after dark.',
             ],
             'highlights' => [
@@ -98,7 +98,7 @@ return [
                 'A base on the edge of the Danum Valley Conservation Area',
             ],
             'visit' => [
-                'The lodge is reached by road from Lahad Datu, the last stretch on forest gravel road. BRASB can arrange the transfer.',
+                'The lodge is reached by road from Lahad Datu, the last stretch on forest gravel road. NeoGia can arrange the transfer.',
                 'Visits are arranged in advance: the forest reserve is not open to walk-in visitors.',
             ],
         ],
@@ -131,7 +131,7 @@ return [
             'enquiry' => 'community',
             'about' => [
                 "Sabah's communities live alongside its forests, rivers and coast. Community-based tourism lets you share in that life: local food, traditions, crafts and the knowledge passed down through generations.",
-                'BRASB arranges these experiences around your interests and travel plans, so that your visit also benefits the communities you meet.',
+                'NeoGia arranges these experiences around your interests and travel plans, so that your visit also benefits the communities you meet.',
             ],
             'highlights' => [
                 'Local food and traditions',

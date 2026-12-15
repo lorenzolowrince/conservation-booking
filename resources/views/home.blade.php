@@ -148,7 +148,7 @@
     </div>
 </section>
 
-{{-- ========================== BRASB at a Glance ========================== --}}
+{{-- ========================== NeoGia at a Glance ========================== --}}
 @include('partials.brasb.glance', ['sectionClass' => 'pt-14 sm:pt-16 bg-canvas'])
 
 {{-- ====================== Explore Our Destinations ====================== --}}

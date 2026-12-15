@@ -47,7 +47,7 @@ class EnquiryTest extends TestCase
     public function test_public_pages_show_the_new_sections_and_calls_to_action(): void
     {
         $this->get(route('home'))->assertOk()
-            ->assertSee('BRASB at a Glance')->assertSee('Explore Our Destinations')->assertSee('Our Services &amp; Capabilities', false)
+            ->assertSee('NeoGia at a Glance')->assertSee('Explore Our Destinations')->assertSee('Our Services &amp; Capabilities', false)
             ->assertSee('Kawag Danum Rainforest Lodge')->assertSee('Plan Your Journey')->assertSee(route('enquiry.create'))
             ->assertSee('Silam Coast'); // an active area not among the destination cards
 

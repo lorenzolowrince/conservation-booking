@@ -1,4 +1,4 @@
-{{-- "BRASB at a Glance": four fact cards from config/site.php `company.glance`. --}}
+{{-- "NeoGia at a Glance": four fact cards from config/site.php `company.glance`. --}}
 @php($company = config('site.company'))
 <section class="{{ $sectionClass ?? 'py-14 sm:py-16 bg-canvas' }}" aria-labelledby="glance-heading">
     <div class="container-page">
