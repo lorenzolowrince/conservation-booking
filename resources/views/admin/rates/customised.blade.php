@@ -24,7 +24,7 @@
         <table class="w-full text-sm">
             <thead class="bg-gray-50 border-b border-gray-200">
                 <tr>
-                    <th scope="col" class="{{ $th }} text-left pl-4">Item</th>
+                    <th scope="col" class="{{ $th }} text-left pl-4 sticky left-0 z-10 bg-gray-50 shadow-[1px_0_0_#e5e7eb]">Item</th>
                     <th scope="col" class="{{ $th }} text-left">Unit</th>
                     @foreach($categories as $cat)
                     <th scope="col" class="{{ $th }} text-right" title="{{ $cat->name }}">{{ str_replace('_', ' ', $cat->code) }}
@@ -38,7 +38,7 @@
                 <tr class="bg-forest-50/50"><th colspan="{{ 3 + $categories->count() }}" scope="colgroup" class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-forest-800">{{ $section }}</th></tr>
                 @foreach($items as $item)
                 <tr class="{{ $item->is_active ? '' : 'bg-gray-50' }}">
-                    <td class="px-2 py-1.5 pl-4"><input name="items[{{ $item->id }}][name]" required maxlength="120" @disabled(!$editable)
+                    <td class="px-2 py-1.5 pl-4 sticky left-0 z-10 shadow-[1px_0_0_#e5e7eb] {{ $item->is_active ? 'bg-white' : 'bg-gray-50' }}"><input name="items[{{ $item->id }}][name]" required maxlength="120" @disabled(!$editable)
                         value="{{ old("items.{$item->id}.name", $item->name) }}" class="rate-select w-64" aria-label="Item name"></td>
                     <td class="px-2 py-1.5"><input name="items[{{ $item->id }}][unit]" required maxlength="30" @disabled(!$editable)
                         value="{{ old("items.{$item->id}.unit", $item->unit) }}" class="rate-select w-32" aria-label="{{ $item->name }} unit"></td>
@@ -90,7 +90,7 @@
         <table class="w-full text-sm">
             <thead class="bg-gray-50 border-b border-gray-200">
                 <tr>
-                    <th scope="col" class="{{ $th }} text-left pl-4">Item</th>
+                    <th scope="col" class="{{ $th }} text-left pl-4 sticky left-0 z-10 bg-gray-50 shadow-[1px_0_0_#e5e7eb]">Item</th>
                     <th scope="col" class="{{ $th }} text-left">Category</th>
                     <th scope="col" class="{{ $th }} text-left">Charged</th>
                     <th scope="col" class="{{ $th }} text-left">Cost type</th>
@@ -104,7 +104,7 @@
                 @foreach($items as $item)
                 @php $old = fn ($f, $v) => old("settings.{$item->id}.{$f}", $v); @endphp
                 <tr class="{{ $item->is_active ? '' : 'bg-gray-50 text-gray-500' }}">
-                    <td class="px-2 py-1.5 pl-4 whitespace-nowrap">{{ $item->name }} <span class="text-xs text-gray-400">{{ $item->unit }}</span></td>
+                    <td class="px-2 py-1.5 pl-4 whitespace-nowrap sticky left-0 z-10 shadow-[1px_0_0_#e5e7eb] {{ $item->is_active ? 'bg-white' : 'bg-gray-50' }}">{{ $item->name }} <span class="text-xs text-gray-400">{{ $item->unit }}</span></td>
                     <td class="px-2 py-1.5"><select name="settings[{{ $item->id }}][category]" class="rate-select" @disabled(!$editable) aria-label="{{ $item->name }} category">
                         @foreach(\App\Support\CustomisedTour::CATEGORIES as $k => $label)<option value="{{ $k }}" @selected($old('category', $item->category) === $k)>{{ $label }}</option>@endforeach</select></td>
                     <td class="px-2 py-1.5"><select name="settings[{{ $item->id }}][charge_basis]" class="rate-select" @disabled(!$editable) aria-label="{{ $item->name }} charged">
