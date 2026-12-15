@@ -84,6 +84,11 @@ class BookingPricer
             $out['num_children'] = $children;
         }
 
+        // Customised tour: adults (18+) and children from the guest list.
+        if (($input['booking_type'] ?? null) === 'customised' && ($counts = TourGuests::counts($input))) {
+            $out += $counts;
+        }
+
         if (($input['booking_type'] ?? null) === 'day_trip' && empty($input['check_out_date']) && ! empty($input['check_in_date'])) {
             $out['check_out_date'] = $input['check_in_date'];
         }
@@ -127,6 +132,12 @@ class BookingPricer
     public static function checkOutRule(?string $type): string
     {
         return in_array($type, ['day_trip', 'customised'], true) ? 'after_or_equal:check_in_date' : 'after:check_in_date';
+    }
+
+    /** A customised tour may be children only (age is read from each guest's MyKad / passport). */
+    public static function minAdults(?string $type): int
+    {
+        return $type === 'customised' ? 0 : 1;
     }
 
     /** Largest number of adults (and of children) one booking may have: customised tours are for groups. */

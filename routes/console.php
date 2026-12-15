@@ -29,3 +29,11 @@ Schedule::command('queue:work --stop-when-empty --tries=5 --max-time=50')
     ->everyMinute()
     ->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/queue.log'));
+
+// Copies of MyKad / passport uploaded on the customised tour form but never
+// used for a booking (docs/customised-tours.md).
+Artisan::command('guests:prune-documents', function () {
+    $this->info(app(\App\Services\GuestDocuments::class)->prune().' pending guest document(s) deleted.');
+})->purpose('Delete guest identity documents uploaded more than a day ago but never used');
+
+Schedule::command('guests:prune-documents')->hourly()->withoutOverlapping();

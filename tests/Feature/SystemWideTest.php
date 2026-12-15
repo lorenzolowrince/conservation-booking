@@ -67,6 +67,10 @@ class SystemWideTest extends TestCase
         \Illuminate\Support\Facades\Storage::fake('local');
         \Illuminate\Support\Facades\Storage::disk('local')->put('receipts/AAA_receipt.pdf', "%PDF-1.4\n%%EOF\n");
         $this->records['booking']->forceFill(['receipt_file' => 'AAA_receipt.pdf', 'receipt_uploaded_at' => now()])->save();
+        // A guest with a copy of their MyKad (customised tours).
+        \Illuminate\Support\Facades\Storage::disk('local')->put('guest-documents/AAA/1-mykad.pdf', "%PDF-1.4\n%%EOF\n");
+        $this->records['guest'] = $this->records['booking']->guests()->create(['full_name' => 'Test Guest', 'ic_passport' => '900101-12-1231',
+            'nationality' => 'MY', 'date_of_birth' => '1990-01-01', 'gender' => 'M', 'age' => 40, 'document_file' => 'AAA/1-mykad.pdf']);
         // A complaint in the area, with an attachment to download.
         $this->records['grievance'] = \App\Models\Grievance::create(['reference' => 'GRV-2030-000001', 'name' => 'Test Visitor', 'email' => 'visitor@example.com',
             'phone' => '+60123456789', 'category' => 'service', 'conservation_area_id' => $area->id, 'subject' => 'Late pick-up',
@@ -92,7 +96,7 @@ class SystemWideTest extends TestCase
     {
         $params = [];
         foreach ($route->parameterNames() as $name) {
-            // Rate-card records, backups and quotations have their own tests; a missing id is enough here.
+            // Rate-card records, backups, quotations and guest documents have their own tests; a missing id is enough here.
             $params[$name] = $this->records[$name] ?? (in_array($name, self::ID_ONLY, true) ? 999999 : $this->fail("No test record for route parameter {{$name}} ({$route->getName()})."));
         }
 

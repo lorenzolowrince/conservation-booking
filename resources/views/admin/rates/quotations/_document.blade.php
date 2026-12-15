@@ -1,5 +1,10 @@
 {{-- The quotation itself: shared by the admin page and the print view. --}}
-@php $q = $quotation; @endphp
+@php
+    $q = $quotation;
+    $q->loadMissing('lines.visitorCategory');
+    $short = fn ($c) => ucwords(strtolower(str_replace('_', ' ', $c->code)));
+    $mixed = $q->lines->contains(fn ($l) => $l->visitor_category_id && $l->visitor_category_id !== $q->visitor_category_id);
+@endphp
 <div class="grid sm:grid-cols-2 gap-6 text-sm mb-6">
     <dl class="space-y-1">
         <div><dt class="inline text-gray-500">Client:</dt> <dd class="inline font-medium">{{ $q->client_name }}</dd></div>
@@ -11,9 +16,9 @@
     <dl class="space-y-1">
         <div><dt class="inline text-gray-500">Area:</dt> <dd class="inline font-medium">{{ $q->conservationArea->name }}</dd></div>
         <div><dt class="inline text-gray-500">Stay:</dt> <dd class="inline">{{ $q->arrival_date->format('d M Y') }} – {{ $q->departure_date->format('d M Y') }} ({{ $q->nights }} {{ Str::plural('night', $q->nights) }})</dd></div>
-        <div><dt class="inline text-gray-500">Category:</dt> <dd class="inline">{{ $q->visitorCategory->name }}</dd></div>
+        <div><dt class="inline text-gray-500">Category:</dt> <dd class="inline">{{ $mixed ? $q->lines->map(fn ($l) => $l->visitorCategory ?? $q->visitorCategory)->unique('id')->sortBy('sort_order')->map->name->join(', ') : $q->visitorCategory->name }}</dd></div>
         @if($q->visitor_type)<div><dt class="inline text-gray-500">Visitor type:</dt> <dd class="inline">{{ $q->visitor_type }}</dd></div>@endif
-        <div><dt class="inline text-gray-500">Group:</dt> <dd class="inline">{{ $q->adults }} {{ Str::plural('adult', $q->adults) }}, {{ $q->children }} {{ Str::plural('child', $q->children) }}, {{ $q->guides }} {{ Str::plural('guide', $q->guides) }}</dd></div>
+        <div><dt class="inline text-gray-500">Group:</dt> <dd class="inline">{{ $q->adults }} {{ Str::plural('adult', $q->adults) }}, {{ $q->children }} {{ Str::plural('child', $q->children) }}{{ $q->intl_pax ? ' ('.$q->intl_pax.' international)' : '' }}, {{ $q->guides }} {{ Str::plural('guide', $q->guides) }}</dd></div>
     </dl>
 </div>
 
@@ -32,7 +37,7 @@
         <tr><th colspan="5" class="text-left pt-3 pb-1 text-xs uppercase tracking-wide text-forest-800">{{ $section }}</th></tr>
         @foreach($lines as $line)
         <tr class="border-b border-gray-100">
-            <td class="py-1.5 pr-3">{{ $line->description }}</td>
+            <td class="py-1.5 pr-3">{{ $line->description }}@if($mixed) <span class="text-gray-500">({{ $short($line->visitorCategory ?? $q->visitorCategory) }})</span>@endif</td>
             <td class="py-1.5 px-3 text-gray-600">{{ $line->unit }}</td>
             <td class="py-1.5 px-3 text-right tabular-nums">{{ rtrim(rtrim($line->qty, '0'), '.') }}</td>
             <td class="py-1.5 px-3 text-right tabular-nums">{{ number_format($line->rate, 2) }}</td>

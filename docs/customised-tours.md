@@ -14,13 +14,31 @@ take a customised booking as a request for a quotation, as before.
 **Step 2 (Group):**
 
 - the group or client name;
-- the visitor type:
-  1. Researcher / Research Assistant / Look-See Visit
-  2. Government / Organization / NGOs
-  3. Collaboration Partners
-  4. Sabah Nature Club
-- the visitor category (CAT A–F), which decides the rates;
-- adults and children, up to 200 guests (other booking types allow 20).
+- the **guest list**, up to 200 guests. For each guest:
+  - full name, as on the MyKad or passport;
+  - **Local** (Malaysian, MyKad / MyKid number) or **International** (passport
+    number, nationality, date of birth and gender);
+  - the visitor type:
+    1. Researcher / Research Assistant / Look-See Visit
+    2. Government / Organization / NGOs
+    3. Collaboration Partners
+    4. Sabah Nature Club
+  - a copy of the MyKad / MyKid or passport (JPG, PNG or PDF, up to 10 MB).
+    It uploads as soon as it is chosen; every guest needs one.
+
+From a MyKad / MyKid number (YYMMDD-PB-###G) the form reads the date of birth
+and the gender (last digit odd = male). The age **on the arrival date** and
+Local / International decide each guest's visitor category:
+
+| Age on arrival | Local | International |
+|---|---|---|
+| under 13 (under 6 pay the 6–12 rate) | CAT A | CAT D |
+| 13–17 | CAT B | CAT E |
+| 18 and over | CAT C | CAT F |
+
+A group may mix visitor types and categories. A summary shows the guests,
+adults (18+), children, male, female, international, and the count per
+category and per type. Adults and children on the booking come from it.
 
 **Step 3 (Tour):**
 
@@ -40,13 +58,19 @@ review step lists every line.
 
 ## 2. How the price is worked out
 
-1. Each item: rate for the chosen category × quantity (rooms × nights,
-   guests × nights, guests × days, guides × days, or the quantity chosen).
-2. Subtotal of the items.
-3. Plus the admin charge (5% on the 2026 card).
-4. Plus SST (8%) on the subtotal and admin charge.
-5. Plus tourism tax for international categories (per night × nights ×
-   guests).
+1. **Per-guest items** (conservation fee, bench fee, user charges, meals, hostel
+   and tented camp beds): one line per visitor category, at that category's
+   rate × its guests × nights or days.
+2. **Shared items** (rooms, extras, guides, transport, activities, services,
+   facilities): at the **highest** rate among the group's categories.
+3. Items set **Only for** one visitor type (the bench fee and the Visitor
+   Type 1 chalet: researchers) are charged for those guests only, and offered
+   only when the group has one.
+4. Subtotal of the items.
+5. Plus the admin charge (5% on the 2026 card).
+6. Plus SST (8%) on the subtotal and admin charge.
+7. Plus tourism tax for the **international guests** (per night × nights ×
+   international guests).
 
 The rules come from the card's **Charges & Tax** screen. The booking stores the
 lines and totals; later rate changes do not alter it.
@@ -116,3 +140,18 @@ sheet)".
 - **Booking form:** `resources/views/booking/partials/customised-group.blade.php`
   and `customised-builder.blade.php`.
 - **Tests:** `tests/Feature/VisitorRates/CustomisedTourTest.php`.
+
+## Guest list and identity documents
+
+- The booking page (admin) shows the guest list: name, MyKad / passport
+  number, date of birth and age on arrival, gender, category, visitor type,
+  and a **View** link to the copy. Only staff who can see the booking can open
+  a copy.
+- MyKad / passport numbers are stored encrypted. Copies are kept on the private
+  disk (`storage/app/private/guest-documents/<booking ref>/`), never in the web
+  folder.
+- A copy uploaded on the form but never used for a booking is deleted after a
+  day (`guests:prune-documents`, hourly).
+- Quotation lines carry their own category for mixed groups; staff can change a
+  line's category, and enter the number of **International guests** for the
+  tourism tax (blank: everyone when the quotation's category is foreign).

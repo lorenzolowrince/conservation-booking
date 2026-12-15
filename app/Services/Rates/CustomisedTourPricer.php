@@ -5,7 +5,6 @@ namespace App\Services\Rates;
 use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\CustomisedItem;
-use App\Models\CustomisedVisitorType;
 use App\Models\Quotation;
 use App\Models\RateCard;
 use App\Models\VisitorCategory;
@@ -19,13 +18,18 @@ use Illuminate\Validation\ValidationException;
 /**
  * Prices a customised tour built on the booking form (docs/customised-tours.md),
  * from the area's Customised Tour Rates on the ACTIVE card for the arrival
- * date, for the group's visitor category (CAT A-F). Totals follow the
- * quotation sheet (QuotationCalculator): admin charge, SST, and tourism tax
- * for foreign categories. The booking keeps the result as price lines and a
+ * date, for the group's guests (TourGuests: each guest's visitor category
+ * CAT A-F and visitor type). Per-guest items (fees, meals, beds, user
+ * charges) are priced for each category; shared items (rooms, guides,
+ * transport, activities, facilities) at the highest rate among the group's
+ * categories. Items for one visitor type (e.g. the bench fee) are charged
+ * for those guests only. Totals follow the quotation sheet
+ * (QuotationCalculator): admin charge, SST, and tourism tax for the
+ * international guests. The booking keeps the result as price lines and a
  * quotation, so staff can adjust it later.
  *
  * The tour, as sent by the form (all ids are customised_items ids):
- *   visitor_type_id, visitor_category_id, group_name,
+ *   guests (see TourGuests), group_name,
  *   accommodation_item_id + units (rooms or houses), extras[id] = units a night,
  *   meals[day] = [B, L, D, TEA] or [OWN], guide_item_id, items[id] = quantity.
  */
@@ -44,7 +48,7 @@ class CustomisedTourPricer
 
     /**
      * @return array{lines: list<array>, totals: array, config: array, category: VisitorCategory, card: RateCard,
-     *               nights: int, days: int, pax: int, guides: int, visitor_type: CustomisedVisitorType}
+     *               nights: int, days: int, pax: int, guides: int, guests: Collection, summary: array, types: Collection}
      */
     public function price(array $data, RateCard $card, int $areaId): array
     {
@@ -52,60 +56,90 @@ class CustomisedTourPricer
         $checkIn = Carbon::parse($data['check_in_date'])->startOfDay();
         $nights = max(0, (int) $checkIn->diffInDays(Carbon::parse($data['check_out_date'])->startOfDay()));
         $days = $nights + 1;
-        $pax = (int) ($data['num_adults'] ?? 0) + (int) ($data['num_children'] ?? 0);
-        $guides = CustomisedTour::guidesFor($pax);
 
-        $type = CustomisedVisitorType::active()->find((int) ($tour['visitor_type_id'] ?? 0))
-            ?? $this->fail('tour.visitor_type_id', 'Please choose the visitor type.');
-        $category = VisitorCategory::forUsage(VisitorCategory::CUSTOMISED)->find((int) ($tour['visitor_category_id'] ?? 0))
-            ?? $this->fail('tour.visitor_category_id', 'Please choose the visitor category.');
-        if ($pax < 1) {
-            $this->fail('num_adults', 'Add at least one visitor.');
-        }
+        // The group, guest by guest: category from age and Local / International.
+        $guests = TourGuests::read($tour, $checkIn);
+        $pax = $guests->count();
+        $guides = CustomisedTour::guidesFor($pax);
+        $types = $guests->pluck('type')->unique('id')->values();
+        $categories = $guests->pluck('category')->unique('id')->sortBy('sort_order')->values();
 
         $items = CustomisedItem::with('rates')->where('rate_card_id', $card->id)->where('conservation_area_id', $areaId)
             ->where('is_active', true)->where('is_public', true)->orderBy('sort_order')->orderBy('id')->get()
-            ->filter(fn (CustomisedItem $i) => $i->customised_visitor_type_id === null || (int) $i->customised_visitor_type_id === $type->id)
+            ->filter(fn (CustomisedItem $i) => $i->customised_visitor_type_id === null || $types->contains('id', $i->customised_visitor_type_id))
             ->keyBy('id');
-        $rate = fn (CustomisedItem $i) => $i->rates->firstWhere('visitor_category_id', $category->id)?->rate;
-        $offered = $items->filter(fn ($i) => $rate($i) !== null);
 
-        // An item the guest asked for must be offered to their visitor type and category.
-        $pick = function ($id, string $field, array $categories) use ($items, $offered, $category) {
+        // The guests an item is for: everyone, or only those of its visitor type (e.g. the bench fee, researchers only).
+        $guestsFor = fn (CustomisedItem $i) => $i->customised_visitor_type_id === null
+            ? $guests : $guests->filter(fn ($g) => $g['type']->id === (int) $i->customised_visitor_type_id);
+        $rateFor = fn (CustomisedItem $i, VisitorCategory $c) => $i->rates->firstWhere('visitor_category_id', $c->id)?->rate;
+        // Shared items (rooms, guides, transport, activities...): the highest rate among the group's categories.
+        $shared = function (CustomisedItem $i) use ($guestsFor, $rateFor) {
+            $best = null;
+            foreach ($guestsFor($i)->pluck('category')->unique('id') as $c) {
+                $r = $rateFor($i, $c);
+                if ($r !== null && ($best === null || Money::cents($r) > Money::cents($best[1]))) {
+                    $best = [$c, $r];
+                }
+            }
+
+            return $best;
+        };
+        $offered = $items->filter(fn ($i) => $shared($i) !== null);
+
+        // An item the guest asked for must be offered to someone in the group.
+        $pick = function ($id, string $field, array $kinds) use ($items, $offered) {
             $item = $items->get((int) $id);
-            if (! $item || ! in_array($item->category, $categories, true)) {
+            if (! $item || ! in_array($item->category, $kinds, true)) {
                 $this->fail($field, 'That choice is not available here. Please choose again.');
             }
             if (! $offered->has($item->id)) {
-                $this->fail($field, "{$item->name} is not offered to {$category->name}.");
+                $this->fail($field, "{$item->name} is not offered to your group.");
             }
 
             return $item;
         };
 
+        $plural = fn (int $n, string $word) => $n.' '.($n === 1 ? $word : $word.'s');
+        $short = fn (VisitorCategory $c) => ucwords(strtolower(str_replace('_', ' ', $c->code)));
         $lines = [];
-        $add = function (CustomisedItem $item, int $qty, string $detail = '') use (&$lines, $rate) {
+        $addShared = function (CustomisedItem $item, int $qty, string $detail = '') use (&$lines, $shared) {
             if ($qty > 0) {
-                $lines[] = ['item' => $item, 'qty' => $qty, 'rate' => $rate($item), 'detail' => $detail];
+                [$category, $rate] = $shared($item);
+                $lines[] = ['item' => $item, 'qty' => $qty, 'rate' => $rate, 'category' => $category, 'detail' => $detail];
             }
         };
-        $qtyFor = fn (CustomisedItem $i, int $chosen = 0) => match ($i->charge_basis) {
-            'PER_PERSON' => $pax,
-            'PER_PERSON_NIGHT' => $pax * $nights,
-            'PER_PERSON_DAY' => $pax * $days,
-            'PER_UNIT_NIGHT' => $chosen * $nights,
-            'PER_GUIDE_DAY' => $guides * $days,
-            default => $chosen,
+        // Per-guest items: one line for each visitor category, at that category's rate.
+        // $required: the guest chose it, so every category must have a rate.
+        $addPerGuest = function (CustomisedItem $item, int $times, string $per, string $field, bool $required) use (&$lines, $guestsFor, $rateFor, $plural, $short) {
+            foreach ($guestsFor($item)->groupBy(fn ($g) => $g['category']->id) as $group) {
+                $category = $group->first()['category'];
+                $rate = $rateFor($item, $category);
+                if ($rate === null) {
+                    if ($required) {
+                        $this->fail($field, "{$item->name} is not offered to {$category->name}.");
+                    }
+
+                    continue;
+                }
+                $n = $group->count();
+                if ($n * $times > 0) {
+                    $lines[] = ['item' => $item, 'qty' => $n * $times, 'rate' => $rate, 'category' => $category,
+                        'detail' => $short($category).': '.$plural($n, 'guest').($per !== '' ? " × {$per}" : '')];
+                }
+            }
         };
-        $plural = fn (int $n, string $word) => $n.' '.($n === 1 ? $word : $word.'s');
+
+        $summary = TourGuests::summary($guests);
         $config = [
             'group_name' => mb_substr(trim((string) ($tour['group_name'] ?? '')), 0, 120) ?: null,
-            'visitor_type_id' => $type->id, 'visitor_type' => $type->name,
-            'visitor_category_id' => $category->id, 'visitor_category' => $category->name,
+            'visitor_type' => $types->pluck('name')->join(', '),
+            'visitor_category' => $categories->pluck('name')->join(', '),
+            'guests_summary' => $summary,
             'nights' => $nights, 'days' => $days, 'guides' => $guides,
         ];
 
-        // Accommodation: one type, by room / house or by bed.
+        // Accommodation: one type, by room / house (shared) or by bed (per guest).
         $lodging = null;
         if (! empty($tour['accommodation_item_id'])) {
             $lodging = $pick($tour['accommodation_item_id'], 'tour.accommodation_item_id', ['ACCOMMODATION']);
@@ -117,10 +151,10 @@ class CustomisedTourPricer
                 if ($units < 1 || $units > 200) {
                     $this->fail('tour.units', "Enter how many {$this->unitWord($lodging)}s you need (1 to 200).");
                 }
-                $add($lodging, $qtyFor($lodging, $units), $plural($units, $this->unitWord($lodging)).' × '.$plural($nights, 'night'));
+                $addShared($lodging, $lodging->charge_basis === 'PER_UNIT_NIGHT' ? $units * $nights : $units, $plural($units, $this->unitWord($lodging)).' × '.$plural($nights, 'night'));
                 $config['units'] = $units;
             } else {
-                $add($lodging, $qtyFor($lodging), $plural($pax, 'guest').' × '.$plural($nights, 'night'));
+                $addPerGuest($lodging, $nights, $plural($nights, 'night'), 'tour.accommodation_item_id', true);
             }
             $config['accommodation_item_id'] = $lodging->id;
             $config['accommodation'] = $lodging->name;
@@ -133,26 +167,33 @@ class CustomisedTourPricer
                 if ((int) $qty > 200) {
                     $this->fail("tour.extras.$id", "{$extra->name}: 200 at most.");
                 }
-                $add($extra, $qtyFor($extra, (int) $qty), $plural((int) $qty, 'unit').' × '.$plural($nights, 'night'));
+                $addShared($extra, (int) $qty * $nights, $plural((int) $qty, 'unit').' × '.$plural($nights, 'night'));
                 $config['extras'][$extra->name] = (int) $qty;
             }
         }
         $basic = (bool) $lodging?->basic_lodging;
+        $times = fn (CustomisedItem $i) => match ($i->charge_basis) {
+            'PER_PERSON_NIGHT' => [$nights, $plural($nights, 'night')],
+            'PER_PERSON_DAY' => [$days, $plural($days, 'day')],
+            default => [1, ''],
+        };
 
         // Compulsory fees, charged automatically (the camera fee is chosen below).
         foreach ($offered->where('category', 'COMPULSORY')->where('charge_basis', '!=', 'QUANTITY') as $item) {
-            $add($item, $qtyFor($item), match ($item->charge_basis) {
-                'PER_PERSON_NIGHT' => $plural($pax, 'guest').' × '.$plural($nights, 'night'),
-                'PER_PERSON_DAY' => $plural($pax, 'guest').' × '.$plural($days, 'day'),
-                default => $plural($pax, 'guest'),
-            });
+            if (in_array($item->charge_basis, ['PER_PERSON', 'PER_PERSON_NIGHT', 'PER_PERSON_DAY'], true)) {
+                [$n, $per] = $times($item);
+                $addPerGuest($item, $n, $per, 'tour', false);
+            } elseif ($item->charge_basis === 'PER_GUIDE_DAY') {
+                $addShared($item, $guides * $days, $plural($guides, 'guide').' × '.$plural($days, 'day'));
+            }
         }
 
         // User charges: the hostel & tented camp rate when staying there.
         $userCharge = $offered->where('category', 'USER_CHARGE')->first(fn ($i) => $i->basic_lodging === $basic)
             ?? $offered->where('category', 'USER_CHARGE')->first();
         if ($userCharge) {
-            $add($userCharge, $qtyFor($userCharge), $plural($pax, 'guest').' × '.$plural($days, 'day'));
+            [$n, $per] = $times($userCharge);
+            $addPerGuest($userCharge, $n, $per, 'tour', false);
         }
 
         // Meal plan, day by day. Breakfast, lunch and dinner on the same day are
@@ -180,7 +221,7 @@ class CustomisedTourPricer
             }
             foreach ($codes as $code) {
                 if (! $meals->has($code)) {
-                    $this->fail("tour.meals.$day", CustomisedTour::MEALS[$code].' is not offered to '.$category->name.'.');
+                    $this->fail("tour.meals.$day", CustomisedTour::MEALS[$code].' is not offered to your group.');
                 }
                 $mealDays[$code] = ($mealDays[$code] ?? 0) + 1;
             }
@@ -188,7 +229,7 @@ class CustomisedTourPricer
         }
         foreach (['FULL', 'B', 'L', 'D', 'TEA'] as $code) {
             if (! empty($mealDays[$code])) {
-                $add($meals[$code], $pax * $mealDays[$code], $plural($pax, 'guest').' × '.$plural($mealDays[$code], 'day'));
+                $addPerGuest($meals[$code], $mealDays[$code], $plural($mealDays[$code], 'day'), 'tour.meals', true);
             }
         }
         ksort($plan);
@@ -198,7 +239,7 @@ class CustomisedTourPricer
         $guideItems = $offered->where('category', 'GUIDE');
         if ($guideItems->isNotEmpty()) {
             $guide = $pick($tour['guide_item_id'] ?? 0, 'tour.guide_item_id', ['GUIDE']);
-            $add($guide, $qtyFor($guide), $plural($guides, 'guide').' × '.$plural($days, 'day'));
+            $addShared($guide, $guides * $days, $plural($guides, 'guide').' × '.$plural($days, 'day'));
             $config['guide'] = $guide->name;
         }
 
@@ -215,7 +256,7 @@ class CustomisedTourPricer
             if ($qty > 999) {
                 $this->fail("tour.items.$id", "{$item->name}: 999 at most.");
             }
-            $add($item, $qty, $plural($qty, $this->unitWord($item)));
+            $addShared($item, $qty, $plural($qty, $this->unitWord($item)));
             $config['items'][$item->name] = $qty;
         }
 
@@ -223,24 +264,29 @@ class CustomisedTourPricer
             $this->fail('tour', 'Choose at least one item for your tour.');
         }
 
+        // Tourism tax: international guests only.
+        $intl = $summary['international'];
         $totals = $this->calculator->calculate(
             array_map(fn ($l) => ['qty' => $l['qty'], 'rate' => $l['rate']], $lines),
-            0, $card->admin_charge_pct, $card->sst_pct, $card->ttx_per_night_intl, $nights, $pax, $category->market === 'INTL', 0,
+            0, $card->admin_charge_pct, $card->sst_pct, $card->ttx_per_night_intl, $nights, $intl, $intl > 0, 0,
         );
 
-        return compact('lines', 'totals', 'config', 'category', 'card', 'nights', 'days', 'pax', 'guides') + ['visitor_type' => $type];
+        // The quotation's main category: the group's highest (foreign adults before local, adults before children).
+        $category = $categories->last();
+
+        return compact('lines', 'totals', 'config', 'category', 'card', 'nights', 'days', 'pax', 'guides', 'guests', 'summary', 'types');
     }
 
     /** The priced tour in the shape BookingPricer returns. */
     public function bookingResult(array $priced): array
     {
-        $market = $priced['category']->market === 'INTL' ? 'INTL' : 'LOCAL';
+        $market = $priced['summary']['international'] > 0 ? 'INTL' : 'LOCAL';
         $lines = [];
         foreach ($priced['lines'] as $i => $l) {
             $unit = Money::cents($l['rate']);
             $lines[] = [
                 'kind' => 'CUSTOMISED', 'description' => $l['item']->name.($l['detail'] ? " ({$l['detail']})" : ''),
-                'market' => $market, 'visitor_category_id' => $priced['category']->id,
+                'market' => $l['category']->market === 'INTL' ? 'INTL' : 'LOCAL', 'visitor_category_id' => $l['category']->id,
                 'qty' => $l['qty'], 'unit' => $unit, 'amount' => Money::cents($priced['totals']['lines'][$i]), 'tax' => 0,
             ];
         }
@@ -262,7 +308,7 @@ class CustomisedTourPricer
             'tax_label' => 'SST ('.(float) $card->sst_pct.'%)'.(Money::cents($t['ttx_amount']) > 0 ? ' & tourism tax' : ''),
             'lines' => $lines,
             'notes' => [
-                'This is an estimate from the customised tour rates for '.$priced['category']->name.'. Our team checks every request and confirms the final quotation with you.',
+                'This is an estimate from the customised tour rates for your group: fees, meals and beds at each guest\'s category rate; rooms, guides, transport and activities at the group\'s highest category rate. Our team checks every request and confirms the final quotation with you.',
                 'Guides: '.$priced['guides'].' (one for every '.CustomisedTour::PAX_PER_GUIDE.' guests).',
             ],
             'customised' => $priced,
@@ -285,10 +331,11 @@ class CustomisedTourPricer
             'arrival_date' => $booking->check_in_date,
             'departure_date' => $booking->check_out_date,
             'nights' => $priced['nights'],
-            'visitor_type' => $priced['visitor_type']->name,
+            'visitor_type' => mb_substr($priced['config']['visitor_type'], 0, 120),
             'visitor_category_id' => $priced['category']->id,
-            'adults' => $booking->num_adults,
-            'children' => $booking->num_children,
+            'adults' => $priced['summary']['adults'],
+            'children' => $priced['summary']['children'],
+            'intl_pax' => $priced['summary']['international'],
             'guides' => $priced['guides'],
             'subtotal' => $t['subtotal'],
             'discount_amount' => '0.00',
@@ -309,6 +356,7 @@ class CustomisedTourPricer
         foreach ($priced['lines'] as $i => $l) {
             $quotation->lines()->create([
                 'customised_item_id' => $l['item']->id,
+                'visitor_category_id' => $l['category']->id,
                 'section' => $l['item']->section,
                 'description' => $l['item']->name,
                 'unit' => $l['item']->unit,
@@ -335,12 +383,16 @@ class CustomisedTourPricer
             return false;
         }
 
-        $quotation->loadMissing('lines', 'visitorCategory');
-        $market = $quotation->visitorCategory?->market === 'INTL' ? 'INTL' : 'LOCAL';
+        $quotation->loadMissing('lines.visitorCategory', 'visitorCategory');
+        $market = $quotation->visitorCategory?->market === 'INTL' || $quotation->intl_pax > 0 ? 'INTL' : 'LOCAL';
         $lines = [];
         foreach ($quotation->lines as $l) {
             $whole = Money::cents($l->qty) % 100 === 0;
-            $lines[] = ['CUSTOMISED', $l->description.($whole ? '' : " ({$l->qty} × {$l->rate})"), $whole ? (int) $l->qty : 1, $whole ? $l->rate : $l->amount, $l->amount, '0.00'];
+            $category = $l->visitorCategory ?? $quotation->visitorCategory;
+            $label = $l->visitor_category_id && $l->visitor_category_id !== $quotation->visitor_category_id
+                ? ' ('.ucwords(strtolower(str_replace('_', ' ', $category->code))).')' : '';
+            $lines[] = ['CUSTOMISED', $l->description.$label.($whole ? '' : " ({$l->qty} × {$l->rate})"), $whole ? (int) $l->qty : 1, $whole ? $l->rate : $l->amount, $l->amount, '0.00',
+                $category?->id, $category?->market === 'INTL' ? 'INTL' : 'LOCAL'];
         }
         if (Money::cents($quotation->discount_amount) > 0) {
             $d = '-'.Money::format(Money::cents($quotation->discount_amount));
@@ -354,10 +406,11 @@ class CustomisedTourPricer
         $old = $booking->only(['subtotal', 'tax', 'total_amount']);
         DB::transaction(function () use ($booking, $quotation, $lines, $tax, $market) {
             $booking->priceLines()->delete();
-            foreach ($lines as $i => [$kind, $description, $qty, $unit, $amount, $included]) {
+            foreach ($lines as $i => $line) {
+                [$kind, $description, $qty, $unit, $amount, $included] = $line;
                 $booking->priceLines()->create([
                     'rate_card_id' => $quotation->rate_card_id, 'kind' => $kind, 'description' => mb_substr($description, 0, 255),
-                    'market' => $market, 'visitor_category_id' => $quotation->visitor_category_id,
+                    'market' => $line[7] ?? $market, 'visitor_category_id' => $line[6] ?? $quotation->visitor_category_id,
                     'qty' => $qty, 'unit_price' => $unit, 'amount' => $amount, 'included_tax' => $included, 'sort_order' => $i,
                 ]);
             }

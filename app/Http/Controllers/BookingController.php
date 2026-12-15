@@ -12,6 +12,10 @@ use App\Services\BookingCreationService;
 use App\Services\Rates\BookingPricer;
 use App\Services\Rates\BookingRateOptions;
 use App\Services\BookingMailer;
+use App\Services\GuestDocuments;
+use App\Services\Rates\CustomisedTourPricer;
+use App\Services\Rates\TourGuests;
+use App\Models\RateCard;
 use App\Support\DayVisitProfile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -59,13 +63,20 @@ class BookingController extends Controller
             'contact_nationality' => 'required|string|max:100',
             'check_in_date' => 'required|date|after_or_equal:today',
             'check_out_date' => 'required|date|' . BookingPricer::checkOutRule($request->input('booking_type')),
-            'num_adults' => 'required|integer|min:1|max:' . BookingPricer::maxGuests($request->input('booking_type')),
+            'num_adults' => 'required|integer|min:' . BookingPricer::minAdults($request->input('booking_type')) . '|max:' . BookingPricer::maxGuests($request->input('booking_type')),
             'num_children' => 'required|integer|min:0|max:' . BookingPricer::maxGuests($request->input('booking_type')),
             'special_requests' => 'nullable|string|max:1000',
         ] + BookingPricer::rules() + DayVisitProfile::rules($request->input('booking_type'), $request->input('visit_profile')),
             DayVisitProfile::messages(), DayVisitProfile::attributes());
 
         BookingPricer::assertOffered((int) $validated['conservation_area_id'], $validated['booking_type']);
+
+        // A customised tour built on the form: every guest needs a copy of their MyKad / passport.
+        if ($validated['booking_type'] === 'customised' && is_array($validated['tour'] ?? null)
+            && CustomisedTourPricer::offeredIn(RateCard::activeOn($validated['check_in_date']), (int) $validated['conservation_area_id'])) {
+            $guests = TourGuests::read($validated['tour'], Carbon::parse($validated['check_in_date'])->startOfDay());
+            app(GuestDocuments::class)->assertEveryGuestHasOne($guests);
+        }
 
         try {
             $booking = app(BookingCreationService::class)->create($validated + ['source' => Booking::SOURCE_PUBLIC]);
@@ -174,11 +185,27 @@ class BookingController extends Controller
             'contact_nationality' => ($request->input('booking_type') === 'customised' ? 'nullable' : 'required') . '|string|max:100',
             'check_in_date' => 'required|date',
             'check_out_date' => 'required|date|' . BookingPricer::checkOutRule($request->input('booking_type')),
-            'num_adults' => 'required|integer|min:1|max:' . BookingPricer::maxGuests($request->input('booking_type')),
+            'num_adults' => 'required|integer|min:' . BookingPricer::minAdults($request->input('booking_type')) . '|max:' . BookingPricer::maxGuests($request->input('booking_type')),
             'num_children' => 'nullable|integer|min:0|max:' . BookingPricer::maxGuests($request->input('booking_type')),
         ] + BookingPricer::rules());
 
         return response()->json(app(BookingCreationService::class)->quote($validated));
+    }
+
+    /**
+     * A copy of a guest's MyKad / passport, uploaded from the customised tour
+     * form as soon as it is chosen. Returns the token the form sends with the
+     * booking (GuestDocuments).
+     */
+    public function uploadGuestDocument(Request $request, GuestDocuments $documents)
+    {
+        $request->validate(['document' => ['required', 'file', 'max:' . GuestDocuments::maxKb()]], [
+            'document.max' => 'The file is larger than ' . (GuestDocuments::maxKb() / 1024) . ' MB. Please upload a smaller photo or scan.',
+            'document.required' => 'Choose a file to upload.',
+            'document.uploaded' => 'The file could not be uploaded. Please try a smaller photo or scan.',
+        ]);
+
+        return response()->json(['token' => $documents->stage($request->file('document'))]);
     }
 
     /**

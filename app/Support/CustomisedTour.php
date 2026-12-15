@@ -71,6 +71,31 @@ class CustomisedTour
         'Whole Day Full Meals (B, L, D)' => [225, 225], 'Tea Break' => [45, 45], 'User Charges (Hostel & Tented Camp)' => [30, 20],
     ];
 
+    /**
+     * Visitor category by age on the arrival date and Local / International:
+     * [oldest age in the band, local code, international code]. Guests under
+     * 6 pay the 6-12 rate.
+     */
+    public const AGE_BANDS = [
+        [12, 'CAT_A', 'CAT_D'],
+        [17, 'CAT_B', 'CAT_E'],
+        [null, 'CAT_C', 'CAT_F'],
+    ];
+
+    /** Guests this age and older are adults; younger guests are children. */
+    public const ADULT_AGE = 18;
+
+    public static function categoryCodeFor(bool $international, int $age): string
+    {
+        foreach (self::AGE_BANDS as [$max, $local, $intl]) {
+            if ($max === null || $age <= $max) {
+                return $international ? $intl : $local;
+            }
+        }
+
+        return $international ? 'CAT_F' : 'CAT_C';
+    }
+
     public static function guidesFor(int $pax): int
     {
         return $pax > 0 ? (int) ceil($pax / self::PAX_PER_GUIDE) : 0;

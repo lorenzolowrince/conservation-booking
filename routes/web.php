@@ -37,6 +37,7 @@ use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\GrievanceController;
 use App\Http\Controllers\PaymentReceiptController;
 use App\Http\Controllers\Admin\BookingReceiptController as AdminBookingReceiptController;
+use App\Http\Controllers\Admin\BookingGuestController as AdminBookingGuestController;
 use App\Http\Controllers\Admin\ChangelogController as AdminChangelogController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
@@ -84,7 +85,10 @@ Route::prefix('booking')->name('booking.')->group(function () {
         Route::get('/create', [BookingController::class, 'create'])->name('create');
         Route::get('/availability', [BookingController::class, 'checkAvailability'])->name('availability');
         Route::get('/calendar', [BookingController::class, 'calendar'])->name('calendar')->middleware('throttle:60,1');
-        Route::get('/quote', [BookingController::class, 'quote'])->name('quote')->middleware('throttle:60,1');
+        // POST for customised tours: the guest list (names, MyKad / passport) stays out of the URL.
+        Route::match(['get', 'post'], '/quote', [BookingController::class, 'quote'])->name('quote')->middleware('throttle:60,1');
+        // Copies of the guests' MyKad / passport, uploaded one by one while the form is filled in.
+        Route::post('/guest-document', [BookingController::class, 'uploadGuestDocument'])->name('guest-document')->middleware('throttle:240,10');
         Route::post('/store', [BookingController::class, 'store'])->name('store')->middleware('throttle:20,1');
 
         // Proof of payment (bank transfer / DuitNow QR), checked by staff.
@@ -157,6 +161,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
         Route::get('/export', [AdminBookingController::class, 'export'])->name('export')->middleware('can:bookings.export');
         Route::get('/{booking}', [AdminBookingController::class, 'show'])->name('show')->middleware('can:bookings.view,booking');
         Route::get('/{booking}/receipt', [AdminBookingReceiptController::class, 'show'])->name('receipt')->middleware('can:bookings.view,booking');
+        Route::get('/{booking}/guests/{guest}/document', [AdminBookingGuestController::class, 'document'])->name('guests.document')->middleware('can:bookings.view,booking')->scopeBindings();
         Route::get('/{booking}/reschedule', [AdminBookingController::class, 'editReschedule'])->name('reschedule.edit')->middleware('can:bookings.edit,booking');
         Route::post('/{booking}/note', [AdminBookingController::class, 'addNote'])->name('note')->middleware('can:bookings.edit,booking');
 

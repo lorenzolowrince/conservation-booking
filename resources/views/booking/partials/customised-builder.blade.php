@@ -6,13 +6,14 @@
 @php
     $btn = 'w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center text-gray-700 hover:border-forest-600 hover:text-forest-700 disabled:opacity-30 disabled:hover:border-gray-300';
     $num = 'w-12 text-center font-semibold text-gray-900 border-0 bg-transparent p-0 focus:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none';
-    $tourErrors = collect($errors->keys())->filter(fn ($k) => Str::startsWith($k, 'tour'));
+    // Guest list errors are shown under each guest (customised-group).
+    $tourErrors = collect($errors->keys())->filter(fn ($k) => Str::startsWith($k, 'tour') && ! Str::startsWith($k, 'tour.guests'));
 @endphp
 <fieldset x-show="rateMode() === 'customised'" data-pre-hidden :disabled="rateMode() !== 'customised'" class="mt-8 flex flex-col gap-7 min-w-0">
     <legend class="sr-only">Your tour</legend>
 
-    <div x-show="!tour.visitor_category_id" class="rounded-xl bg-earth-50 border border-earth-200 px-4 py-3 text-sm text-earth-900">
-        Choose the visitor type and category above to see the rates for your group.
+    <div x-show="!readyGuests().length" class="rounded-xl bg-earth-50 border border-earth-200 px-4 py-3 text-sm text-earth-900">
+        Enter your guests above to see the rates for your group.
     </div>
 
     {{-- Accommodation --}}

@@ -35,6 +35,11 @@ class BookingRateOptions
                 ->map(fn ($c) => ['id' => $c->id, 'code' => $c->code, 'name' => $c->name, 'market' => $c->market])->all(),
             'visitorTypes' => CustomisedVisitorType::active()->get(['id', 'code', 'name'])->toArray(),
             'paxPerGuide' => CustomisedTour::PAX_PER_GUIDE,
+            // The guest list: category by age and Local / International (TourGuests).
+            'guestBands' => CustomisedTour::AGE_BANDS,
+            'adultAge' => CustomisedTour::ADULT_AGE,
+            'maxGuests' => TourGuests::MAX,
+            'documentMaxKb' => \App\Services\GuestDocuments::maxKb(),
         ];
     }
 

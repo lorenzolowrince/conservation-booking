@@ -134,9 +134,11 @@ class QuotationController extends RatesController
             'visitor_category_id' => ['required', Rule::exists('visitor_categories', 'id')->where('usage_type', VisitorCategory::CUSTOMISED)],
             'adults' => ['required', 'integer', 'min:0', 'max:999'],
             'children' => ['required', 'integer', 'min:0', 'max:999'],
+            'intl_pax' => ['nullable', 'integer', 'min:0', 'max:999'],
             'guides' => ['nullable', 'integer', 'min:0', 'max:999'],
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.customised_item_id' => ['required', 'integer'],
+            'lines.*.visitor_category_id' => ['nullable', 'integer'],
             'lines.*.qty' => ['required', 'numeric', 'gt:0', 'max:99999', 'decimal:0,2'],
             'discount_amount' => $money,
             'discount_reference' => ['nullable', 'required_unless:discount_amount,null,0,0.0,0.00', 'string', 'max:255'],
@@ -147,7 +149,7 @@ class QuotationController extends RatesController
             'lines.required' => 'Add at least one item.',
             'discount_reference.required_unless' => 'A discount needs the official letter reference.',
             'booking_ref.exists' => 'No booking has that reference.',
-        ], ['lines.*.qty' => 'quantity', 'visitor_category_id' => 'visitor category']);
+        ], ['lines.*.qty' => 'quantity', 'visitor_category_id' => 'visitor category', 'intl_pax' => 'international guests']);
 
         $pax = (int) $data['adults'] + (int) $data['children'];
         if ($pax < 1) {
@@ -159,24 +161,29 @@ class QuotationController extends RatesController
         }
 
         $category = VisitorCategory::findOrFail($data['visitor_category_id']);
+        $categories = VisitorCategory::forUsage(VisitorCategory::CUSTOMISED)->get()->keyBy('id');
         $items = CustomisedItem::with('rates')->where('rate_card_id', $card->id)->where('conservation_area_id', $data['area'])
             ->where('is_active', true)->get()->keyBy('id');
 
         $lines = [];
         foreach (array_values($data['lines']) as $i => $line) {
             $item = $items->get((int) $line['customised_item_id']);
-            $rate = $item?->rates->firstWhere('visitor_category_id', $category->id)?->rate;
+            // A line may be priced at its own category (a mixed group), else the quotation's.
+            $lineCategory = $categories->get((int) ($line['visitor_category_id'] ?? 0)) ?? $category;
+            $rate = $item?->rates->firstWhere('visitor_category_id', $lineCategory->id)?->rate;
             if ($rate === null) {
-                throw ValidationException::withMessages(["lines.{$i}.customised_item_id" => ($item?->name ?? 'This item').' is not offered to '.$category->name.'.']);
+                throw ValidationException::withMessages(["lines.{$i}.customised_item_id" => ($item?->name ?? 'This item').' is not offered to '.$lineCategory->name.'.']);
             }
-            $lines[] = ['item' => $item, 'qty' => $line['qty'], 'rate' => $rate];
+            $lines[] = ['item' => $item, 'qty' => $line['qty'], 'rate' => $rate, 'category' => $lineCategory];
         }
 
         $nights = (int) $arrival->diffInDays(Carbon::parse($data['departure_date']));
         $discount = $data['discount_amount'] ?? 0;
         $deposit = $data['deposit'] ?? 0;
+        // Tourism tax: the international guests (blank: everyone, when the category is foreign).
+        $intl = isset($data['intl_pax']) ? min((int) $data['intl_pax'], $pax) : ($category->market === 'INTL' ? $pax : 0);
         $t = $calculator->calculate($lines, $discount, $card->admin_charge_pct, $card->sst_pct,
-            $card->ttx_per_night_intl, $nights, $pax, $category->market === 'INTL', $deposit);
+            $card->ttx_per_night_intl, $nights, $intl, $intl > 0, $deposit);
 
         // Compulsory fees and direct costs are never discounted (Customized Tour sheet).
         $discountable = 0;
@@ -206,6 +213,7 @@ class QuotationController extends RatesController
                 'visitor_category_id' => $category->id,
                 'adults' => $data['adults'],
                 'children' => $data['children'],
+                'intl_pax' => $data['intl_pax'] ?? null,
                 'guides' => $data['guides'] ?? (int) ceil($pax / 6),
                 'subtotal' => $t['subtotal'],
                 'discount_amount' => Money::normalize($discount) ?? '0.00',
@@ -232,6 +240,7 @@ class QuotationController extends RatesController
             foreach ($lines as $i => $line) {
                 $quotation->lines()->create([
                     'customised_item_id' => $line['item']->id,
+                    'visitor_category_id' => $line['category']->id === $category->id ? null : $line['category']->id,
                     'section' => $line['item']->section,
                     'description' => $line['item']->name,
                     'unit' => $line['item']->unit,

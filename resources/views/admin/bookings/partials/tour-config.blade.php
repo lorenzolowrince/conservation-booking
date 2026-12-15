@@ -19,8 +19,11 @@
     <dl class="grid grid-cols-2 gap-4 text-sm">
         @foreach([
             'Client / group' => $t['group_name'] ?? null,
-            'Visitor type' => $t['visitor_type'] ?? null,
-            'Visitor category' => $t['visitor_category'] ?? null,
+            'Visitor type' => isset($t['guests_summary']) ? collect($t['guests_summary']['types'])->map(fn ($n, $name) => "{$n} × {$name}")->join(', ') : ($t['visitor_type'] ?? null),
+            'Visitor category' => isset($t['guests_summary']) ? collect($t['guests_summary']['categories'])->map(fn ($n, $name) => "{$n} × {$name}")->join(', ') : ($t['visitor_category'] ?? null),
+            'Group' => isset($t['guests_summary']) ? (function ($g) {
+                return "{$g['total']} guests: {$g['adults']} adults, {$g['children']} children · {$g['male']} male, {$g['female']} female · {$g['local']} local, {$g['international']} international";
+            })($t['guests_summary']) : null,
             'Nights / days' => isset($t['nights']) ? $t['nights'].' / '.$t['days'] : null,
             'Accommodation' => isset($t['accommodation']) ? $t['accommodation'].(isset($t['units']) ? ' × '.$t['units'] : '') : 'None',
             'Guides' => isset($t['guide']) ? ($t['guides'] ?? '').' × '.$t['guide'] : null,
@@ -48,5 +51,40 @@
             </dd>
         </div>
     </dl>
+
+    @php $guests = $booking->guests()->with('visitorCategory', 'visitorType')->get(); @endphp
+    @if($guests->isNotEmpty())
+    <h3 class="font-semibold text-gray-900 text-sm mt-6 mb-2">Guest list</h3>
+    <div class="relative overflow-x-auto -mx-6 px-6">
+        <table class="w-full text-sm">
+            <thead class="text-xs text-gray-500 uppercase tracking-wide border-b border-gray-200">
+                <tr>
+                    <th class="text-left py-2 pr-3 font-semibold">#</th>
+                    <th class="text-left py-2 pr-3 font-semibold">Name</th>
+                    <th class="text-left py-2 pr-3 font-semibold">MyKad / passport</th>
+                    <th class="text-left py-2 pr-3 font-semibold">Born · age</th>
+                    <th class="text-left py-2 pr-3 font-semibold">Gender</th>
+                    <th class="text-left py-2 pr-3 font-semibold">Category</th>
+                    <th class="text-left py-2 pr-3 font-semibold">Visitor type</th>
+                    <th class="text-left py-2 font-semibold">Copy</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                @foreach($guests as $n => $g)
+                <tr>
+                    <td class="py-2 pr-3 text-gray-500 tabular-nums">{{ $n + 1 }}</td>
+                    <td class="py-2 pr-3 font-medium whitespace-nowrap">{{ $g->full_name }}</td>
+                    <td class="py-2 pr-3 whitespace-nowrap">{{ $g->ic_passport }}<span class="block text-xs text-gray-500">{{ $g->origin === 'INTL' ? 'Passport · '.\App\Support\Countries::name($g->nationality) : 'MyKad · Local' }}</span></td>
+                    <td class="py-2 pr-3 whitespace-nowrap">{{ $g->date_of_birth?->format('d M Y') }}<span class="block text-xs text-gray-500">{{ $g->age }} on arrival</span></td>
+                    <td class="py-2 pr-3">{{ ['M' => 'Male', 'F' => 'Female'][$g->gender] ?? '' }}</td>
+                    <td class="py-2 pr-3 whitespace-nowrap">{{ str_replace('_', ' ', $g->visitorCategory?->code ?? '') }}</td>
+                    <td class="py-2 pr-3">{{ $g->visitorType?->name }}</td>
+                    <td class="py-2">@if($g->document_file)<a href="{{ route('admin.bookings.guests.document', [$booking, $g]) }}" target="_blank" rel="noopener" class="text-forest-700 font-medium hover:underline">View</a>@else<span class="text-gray-400">—</span>@endif</td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+    @endif
 </div>
 @endif

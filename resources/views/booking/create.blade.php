@@ -33,8 +33,16 @@
         // Customised tours (docs/customised-tours.md): the group and the components chosen.
         'tour' => [
             'group_name' => (string) old('tour.group_name', ''),
-            'visitor_type_id' => (string) old('tour.visitor_type_id', ''),
-            'visitor_category_id' => (string) old('tour.visitor_category_id', ''),
+            // The guest list: category and adults / children come from each guest's MyKad or passport.
+            'guests' => collect(old('tour.guests', []))->filter(fn($g) => is_array($g))->take(\App\Services\Rates\TourGuests::MAX)->values()
+                ->map(fn($g, $i) => [
+                    'key' => $i + 1,
+                    'name' => (string) ($g['name'] ?? ''), 'origin' => ($g['origin'] ?? '') === 'INTL' ? 'INTL' : 'LOCAL',
+                    'id_no' => (string) ($g['id_no'] ?? ''), 'nationality' => (string) ($g['nationality'] ?? ''),
+                    'dob' => $isDate($g['dob'] ?? ''), 'gender' => in_array($g['gender'] ?? '', ['M', 'F'], true) ? $g['gender'] : '',
+                    'type' => (string) ($g['type'] ?? ''),
+                    'document' => (string) ($g['document'] ?? ''), 'doc_name' => (string) ($g['doc_name'] ?? ''),
+                ])->all(),
             'accommodation_item_id' => (string) old('tour.accommodation_item_id', ''),
             'units' => max(1, min(200, (int) old('tour.units', 1))),
             'extras' => (object) collect(old('tour.extras', []))->map(fn($v) => $count($v, 200))->all(),
@@ -79,6 +87,10 @@
     $steps = [1 => 'Area', 2 => 'Experience', 3 => 'Dates', 4 => 'Details', 5 => 'Review'];
     $typeLabels = ['package' => 'Package tour', 'accommodation_only' => 'Accommodation only', 'day_trip' => 'Day visit', 'customised' => 'Customised tour'];
     $nationalities = ['Malaysian', 'Singaporean', 'Australian', 'British', 'American', 'Japanese', 'Other'];
+    // Server-side errors on the guest list, by "<n>.<field>", shown under each guest.
+    $guestErrors = collect($errors->getMessages())->filter(fn($m, $k) => Str::startsWith($k, 'tour.guests.'))
+        ->mapWithKeys(fn($m, $k) => [Str::after($k, 'tour.guests.') => $m[0]])->all();
+    $initial['guestErrors'] = (object) $guestErrors;
 @endphp
 
 @section('content')
@@ -424,7 +436,7 @@
                     </div>
 
                     {{-- Guests --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-7" x-show="rateMode() === '' || rateMode() === 'customised'">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-7" x-show="rateMode() === ''">
                         @foreach(['adults' => ['name' => 'num_adults', 'label' => 'Adults', 'hint' => 'Age 12 and above', 'min' => 1], 'children' => ['name' => 'num_children', 'label' => 'Children', 'hint' => 'Under 12', 'min' => 0]] as $key => $g)
                         <div class="flex items-center justify-between rounded-2xl border border-gray-200 px-4 py-3">
                             <div>
@@ -819,6 +831,8 @@ function bookingWizard(initial, catalog, startStep, rates) {
         get room() { return this.rateMode() === 'package' ? (this.area.rooms[this.roomId] || null) : null; },
 
         init() {
+            // Guests restored after a failed submit: keep their uploads, show the server's errors.
+            this.tour.guests = this.tour.guests.map((g) => ({ ...this.newGuest(), ...g, key: ++this.guestKey, changed: false, touched: false }));
             this.$root.querySelectorAll('[data-pre-hidden]').forEach((el) => el.removeAttribute('data-pre-hidden'));
             // Drop a preselected package/room that doesn't belong to the chosen area.
             if (this.area && !this.area.packages[this.packageId]) this.packageId = '';
@@ -833,8 +847,10 @@ function bookingWizard(initial, catalog, startStep, rates) {
 
             // Customised tour: keep the estimate up to date while the tour is built.
             this.$watch(() => JSON.stringify([this.tour, this.adults, this.children, this.checkIn, this.checkOut, this.type, this.areaId]), () => {
+                if (this.rateMode() === 'customised') this.syncCounts();
                 if (this.rateMode() === 'customised' && this.step === 3) this.scheduleQuote();
             });
+            if (this.rateMode() === 'customised' && !this.tour.guests.length) this.addGuest();
             if (this.rateMode() === 'customised' && this.step === 3) this.scheduleQuote();
         },
 
@@ -881,6 +897,8 @@ function bookingWizard(initial, catalog, startStep, rates) {
                 } else if (mode === 'day_visit') {
                     if (this.adults < 1) return this.fail(3, 'Add at least one adult, senior or person with accessibility needs.');
                     if (this.adults > 20 || this.children > 20) return this.fail(3, 'Groups of more than 20 adults or 20 children: please contact us.');
+                } else if (mode === 'customised') {
+                    // The guest list is checked by tourProblem() below.
                 } else if (!(this.adults >= 1 && this.adults <= this.maxGuests()) || !(this.children >= 0 && this.children <= this.maxGuests())) {
                     return this.fail(3, `Group size must be 1–${this.maxGuests()} adults and 0–${this.maxGuests()} children.`);
                 }
@@ -997,6 +1015,10 @@ function bookingWizard(initial, catalog, startStep, rates) {
                 }
                 this.adults = adults;
                 this.children = children;
+            } else if (mode === 'customised') {
+                const s = this.guestSummary();
+                this.adults = s.adults + s.unknown;
+                this.children = s.children;
             } else {
                 this.adults = Math.min(this.maxGuests(), Math.max(1, parseInt(this.adults) || 1));
                 this.children = Math.min(this.maxGuests(), Math.max(0, parseInt(this.children) || 0));
@@ -1036,14 +1058,162 @@ function bookingWizard(initial, catalog, startStep, rates) {
         dayVisitPriced() { return !!(this.area && this.card()?.dayVisit?.[this.areaId]); },
         customisedPriced() { return !!(this.area && this.card()?.customised?.[this.areaId]?.length); },
 
+        // ---------- Customised tour guest list (the server reads it again: TourGuests) ----------
+        guestKey: 0,
+        todayYmd() { return ymd(new Date()); },
+        // MyKad / MyKid: YYMMDD-PB-###G. Date of birth from the first six digits; last digit odd = male.
+        parseMyKad(value) {
+            const d = String(value || '').replace(/[\s-]/g, '');
+            if (!/^\d{12}$/.test(d)) return null;
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            const yy = +d.slice(0, 2), mm = +d.slice(2, 4), dd = +d.slice(4, 6), pb = +d.slice(6, 8);
+            if ([0, 17, 18, 19, 20, 69, 70, 73, 80, 81, 94, 95, 96, 97].includes(pb)) return null;
+            const year = 2000 + yy > today.getFullYear() ? 1900 + yy : 2000 + yy;
+            const dob = new Date(year, mm - 1, dd);
+            if (dob.getFullYear() !== year || dob.getMonth() !== mm - 1 || dob.getDate() !== dd || dob > today) return null;
+            return { dob, gender: (+d.slice(-1)) % 2 === 1 ? 'M' : 'F' };
+        },
+        guestDob(g) {
+            if (g.origin === 'LOCAL') return this.parseMyKad(g.id_no)?.dob || null;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(g.dob || '')) return null;
+            const dob = parseYmd(g.dob);
+            return dob > new Date() ? null : dob;
+        },
+        guestGender(g) { return g.origin === 'LOCAL' ? (this.parseMyKad(g.id_no)?.gender || '') : g.gender; },
+        // Age on the arrival date (today until the dates are chosen).
+        guestAge(g) {
+            const dob = this.guestDob(g);
+            if (!dob) return null;
+            const on = this.checkIn ? parseYmd(this.checkIn) : new Date();
+            let age = on.getFullYear() - dob.getFullYear();
+            if (on.getMonth() < dob.getMonth() || (on.getMonth() === dob.getMonth() && on.getDate() < dob.getDate())) age--;
+            return Math.max(0, age);
+        },
+        guestCat(g) {
+            const age = this.guestAge(g);
+            if (age === null) return null;
+            const band = this.rates.guestBands.find(([max]) => max === null || age <= max);
+            const code = band ? band[g.origin === 'INTL' ? 2 : 1] : null;
+            return this.rates.customisedCategories.find((c) => c.code === code) || null;
+        },
+        // Guests whose category and visitor type are known: they price the tour.
+        readyGuests() {
+            return this.tour.guests.map((g) => ({ ...g, cat: this.guestCat(g) })).filter((g) => g.cat && g.type);
+        },
+        guestInfo(g) {
+            const dob = this.guestDob(g), cat = this.guestCat(g);
+            if (!dob || !cat) return '';
+            const gender = { M: 'Male', F: 'Female' }[this.guestGender(g)] || '';
+            const born = dob.toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+            return [`Born ${born}`, `${this.guestAge(g)} on arrival`, gender, g.origin === 'INTL' ? 'International' : 'Local', cat.name].filter(Boolean).join(' · ');
+        },
+        guestFieldProblem(g, field) {
+            const intl = g.origin === 'INTL';
+            switch (field) {
+                case 'name': return g.name.trim() ? '' : 'Enter the full name.';
+                case 'id_no':
+                    if (!intl) return this.parseMyKad(g.id_no) ? '' : 'Enter a valid 12-digit MyKad / MyKid number, e.g. 080312-12-1234.';
+                    return /^[A-Za-z0-9]{5,20}$/.test(String(g.id_no).replace(/[^A-Za-z0-9]/g, '')) ? '' : 'Enter the passport number.';
+                case 'nationality':
+                    if (!intl) return '';
+                    if (/^malaysia/i.test(g.nationality.trim())) return 'Malaysians: choose Local and enter the MyKad / MyKid number.';
+                    return g.nationality.trim() ? '' : 'Choose the nationality on the passport.';
+                case 'dob': return !intl || this.guestDob(g) ? '' : 'Enter the date of birth.';
+                case 'gender': return !intl || g.gender ? '' : 'Choose male or female.';
+                case 'type': return g.type ? '' : 'Choose the visitor type.';
+                case 'document': return g.document ? '' : `Upload a copy of the ${intl ? 'passport' : 'MyKad / MyKid'}.`;
+            }
+            return '';
+        },
+        guestProblem(g, i, withDocument = true) {
+            if (g.uploading) return 'please wait for the upload to finish.';
+            const fields = ['name', 'id_no', 'nationality', 'dob', 'gender', 'type', ...(withDocument ? ['document'] : [])];
+            for (const f of fields) { const p = this.guestFieldProblem(g, f); if (p) return p.charAt(0).toLowerCase() + p.slice(1); }
+            const dup = this.tour.guests.findIndex((x, j) => j < i && x.origin === g.origin && String(x.id_no).replace(/[^A-Za-z0-9]/g, '').toUpperCase() === String(g.id_no).replace(/[^A-Za-z0-9]/g, '').toUpperCase());
+            return dup >= 0 ? `the same ${g.origin === 'INTL' ? 'passport' : 'MyKad'} number as guest ${dup + 1}.` : '';
+        },
+        // A server error until the guest is changed, then the browser's own check once the guest was touched.
+        guestError(g, i, field) {
+            if (!g.changed && this.guestErrors[`${i}.${field}`]) return this.guestErrors[`${i}.${field}`];
+            return g.touched && field !== 'document' ? this.guestFieldProblem(g, field) : '';
+        },
+        onGuestChange(g) {
+            g.changed = true;
+            this.stepError = null;
+            this.onTourChange();
+        },
+        newGuest(from = null) {
+            return { key: ++this.guestKey, name: '', origin: from?.origin || 'LOCAL', id_no: '', nationality: from?.origin === 'INTL' ? from.nationality : '',
+                dob: '', gender: '', type: from?.type || '', document: '', doc_name: '', uploading: false, uploadError: '', touched: false, changed: true };
+        },
+        addGuest() {
+            if (this.tour.guests.length >= this.rates.maxGuests) return;
+            this.tour.guests.push(this.newGuest(this.tour.guests[this.tour.guests.length - 1]));
+            this.stepError = null;
+            this.$nextTick(() => document.getElementById(`g${this.guestKey}_name`)?.focus());
+        },
+        removeGuest(i) {
+            this.tour.guests.splice(i, 1);
+            this.guestErrors = {}; // numbered by position
+            this.stepError = null;
+            this.onTourChange();
+        },
+        async uploadGuestDocument(g, e) {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            g.uploadError = '';
+            g.changed = true;
+            if (file.size > this.rates.documentMaxKb * 1024) { g.uploadError = `The file is larger than ${this.rates.documentMaxKb / 1024} MB. Please upload a smaller photo or scan.`; return; }
+            g.uploading = true;
+            const body = new FormData();
+            body.append('document', file);
+            body.append('_token', this.$refs.form.querySelector('[name=_token]').value);
+            try {
+                const res = await fetch(@js(route('booking.guest-document')), { method: 'POST', body, headers: { Accept: 'application/json' } });
+                const data = await res.json().catch(() => ({}));
+                if (res.status === 429) throw new Error('Too many uploads at once. Please wait a minute and try again.');
+                if (!res.ok) throw new Error(Object.values(data.errors || {})[0]?.[0] || 'The file could not be uploaded. Please try again.');
+                g.document = data.token;
+                g.doc_name = file.name.slice(0, 80);
+            } catch (err) {
+                g.uploadError = err.message;
+            } finally {
+                g.uploading = false;
+            }
+        },
+        guestSummary() {
+            const s = { total: this.tour.guests.length, adults: 0, children: 0, unknown: 0, male: 0, female: 0, local: 0, international: 0, categories: [], types: [] };
+            const cats = {}, types = {};
+            for (const g of this.tour.guests) {
+                const age = this.guestAge(g), cat = this.guestCat(g), gender = this.guestGender(g);
+                if (age === null) s.unknown++; else if (age >= this.rates.adultAge) s.adults++; else s.children++;
+                if (gender === 'M') s.male++; if (gender === 'F') s.female++;
+                if (g.origin === 'INTL') s.international++; else s.local++;
+                if (cat) cats[cat.name] = (cats[cat.name] || 0) + 1;
+                const type = this.rates.visitorTypes.find((t) => String(t.id) === String(g.type))?.name;
+                if (type) types[type] = (types[type] || 0) + 1;
+            }
+            s.categories = Object.entries(cats).sort();
+            s.types = Object.entries(types);
+            return s;
+        },
+
         // ---------- Customised tour builder ----------
         allTourItems() { return this.card()?.customised?.[this.areaId] || []; },
-        tourRate(i) { const r = i.rates[this.tour.visitor_category_id]; return r === undefined ? null : r; },
-        // Items offered to the chosen visitor type and category (all of them before a category is chosen).
+        // The categories of the guests an item is for (everyone, or its visitor type only).
+        itemCats(i) { return [...new Set(this.readyGuests().filter((g) => i.type === null || String(g.type) === String(i.type)).map((g) => g.cat.id))]; },
+        itemRates(i) { return this.itemCats(i).map((c) => i.rates[c]).filter((r) => r !== undefined); },
+        // Shared items are charged at the highest rate among the group's categories.
+        tourRate(i) { const r = this.itemRates(i); return r.length ? Math.max(...r) : null; },
+        perGuest(i) { return ['PER_PERSON', 'PER_PERSON_NIGHT', 'PER_PERSON_DAY'].includes(i.basis) || i.category === 'MEAL'; },
+        groupTypes() { return new Set(this.tour.guests.map((g) => String(g.type)).filter(Boolean)); },
+        // Items offered to the group's visitor types and categories (all of them before the guests are entered).
         tourItems(category) {
+            const ready = this.readyGuests().length > 0;
             return this.allTourItems().filter((i) => i.category === category
-                && (i.type === null || String(i.type) === String(this.tour.visitor_type_id))
-                && (!this.tour.visitor_category_id || this.tourRate(i) !== null));
+                && (i.type === null || this.groupTypes().has(String(i.type)))
+                && (!ready || this.tourRate(i) !== null));
         },
         quantityItems(category) { return this.tourItems(category).filter((i) => i.basis === 'QUANTITY'); },
         autoItems() {
@@ -1052,7 +1222,12 @@ function bookingWizard(initial, catalog, startStep, rates) {
             const userCharge = charges.find((i) => !!i.basic === lodgingBasic) || charges[0];
             return [...this.tourItems('COMPULSORY').filter((i) => i.basis !== 'QUANTITY'), ...(userCharge ? [userCharge] : [])];
         },
-        tourRateText(i) { const r = this.tourRate(i); return r === null ? 'choose a category for the rate' : this.money(r); },
+        tourRateText(i) {
+            const r = this.itemRates(i);
+            if (!r.length) return 'rate shown once your guests are entered';
+            const lo = Math.min(...r), hi = Math.max(...r);
+            return this.perGuest(i) && lo !== hi ? `${this.money(lo)}–${this.money(hi)} by category` : this.money(hi);
+        },
         unitText(i) {
             if (/camera/i.test(i.name)) return 'per camera';
             return { PER_PERSON: 'per guest', PER_PERSON_NIGHT: 'per guest, per night', PER_PERSON_DAY: 'per guest, per day',
@@ -1073,11 +1248,11 @@ function bookingWizard(initial, catalog, startStep, rates) {
             const ok = (id, cat) => !id || this.tourItems(cat).some((i) => String(i.id) === String(id));
             if (!ok(this.tour.accommodation_item_id, 'ACCOMMODATION')) this.tour.accommodation_item_id = '';
             if (!ok(this.tour.guide_item_id, 'GUIDE')) this.tour.guide_item_id = '';
-            if (!this.tour.guide_item_id && this.tour.visitor_category_id) this.tour.guide_item_id = String(this.tourItems('GUIDE')[0]?.id || '');
+            if (!this.tour.guide_item_id && this.readyGuests().length) this.tour.guide_item_id = String(this.tourItems('GUIDE')[0]?.id || '');
         },
         bumpTour(key, delta, min = 0) { this.tour[key] = Math.min(200, Math.max(min, (parseInt(this.tour[key]) || 0) + delta)); },
         bumpTourMap(map, id, delta) { this.tour[map][id] = Math.min(map === 'items' ? 999 : 200, Math.max(0, (parseInt(this.tour[map][id]) || 0) + delta)); },
-        guidesNeeded() { const pax = (parseInt(this.adults) || 0) + (parseInt(this.children) || 0); return pax > 0 ? Math.ceil(pax / this.rates.paxPerGuide) : 0; },
+        guidesNeeded() { const pax = this.tour.guests.length; return pax > 0 ? Math.ceil(pax / this.rates.paxPerGuide) : 0; },
         tourDays() {
             if (!this.checkIn) return [];
             const days = (this.checkOut ? this.nights() : 0) + 1;
@@ -1106,13 +1281,19 @@ function bookingWizard(initial, catalog, startStep, rates) {
         mealHint() {
             const full = this.tourItems('MEAL').find((i) => i.meal === 'FULL');
             const parts = [];
-            if (full && this.tourRate(full) !== null) parts.push(`Breakfast, lunch and dinner on the same day are charged as full meals (${this.money(this.tourRate(full))} per guest).`);
+            if (full && this.tourRate(full) !== null) parts.push(`Breakfast, lunch and dinner on the same day are charged as full meals (${this.tourRateText(full)} per guest).`);
             parts.push(this.lodging()?.basic ? 'Staying in the hostel or tented camp, you may bring your own food.' : 'Own food arrangement is only for the hostel and tented camp.');
             return parts.join(' ');
         },
-        tourProblem() {
-            if (!this.tour.visitor_type_id) return 'Please choose the visitor type.';
-            if (!this.tour.visitor_category_id) return 'Please choose the visitor category.';
+        tourProblem(withDocuments = true) {
+            if (!this.tour.guests.length) return 'Add the guests in your group.';
+            for (const [i, g] of this.tour.guests.entries()) {
+                const problem = this.guestProblem(g, i, withDocuments);
+                if (problem) {
+                    if (withDocuments) this.tour.guests.forEach((x) => { x.touched = true; });
+                    return `Guest ${i + 1}: ${problem}`;
+                }
+            }
             if (this.tour.accommodation_item_id && this.nights() < 1) return 'Accommodation needs at least one night. Choose a later departure date, or no accommodation.';
             if (this.lodging() && this.lodging().basis !== 'PER_PERSON_NIGHT' && !(this.tour.units >= 1)) return 'Enter how many rooms you need.';
             if (this.tourItems('GUIDE').length && !this.tour.guide_item_id) return 'Please choose the type of guide.';
@@ -1120,8 +1301,7 @@ function bookingWizard(initial, catalog, startStep, rates) {
         },
         tourSummary() {
             const name = (id) => this.allTourItems().find((i) => String(i.id) === String(id))?.name;
-            const type = this.rates.visitorTypes.find((t) => String(t.id) === String(this.tour.visitor_type_id))?.name;
-            const cat = this.rates.customisedCategories.find((c) => String(c.id) === String(this.tour.visitor_category_id))?.name;
+            const s = this.guestSummary();
             const lodging = this.lodging();
             const days = this.tourDays();
             const meals = days.map((d) => {
@@ -1130,7 +1310,7 @@ function bookingWizard(initial, catalog, startStep, rates) {
             }).filter(Boolean).join(' · ');
             const chosen = (map) => Object.entries(this.tour[map]).filter(([, n]) => n > 0).map(([id, n]) => `${n} × ${name(id)}`);
             return {
-                group: [this.tour.group_name, type, cat].filter(Boolean).join(' · '),
+                group: [this.tour.group_name, s.types.map(([n, c]) => `${c} × ${n}`).join(', ')].filter(Boolean).join(' · '),
                 stay: lodging ? `${lodging.name}${lodging.basis !== 'PER_PERSON_NIGHT' ? ` · ${this.tour.units} ${this.lodgingUnitLabel().toLowerCase()}` : ''}${chosen('extras').length ? ` · ${chosen('extras').join(', ')}` : ''}` : 'No accommodation',
                 meals: meals || 'No meals',
                 guides: this.tour.guide_item_id ? `${this.guidesNeeded()} × ${name(this.tour.guide_item_id)}` : '',
@@ -1140,7 +1320,9 @@ function bookingWizard(initial, catalog, startStep, rates) {
         scheduleQuote() {
             clearTimeout(this.quoteTimer);
             this.quoteTimer = setTimeout(() => {
-                if (!this.tour.visitor_type_id || !this.tour.visitor_category_id || !this.checkIn || !this.checkOut || this.tourProblem()) {
+                // The estimate needs the guests' details, not their uploads yet.
+                const incomplete = !this.tour.guests.length || this.tour.guests.some((g, i) => this.guestProblem(g, i, false));
+                if (incomplete || !this.checkIn || !this.checkOut || this.tourProblem(false)) {
                     this.quoteState = 'idle'; this.quoteError = ''; return;
                 }
                 this.loadQuote();
@@ -1312,12 +1494,13 @@ function bookingWizard(initial, catalog, startStep, rates) {
             this.quoteState = 'loading';
             this.quoteError = '';
             // The pricing fields of the form, without the booker's contact details.
-            const params = new URLSearchParams();
-            const skip = ['_token', 'contact_name', 'contact_email', 'contact_phone', 'special_requests'];
-            for (const [k, v] of new FormData(this.$refs.form)) if (!skip.includes(k)) params.append(k, v);
+            // Sent by POST: a customised tour's guest list stays out of the URL.
+            const body = new FormData();
+            const skip = ['contact_name', 'contact_email', 'contact_phone', 'special_requests'];
+            for (const [k, v] of new FormData(this.$refs.form)) if (!skip.includes(k) && !(v instanceof File)) body.append(k, v);
             const ticket = ++this.quoteRequest;
             try {
-                const res = await fetch(`{{ route('booking.quote') }}?${params}`, { headers: { Accept: 'application/json' } });
+                const res = await fetch(`{{ route('booking.quote') }}`, { method: 'POST', body, headers: { Accept: 'application/json' } });
                 const data = await res.json();
                 if (ticket !== this.quoteRequest) return;
                 if (res.status === 422) { this.quoteError = Object.values(data.errors || {})[0]?.[0] || ''; throw new Error(422); }
@@ -1368,6 +1551,12 @@ function bookingWizard(initial, catalog, startStep, rates) {
             if (mode === 'day_visit') {
                 return this.rates.visitorCategories.filter((c) => this.visitors[c.id] > 0)
                     .map((c) => `${this.visitors[c.id]} × ${c.name}`).join(', ') || '—';
+            }
+            if (mode === 'customised') {
+                const g = this.guestSummary();
+                if (!g.total) return '—';
+                return [plural(g.total, 'guest', 'guests'), `${g.adults + g.unknown} adults, ${g.children} children`, `${g.male} male, ${g.female} female`,
+                    g.international ? `${g.international} international` : ''].filter(Boolean).join(' · ');
             }
             const a = `${this.adults} ${this.adults == 1 ? 'adult' : 'adults'}`;
             return this.children > 0 ? `${a}, ${this.children} ${this.children == 1 ? 'child' : 'children'}` : a;

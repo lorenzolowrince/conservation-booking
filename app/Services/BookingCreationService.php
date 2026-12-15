@@ -160,6 +160,7 @@ class BookingCreationService
             if (isset($price['customised'])) {
                 $quotation = app(CustomisedTourPricer::class)->createQuotation($booking, $price['customised']);
                 $booking->setRelation('quotation', $quotation);
+                app(GuestDocuments::class)->saveGuests($booking, $price['customised']['guests']);
             }
 
             ActivityLog::record(

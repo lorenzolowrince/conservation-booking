@@ -7,8 +7,10 @@
 @section('content')
 @php
     $lines = old('lines', $editing
-        ? $quotation->lines->map(fn ($l) => ['customised_item_id' => $l->customised_item_id, 'qty' => rtrim(rtrim($l->qty, '0'), '.')])->all()
+        ? $quotation->lines->map(fn ($l) => ['customised_item_id' => $l->customised_item_id, 'visitor_category_id' => $l->visitor_category_id === $quotation->visitor_category_id ? null : $l->visitor_category_id, 'qty' => rtrim(rtrim($l->qty, '0'), '.')])->all()
         : []);
+    $lines = array_map(fn ($l) => ['customised_item_id' => isset($l['customised_item_id']) ? (int) $l['customised_item_id'] : null,
+        'visitor_category_id' => empty($l['visitor_category_id']) ? null : (int) $l['visitor_category_id'], 'qty' => $l['qty'] ?? 1], $lines);
     $state = [
         'items' => $items,
         'categories' => $categories->map->only('id', 'code', 'name', 'market'),
@@ -17,6 +19,7 @@
         'departure' => old('departure_date', $quotation->departure_date?->toDateString()),
         'adults' => (int) old('adults', $quotation->adults),
         'children' => (int) old('children', $quotation->children),
+        'intlPax' => old('intl_pax', $quotation->intl_pax ?? ''),
         'guides' => old('guides', $editing ? $quotation->guides : ''),
         'discount' => old('discount_amount', $editing ? (float) $quotation->discount_amount : ''),
         'deposit' => old('deposit', $editing ? (float) $quotation->deposit : ''),
@@ -64,11 +67,14 @@
                 <select id="visitor_category_id" name="visitor_category_id" class="form-input" x-model.number="category">
                     @foreach($categories as $cat)<option value="{{ $cat->id }}">{{ $cat->name }}</option>@endforeach
                 </select>
-                <p class="form-hint" x-show="isForeign()">Foreign category: tourism tax applies (RM<span x-text="ttx"></span> × nights × pax).</p></div>
+                <p class="form-hint">Lines use this category unless a line has its own (mixed groups).</p></div>
             <div><label class="form-label" for="adults">Adults</label>
                 <input id="adults" name="adults" type="number" min="0" max="999" required class="form-input" x-model.number="adults"></div>
             <div><label class="form-label" for="children">Children</label>
                 <input id="children" name="children" type="number" min="0" max="999" required class="form-input" x-model.number="children"></div>
+            <div><label class="form-label" for="intl_pax">International guests</label>
+                <input id="intl_pax" name="intl_pax" type="number" min="0" max="999" class="form-input" x-model="intlPax" :placeholder="isForeign() ? pax() : 0">
+                <p class="form-hint">Tourism tax: RM<span x-text="ttx"></span> × nights × international guests. Blank = <span x-text="isForeign() ? 'everyone (foreign category)' : 'none'"></span>.</p></div>
             <div><label class="form-label" for="guides">Guides</label>
                 <input id="guides" name="guides" type="number" min="0" max="999" class="form-input" x-model="guides" :placeholder="autoGuides()">
                 <p class="form-hint">Blank = 1 per 6 visitors (<span x-text="autoGuides()"></span>).</p></div>
@@ -85,6 +91,7 @@
                 <thead class="bg-gray-50 border-b border-gray-200">
                     <tr>
                         <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Item</th>
+                        <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Category</th>
                         <th class="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Qty</th>
                         <th class="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Rate RM</th>
                         <th class="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Amount RM</th>
@@ -107,6 +114,12 @@
                                 </select>
                                 <p class="text-xs text-red-700 mt-1" x-show="line.customised_item_id && lineRate(line) === null">Not offered to this category.</p>
                             </td>
+                            <td class="px-4 py-2">
+                                <select :name="`lines[${i}][visitor_category_id]`" x-model.number="line.visitor_category_id" class="rate-select" :aria-label="`Line ${i + 1} category`">
+                                    <option :value="''" :selected="!line.visitor_category_id">Quotation's</option>
+                                    <template x-for="c in categories" :key="c.id"><option :value="c.id" :selected="c.id === line.visitor_category_id" x-text="c.code.replace('_', ' ')"></option></template>
+                                </select>
+                            </td>
                             <td class="px-4 py-2 text-right">
                                 <input :name="`lines[${i}][qty]`" type="number" step="0.01" min="0.01" required x-model="line.qty" class="rate-input w-20" :aria-label="`Line ${i + 1} quantity`">
                             </td>
@@ -115,7 +128,7 @@
                             <td class="px-4 py-2 text-right"><button type="button" @click="lines.splice(i, 1)" class="text-red-600 text-xs hover:underline">Remove</button></td>
                         </tr>
                     </template>
-                    <tr x-show="!lines.length"><td colspan="5" class="px-4 py-6 text-center text-gray-400">No items yet.</td></tr>
+                    <tr x-show="!lines.length"><td colspan="6" class="px-4 py-6 text-center text-gray-400">No items yet.</td></tr>
                 </tbody>
             </table>
         </div>
@@ -178,15 +191,15 @@
             autoGuides() { return Math.ceil(this.pax() / 6); },
             isForeign() { return this.categories.find(c => c.id === this.category)?.market === 'INTL'; },
             sections() { return [...new Set(this.items.map(i => i.section))]; },
-            rateOf(item) { const r = item.rates[this.category]; return r === undefined ? null : parseFloat(r); },
-            lineRate(line) { const item = this.items.find(i => i.id === line.customised_item_id); return item ? this.rateOf(item) : null; },
+            rateOf(item, category = null) { const r = item.rates[category || this.category]; return r === undefined ? null : parseFloat(r); },
+            lineRate(line) { const item = this.items.find(i => i.id === line.customised_item_id); return item ? this.rateOf(item, line.visitor_category_id) : null; },
             lineAmount(line) {
                 const r = this.lineRate(line); if (r === null) return 0;
                 return Math.floor((this.cents(r) * this.cents(line.qty) * 2 + 100) / 200);
             },
             addLine() {
                 const first = this.items.find(i => this.rateOf(i) !== null);
-                this.lines.push({ customised_item_id: first ? first.id : null, qty: 1 });
+                this.lines.push({ customised_item_id: first ? first.id : null, visitor_category_id: null, qty: 1 });
             },
             t() {
                 const subtotal = this.lines.reduce((sum, l) => sum + this.lineAmount(l), 0);
@@ -194,7 +207,8 @@
                 const admin = this.pct(net, this.adminPct);
                 const beforeSst = net + admin;
                 const sst = this.pct(beforeSst, this.sstPct);
-                const ttx = this.isForeign() ? this.cents(this.ttx) * this.nights() * this.pax() : 0;
+                const intl = this.intlPax === '' || this.intlPax === null ? (this.isForeign() ? this.pax() : 0) : Math.min(parseInt(this.intlPax) || 0, this.pax());
+                const ttx = this.cents(this.ttx) * this.nights() * intl;
                 return { subtotal, admin, beforeSst, sst, ttx, total: beforeSst + sst + ttx };
             },
         };

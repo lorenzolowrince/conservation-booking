@@ -128,7 +128,7 @@ class Booking extends Model
 
     public function guests(): HasMany
     {
-        return $this->hasMany(BookingGuest::class);
+        return $this->hasMany(BookingGuest::class)->orderBy('sort_order')->orderBy('id');
     }
 
     /** Price breakdown copied when the booking was made (Visitor Rates). */
