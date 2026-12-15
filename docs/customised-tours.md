@@ -33,7 +33,7 @@ take a customised booking as a request for a quotation, as before.
 | Guides | The guide type (for example Ranger). The number of guides is automatic: **1 guide for every 6 guests**, charged per guide per day. |
 | Transport, activities, camera fee | Quantities. |
 | Other services and facilities | Quantities (in a section that opens on click). |
-| Charged automatically | Compulsory fees (conservation fee, bench fee per night) and the user charge for the chosen hostel or tented camp. |
+| Charged automatically | Compulsory fees (conservation fee; bench fee per night for researchers only) and the user charge for the chosen hostel or tented camp. |
 
 The **Estimated quotation** box updates as the guest changes anything. The
 review step lists every line.
@@ -71,7 +71,7 @@ discount with the official letter reference.
 | List | What it holds |
 |---|---|
 | Items and rates | One row per item, rates for CAT A–F. Unchanged from before. |
-| **Item settings** (new) | For each item: <br>– **category** (Accommodation, Extras, Compulsory, F&B, Guide, Transport, Activity, User charge, Service, Facility); <br>– **charged** (per person, per person per night, per person per day, per room per night, per guide per day, or by quantity); <br>– **cost type** (Standard, Compulsory, Direct cost: the last two cannot be discounted); <br>– **meal** (B, L, D, full day, tea break) for F&B items; <br>– **hostel / camp** (allows own food, and links the matching user charge); <br>– **only for** a visitor type (for example the Visitor Type 1 chalet rate); <br>– **on booking form** (untick to keep an item for staff quotations only, such as monthly rates). |
+| **Item settings** (new) | For each item: <br>– **category** (Accommodation, Extras, Compulsory, F&B, Guide, Transport, Activity, User charge, Service, Facility); <br>– **charged** (per person, per person per night, per person per day, per room per night, per guide per day, or by quantity); <br>– **cost type** (Standard, Compulsory, Direct cost: the last two cannot be discounted); <br>– **meal** (B, L, D, full day, tea break) for F&B items; <br>– **hostel / camp** (allows own food, and links the matching user charge); <br>– **only for** a visitor type (for example the Visitor Type 1 chalet rate, and the bench fee, which only researchers pay); <br>– **on booking form** (untick to keep an item for staff quotations only, such as monthly rates). |
 | **Visitor types** (new) | The four types above; rename, reorder, switch off, or add more. |
 | **Set up from another area** (new) | Shown for an area with no items: copies every item, setting and rate from another area on the same card. Then review the rates for the new area. |
 

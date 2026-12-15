@@ -123,7 +123,8 @@ class CustomisedTour
             'basic_lodging' => in_array($settings[0], ['ACCOMMODATION', 'USER_CHARGE'], true) && $basic,
             // Monthly stays are arranged by staff, not booked online.
             'is_public' => ! str_contains($u, 'month'),
-            'visitor_type_code' => str_contains($n, 'visitor type 1') ? 'RESEARCHER' : null,
+            // Researcher-only items: "Visitor Type 1" stays and the bench fee.
+            'visitor_type_code' => str_contains($n, 'visitor type 1') || str_contains($n, 'bench fee') ? 'RESEARCHER' : null,
         ];
     }
 

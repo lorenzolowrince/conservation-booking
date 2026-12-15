@@ -108,12 +108,13 @@ class CustomisedTourTest extends TestCase
         $this->post(route('booking.store'), $this->tour())->assertRedirect();
 
         $booking = Booking::with('priceLines')->latest('id')->firstOrFail();
-        // Deluxe 4 x 2 x 180 = 1440; conservation 8 x 30 = 240; bench 16 x 7 = 112; user charges 24 x 50 = 1200;
+        // Deluxe 4 x 2 x 180 = 1440; conservation 8 x 30 = 240; no bench fee (researchers only); user charges 24 x 50 = 1200;
         // full meals 8 x 125 = 1000; breakfast 8 x 35 = 280; lunch 8 x 40 = 320; dinner 8 x 50 = 400;
-        // ranger 2 guides x 3 days x 60 = 360; night walk 60. Items 5412.00, admin 5% 270.60, SST 8% 454.61.
-        $this->assertSame('6137.21', $booking->total_amount);
-        $this->assertSame('454.61', $booking->tax);
-        $this->assertSame('5682.60', $booking->subtotal);
+        // ranger 2 guides x 3 days x 60 = 360; night walk 60. Items 5300.00, admin 5% 265.00, SST 8% 445.20.
+        $this->assertSame('6010.20', $booking->total_amount);
+        $this->assertSame('445.20', $booking->tax);
+        $this->assertSame('5565.00', $booking->subtotal);
+        $this->assertFalse($booking->priceLines->contains(fn ($l) => str_starts_with($l->description, 'Bench Fee')));
         $this->assertSame(['UMS Biology Year 2', 'Cat C: University / Adults 18+', 2, 'Ranger'],
             [$booking->tour_config['group_name'], $booking->tour_config['visitor_category'], $booking->tour_config['guides'], $booking->tour_config['guide']]);
         $this->assertSame([0 => ['L', 'D'], 1 => ['FULL'], 2 => ['B']], $booking->tour_config['meals']);
@@ -122,11 +123,23 @@ class CustomisedTourTest extends TestCase
 
         $quotation = Quotation::with('lines')->sole();
         $this->assertSame($booking->id, $quotation->booking_id);
-        $this->assertSame(['QT-2026-0001', 'UMS Biology Year 2', '6137.21', '5412.00', 2], [$quotation->quotation_no, $quotation->client_name, $quotation->total, $quotation->subtotal, $quotation->guides]);
+        $this->assertSame(['QT-2026-0001', 'UMS Biology Year 2', '6010.20', '5300.00', 2], [$quotation->quotation_no, $quotation->client_name, $quotation->total, $quotation->subtotal, $quotation->guides]);
         $this->assertSame('Government / Organization / NGOs', $quotation->visitor_type);
-        $this->assertCount(10, $quotation->lines);
+        $this->assertCount(9, $quotation->lines);
 
-        $this->get(route('booking.confirmation', $booking->booking_ref))->assertOk()->assertSee('6,137.21')->assertSee('SST');
+        $this->get(route('booking.confirmation', $booking->booking_ref))->assertOk()->assertSee('6,010.20')->assertSee('SST');
+    }
+
+    public function test_only_researchers_pay_the_bench_fee(): void
+    {
+        $this->assertSame($this->type('RESEARCHER'), CustomisedItem::find($this->item('Bench Fee'))->customised_visitor_type_id);
+
+        $this->post(route('booking.store'), $this->tour(['visitor_type_id' => $this->type('RESEARCHER')]))->assertRedirect();
+
+        $booking = Booking::with('priceLines')->latest('id')->firstOrFail();
+        // 8 guests x 2 nights x RM 7.
+        $this->assertTrue($booking->priceLines->contains('description', 'Bench Fee (8 guests × 2 nights)'));
+        $this->assertSame('112.00', $booking->priceLines->firstWhere('description', 'Bench Fee (8 guests × 2 nights)')->amount);
     }
 
     public function test_the_estimate_needs_no_nationality_and_foreign_groups_pay_tourism_tax(): void
@@ -196,9 +209,9 @@ class CustomisedTourTest extends TestCase
         $this->actingAs($admin)->put(route('admin.rates.quotations.update', $quotation), $payload + ['discount_amount' => 2700, 'discount_reference' => 'YS/1'])
             ->assertSessionHasErrors('discount_amount');
 
-        $this->put(route('admin.rates.quotations.update', $quotation), $payload + ['discount_amount' => 412, 'discount_reference' => 'YS/2026/7'])
+        $this->put(route('admin.rates.quotations.update', $quotation), $payload + ['discount_amount' => 300, 'discount_reference' => 'YS/2026/7'])
             ->assertSessionHasNoErrors();
-        // 5412 - 412 = 5000; admin 250; SST 8% of 5250 = 420; total 5670.
+        // 5300 - 300 = 5000; admin 250; SST 8% of 5250 = 420; total 5670.
         $this->assertSame('5670.00', $booking->fresh()->total_amount);
         $this->assertTrue($booking->fresh()->priceLines->contains('description', 'Discount (YS/2026/7)'));
 
