@@ -44,6 +44,7 @@ class Booking extends Model
         'confirmed_at', 'cancelled_at', 'cancellation_reason',
         'receipt_file', 'receipt_uploaded_at', 'receipt_checked_at',
         'visit_profile',
+        'tour_config',
     ];
 
     protected $casts = [
@@ -54,6 +55,7 @@ class Booking extends Model
         'receipt_uploaded_at' => 'datetime',
         'receipt_checked_at' => 'datetime',
         'visit_profile' => 'array',
+        'tour_config' => 'array',
         'subtotal' => 'decimal:2',
         'tax' => 'decimal:2',
         'total_amount' => 'decimal:2',
@@ -139,6 +141,22 @@ class Booking extends Model
     public function isRateCardPriced(): bool
     {
         return $this->priceLines->contains(fn ($l) => $l->rate_card_id !== null);
+    }
+
+    /**
+     * Label of the tax row: package prices already include SST and tourism
+     * tax; a customised tour adds them on top (tourism tax for foreign groups).
+     */
+    public function taxLabel(): string
+    {
+        if (! $this->isRateCardPriced()) {
+            return 'SST (6%)';
+        }
+        if ($this->booking_type === 'customised') {
+            return $this->priceLines->contains('market', 'INTL') ? 'SST & tourism tax' : 'SST';
+        }
+
+        return 'SST & tourism tax (included)';
     }
 
     /** Guests whose price staff still have to confirm (children 0–6 on a package). */
@@ -259,5 +277,11 @@ class Booking extends Model
         } while (static::where('booking_ref', $ref)->exists());
 
         return $ref;
+    }
+
+    /** The quotation of a customised tour (made when the tour was built on the booking form). */
+    public function quotation(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Quotation::class)->latestOfMany();
     }
 }

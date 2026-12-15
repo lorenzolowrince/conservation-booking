@@ -317,6 +317,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
         Route::get('/customised', [RatesCustomisedRateController::class, 'index'])->name('customised.index');
         Route::put('/customised', [RatesCustomisedRateController::class, 'update'])->name('customised.update');
         Route::post('/customised', [RatesCustomisedRateController::class, 'store'])->name('customised.store');
+        Route::put('/customised/settings', [RatesCustomisedRateController::class, 'settings'])->name('customised.settings');
+        Route::post('/customised/copy', [RatesCustomisedRateController::class, 'copy'])->name('customised.copy');
+        Route::post('/customised/visitor-types', [RatesCustomisedRateController::class, 'storeVisitorType'])->name('customised.visitor-types.store');
+        Route::put('/customised/visitor-types', [RatesCustomisedRateController::class, 'updateVisitorTypes'])->name('customised.visitor-types.update');
     });
 
     // Quotations belong to an area, so they have their own permission.

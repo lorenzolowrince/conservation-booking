@@ -3,10 +3,12 @@
 namespace App\Services\Rates;
 
 use App\Models\AddOnItem;
+use App\Models\CustomisedVisitorType;
 use App\Models\DayVisitRate;
 use App\Models\PackagePrice;
 use App\Models\RateCard;
 use App\Models\VisitorCategory;
+use App\Support\CustomisedTour;
 
 /**
  * What the booking forms need to show rate-card choices: the ACTIVE cards
@@ -28,6 +30,11 @@ class BookingRateOptions
                 ->orderBy('sort_order')->get()
                 ->map(fn ($c) => ['id' => $c->id, 'code' => $c->code, 'name' => $c->name, 'min' => $c->age_min, 'max' => $c->age_max])
                 ->all(),
+            // Customised tours: CAT A-F and the visitor types (docs/customised-tours.md).
+            'customisedCategories' => VisitorCategory::forUsage(VisitorCategory::CUSTOMISED)->get()
+                ->map(fn ($c) => ['id' => $c->id, 'code' => $c->code, 'name' => $c->name, 'market' => $c->market])->all(),
+            'visitorTypes' => CustomisedVisitorType::active()->get(['id', 'code', 'name'])->toArray(),
+            'paxPerGuide' => CustomisedTour::PAX_PER_GUIDE,
         ];
     }
 
@@ -67,6 +74,8 @@ class BookingRateOptions
             'packages' => $packages,
             'addOns' => $addOns,
             'dayVisit' => $dayVisit,
+            'customised' => CustomisedTourPricer::formOptions($card),
+            'charges' => ['admin' => (float) $card->admin_charge_pct, 'sst' => (float) $card->sst_pct, 'ttx' => (float) $card->ttx_per_night_intl],
         ];
     }
 }

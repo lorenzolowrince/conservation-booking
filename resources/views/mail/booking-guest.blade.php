@@ -46,7 +46,7 @@ Your booking for **{{ $area?->name }}** has been changed. These are the new deta
 @endif
 @if(! $rateCard || (float) $b->tax > 0)
 | Subtotal | {{ number_format((float) $b->subtotal, 2) }} |
-| {{ $rateCard ? 'SST & tourism tax (included)' : 'SST (6%)' }} | {{ number_format((float) $b->tax, 2) }} |
+| {{ $b->taxLabel() }} | {{ number_format((float) $b->tax, 2) }} |
 @endif
 | **Total** | **{{ number_format((float) $b->total_amount, 2) }}** |
 </x-mail::table>

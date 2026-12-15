@@ -28,7 +28,7 @@ class VisitorRatesSeederTest extends TestCase
             'rate_cards' => 1, 'booking_types' => 3, 'area_booking_types' => 17,
             'visitor_categories' => 12, 'stay_durations' => 3, 'rate_room_types' => 5,
             'rate_items' => 14, 'package_prices' => 78, 'package_item_rates' => 75,
-            'day_visit_rates' => 25, 'customised_items' => 43, 'customised_item_rates' => 124,
+            'day_visit_rates' => 25, 'customised_items' => 43, 'customised_item_rates' => 252, // 124 imported + CAT F and merged cells (CustomisedTour::backfill)
             'package_components' => 9, 'child_room_rules' => 10, 'add_on_items' => 7,
         ];
 

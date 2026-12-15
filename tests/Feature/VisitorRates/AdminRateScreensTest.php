@@ -114,7 +114,7 @@ class AdminRateScreensTest extends TestCase
             'add_on_items' => 7, 'customised_items' => 43, 'package_prices' => 78] as $table => $count) {
             $this->assertSame($count, \DB::table($table)->where('rate_card_id', $draft->id)->count(), $table);
         }
-        $this->assertSame(124, CustomisedItemRate::whereHas('item', fn ($q) => $q->where('rate_card_id', $draft->id))->count());
+        $this->assertSame(252, CustomisedItemRate::whereHas('item', fn ($q) => $q->where('rate_card_id', $draft->id))->count());
 
         $this->assertSame('61.60', $this->breakfast($draft)->adult_rate);      // 56 + 10%
         $this->assertSame('25.30', $this->breakfast($draft)->child_rate);      // 23 + 10%
@@ -528,8 +528,9 @@ class AdminRateScreensTest extends TestCase
         ];
 
         $this->actingAs($this->admin);
-        // CAT F has no rate for Danum Lodge.
-        $this->post(route('admin.rates.quotations.store'), $base + ['visitor_category_id' => $catF, 'lines' => [['customised_item_id' => $lodge, 'qty' => 1]]])
+        // The monthly Tambun Chalet rate has no CAT F rate.
+        $monthly = CustomisedItem::where('rate_card_id', $this->active->id)->where('unit', 'room-month')->value('id');
+        $this->post(route('admin.rates.quotations.store'), $base + ['visitor_category_id' => $catF, 'lines' => [['customised_item_id' => $monthly, 'qty' => 1]]])
             ->assertSessionHasErrors('lines.0.customised_item_id');
         // A discount needs the letter reference.
         $this->post(route('admin.rates.quotations.store'), $base + ['visitor_category_id' => $catA, 'discount_amount' => 50, 'lines' => [['customised_item_id' => $lodge, 'qty' => 1]]])

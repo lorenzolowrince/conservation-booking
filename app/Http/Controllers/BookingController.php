@@ -59,8 +59,8 @@ class BookingController extends Controller
             'contact_nationality' => 'required|string|max:100',
             'check_in_date' => 'required|date|after_or_equal:today',
             'check_out_date' => 'required|date|' . BookingPricer::checkOutRule($request->input('booking_type')),
-            'num_adults' => 'required|integer|min:1|max:20',
-            'num_children' => 'required|integer|min:0|max:20',
+            'num_adults' => 'required|integer|min:1|max:' . BookingPricer::maxGuests($request->input('booking_type')),
+            'num_children' => 'required|integer|min:0|max:' . BookingPricer::maxGuests($request->input('booking_type')),
             'special_requests' => 'nullable|string|max:1000',
         ] + BookingPricer::rules() + DayVisitProfile::rules($request->input('booking_type'), $request->input('visit_profile')),
             DayVisitProfile::messages(), DayVisitProfile::attributes());
@@ -170,11 +170,12 @@ class BookingController extends Controller
             'booking_type' => 'nullable|in:' . implode(',', BookingPricer::TYPES),
             'package_id' => 'nullable|exists:packages,id',
             'accommodation_type_id' => 'nullable|exists:accommodation_types,id',
-            'contact_nationality' => 'required|string|max:100',
+            // A customised tour's market comes from its visitor category, not nationality.
+            'contact_nationality' => ($request->input('booking_type') === 'customised' ? 'nullable' : 'required') . '|string|max:100',
             'check_in_date' => 'required|date',
             'check_out_date' => 'required|date|' . BookingPricer::checkOutRule($request->input('booking_type')),
-            'num_adults' => 'required|integer|min:1|max:20',
-            'num_children' => 'nullable|integer|min:0|max:20',
+            'num_adults' => 'required|integer|min:1|max:' . BookingPricer::maxGuests($request->input('booking_type')),
+            'num_children' => 'nullable|integer|min:0|max:' . BookingPricer::maxGuests($request->input('booking_type')),
         ] + BookingPricer::rules());
 
         return response()->json(app(BookingCreationService::class)->quote($validated));

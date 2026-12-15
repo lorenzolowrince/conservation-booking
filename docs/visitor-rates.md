@@ -93,7 +93,7 @@ bookings for that year.
 | Package Formula | Which items make up a package and how each is counted: per stay, per night, per day or a fixed number. |
 | Package Prices | The calculated price per person, for each market × room × stay × occupancy (single / twin / child 7–12). Overrides, regenerate, export and print. |
 | Add-ons | Optional extras sold with a package, such as night walks, private guides and transfers. Each has a minimum and maximum group size and a minimum number of days. |
-| Customised Tour Rates | Items and rates per visitor category (CAT A–F) for customised-tour quotations. |
+| Customised Tour Rates | Items and rates per visitor category (CAT A–F), item settings, visitor types, and copying items to another area. See `docs/customised-tours.md`. |
 | Quotations | Quotations for customised tours. See [section 6](#6-quotations-for-customised-tours). |
 
 ## 4. How package prices are calculated
@@ -126,7 +126,7 @@ are priced the same way, by one service.
 |---|---|
 | **Package Tour**, in an area with package prices on the card (Danum Valley) | The guest chooses a room type. Each guest is charged the package price for their market, room, stay and occupancy (the override, if one is set). <br>– Adults, single room: SINGLE price. <br>– Adults, twin sharing: TWIN price. <br>– Children 7–12: KID price. <br>– Guests 13 and over pay the adult price. <br>– Children 0–6 are listed as **"price to be confirmed by staff"** and are not in the total. <br>Add-ons are added at their rate × guests, or × ways for transfers. |
 | **Day Visit** | Day-visit rates by area and visitor group, Malaysian or non-Malaysian. The visit starts and ends on the same day. |
-| **Customised Tour** | Not priced on the form. The booking is a request for a quotation, which staff then prepare. |
+| **Customised Tour** | Where the area has customised items on the card, the guest builds the tour on the form and it is priced from the CAT A–F rates; a quotation is created with it. See `docs/customised-tours.md`. Elsewhere it is a request for a quotation, which staff then prepare. |
 | **Accommodation Only**, and packages in areas without rate-card prices | Unchanged: the existing package or accommodation price, plus 6% SST. |
 
 How the details are decided:
@@ -181,6 +181,9 @@ types). Bookings made by staff and other booking types have no profile.
 
 ## 6. Quotations for customised tours
 
+Tours built on the booking form create their quotation automatically; see
+`docs/customised-tours.md`. Staff can also create one by hand:
+
 1. **Create:** under **Quotations › New quotation**, enter:
    - the client;
    - the area and visitor category (CAT A–F);
@@ -212,9 +215,10 @@ Each can be changed on the screens above once management decides.
    Set the amount on Charges & Tax.
 4. **International private transfers** (RM 400 / RM 700) are cheaper than the
    local rates (RM 450 / RM 800). Change them on Add-ons.
-5. **Customised Tour CAT F** is empty, and the scheduled transfer rates
-   RM 98 / RM 116 may be on the wrong rows. Check them on Customised Tour
-   Rates.
+5. **Customised Tour CAT F** was empty in the workbook. It has since been
+   filled from the Customized Tour sheet (see `docs/customised-tours.md`).
+   The scheduled transfer rates RM 98 / RM 116 may still be on the wrong rows.
+   Check them on Customised Tour Rates.
 6. **SST differs between pricing methods:**
    - The rate card uses **8%** SST.
    - Bookings priced the existing way still add **6%**: accommodation-only
@@ -245,6 +249,7 @@ All tables are new; no existing table was changed.
 - `add_on_items`
 - `customised_items`
 - `customised_item_rates`
+- `customised_visitor_types` (added later, with new `customised_items` columns and `bookings.tour_config`)
 - `rate_change_log`
 - `quotations`
 - `quotation_lines`

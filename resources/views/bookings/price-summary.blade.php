@@ -29,7 +29,7 @@
     <span>Subtotal</span><span class="tabular-nums">RM {{ number_format($booking->subtotal, 2) }}</span>
 </div>
 <div class="flex justify-between text-sm text-gray-600">
-    <span>{{ $rateCard ? 'SST & tourism tax (included)' : 'SST (6%)' }}</span><span class="tabular-nums">RM {{ number_format($booking->tax, 2) }}</span>
+    <span>{{ $booking->taxLabel() }}</span><span class="tabular-nums">RM {{ number_format($booking->tax, 2) }}</span>
 </div>
 @endif
 <div class="{{ $totalClass ?? 'flex justify-between font-bold text-gray-900 pt-2 border-t border-gray-200' }}">

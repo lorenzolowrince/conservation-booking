@@ -49,6 +49,9 @@ class BookingPricer
             'addons.*' => 'nullable|integer|min:0|max:40',
             'visitors' => 'nullable|array',
             'visitors.*' => 'nullable|integer|min:0|max:100',
+            // The whole tour is checked by CustomisedTourPricer. No rules on its
+            // keys here: a nested rule would make validated() drop the others.
+            'tour' => 'nullable|array',
         ];
     }
 
@@ -120,10 +123,16 @@ class BookingPricer
         }
     }
 
-    /** The shared check-out rule: a day visit may end on the day it starts. */
+    /** The shared check-out rule: a day visit or a one-day customised tour may end on the day it starts. */
     public static function checkOutRule(?string $type): string
     {
-        return $type === 'day_trip' ? 'after_or_equal:check_in_date' : 'after:check_in_date';
+        return in_array($type, ['day_trip', 'customised'], true) ? 'after_or_equal:check_in_date' : 'after:check_in_date';
+    }
+
+    /** Largest number of adults (and of children) one booking may have: customised tours are for groups. */
+    public static function maxGuests(?string $type): int
+    {
+        return $type === 'customised' ? 200 : 20;
     }
 
     public function price(array $data): array
@@ -135,6 +144,13 @@ class BookingPricer
             ?: (int) (Package::find($data['package_id'] ?? 0)?->conservation_area_id ?? 0);
 
         if ($type === 'customised') {
+            // Priced from the area's Customised Tour Rates when the guest built the tour on the form.
+            if (is_array($data['tour'] ?? null) && CustomisedTourPricer::offeredIn($card, $areaId)) {
+                $tours = app(CustomisedTourPricer::class);
+
+                return $tours->bookingResult($tours->price($data, $card, $areaId));
+            }
+
             return $this->result('quote_request', null, [], ['Our team will price your customised tour and send you a quotation.']);
         }
 

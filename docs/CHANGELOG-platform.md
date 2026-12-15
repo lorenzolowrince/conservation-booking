@@ -3,6 +3,18 @@
 Changes made under the Borneo Refugia master development brief (multi-area
 platform). Newest first.
 
+## Customised Tours (2026-12-15)
+
+See `docs/customised-tours.md`. Guests build a customised tour on the booking
+form (group, visitor type, CAT A–F, accommodation, per-day meal plan with own
+food for hostel and tented camp, guides at 1 per 6 guests, transport,
+activities, services) and see a live estimated quotation. Each booking creates
+a matching quotation; editing it updates the unpaid booking. Discounts cannot
+include compulsory fees or direct costs. Customised Tour Rates gains item
+settings, visitor types and copying items between areas. CAT F and merged
+sheet rates filled for DVCA. Migration `2026_12_15_100001` adds
+`customised_visitor_types`, item setting columns and `bookings.tour_config`.
+
 ## Availability Calendar redesign (2026-12-15)
 
 See `docs/availability-calendar.md`. New dashboard: summary cards, colour and

@@ -13,6 +13,8 @@ class BookingPriceLine extends Model
     public const DAY_VISIT = 'DAY_VISIT';
     public const TO_CONFIRM = 'TO_CONFIRM';
     public const LEGACY = 'LEGACY';
+    public const CUSTOMISED = 'CUSTOMISED'; // customised-tour item
+    public const CHARGE = 'CHARGE';         // admin charge or discount (customised tours)
 
     protected $fillable = [
         'booking_id', 'rate_card_id', 'kind', 'description', 'market', 'rate_room_type_id', 'stay_duration_id',

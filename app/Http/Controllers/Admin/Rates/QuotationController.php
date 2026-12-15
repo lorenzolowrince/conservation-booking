@@ -8,6 +8,7 @@ use App\Models\CustomisedItem;
 use App\Models\Quotation;
 use App\Models\RateCard;
 use App\Models\VisitorCategory;
+use App\Services\Rates\CustomisedTourPricer;
 use App\Services\Rates\QuotationCalculator;
 use App\Support\Money;
 use Carbon\Carbon;
@@ -74,7 +75,16 @@ class QuotationController extends RatesController
     {
         $this->persist($request, $quotation, $calculator);
 
-        return redirect()->route('admin.rates.quotations.show', $quotation)->with('success', "Quotation {$quotation->quotation_no} updated.");
+        // A customised tour booked online follows its quotation until it is paid.
+        $message = "Quotation {$quotation->quotation_no} updated.";
+        $booking = $quotation->fresh('booking')->booking;
+        if ($booking && $booking->booking_type === 'customised') {
+            $message .= app(CustomisedTourPricer::class)->syncBooking($quotation->fresh())
+                ? " Booking {$booking->booking_ref} now has the same total."
+                : " Booking {$booking->booking_ref} was not changed (it has a payment, or is no longer active).";
+        }
+
+        return redirect()->route('admin.rates.quotations.show', $quotation)->with('success', $message);
     }
 
     public function destroy(Quotation $quotation)
@@ -168,8 +178,16 @@ class QuotationController extends RatesController
         $t = $calculator->calculate($lines, $discount, $card->admin_charge_pct, $card->sst_pct,
             $card->ttx_per_night_intl, $nights, $pax, $category->market === 'INTL', $deposit);
 
-        if (Money::cents($discount) > Money::cents($t['subtotal'])) {
-            throw ValidationException::withMessages(['discount_amount' => 'The discount cannot be more than the subtotal.']);
+        // Compulsory fees and direct costs are never discounted (Customized Tour sheet).
+        $discountable = 0;
+        foreach ($lines as $i => $line) {
+            if ($line['item']->isDiscountable()) {
+                $discountable += Money::cents($t['lines'][$i]);
+            }
+        }
+        if (Money::cents($discount) > $discountable) {
+            throw ValidationException::withMessages(['discount_amount' => 'The discount cannot be more than RM '.Money::format($discountable)
+                .', the total of the items that can be discounted (compulsory fees and direct costs cannot).']);
         }
 
         DB::transaction(function () use ($quotation, $data, $card, $category, $lines, $t, $nights, $pax, $discount, $deposit) {

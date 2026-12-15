@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\ConservationArea;
 use App\Services\Rates\BookingPricer;
+use App\Services\Rates\CustomisedTourPricer;
 use App\Support\DayVisitProfile;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
@@ -131,6 +132,7 @@ class BookingCreationService
                 'special_requests' => $data['special_requests'] ?? null,
                 'visit_profile' => ($data['booking_type'] ?? null) === 'day_trip'
                     ? DayVisitProfile::clean($data['visit_profile'] ?? null) : null,
+                'tour_config' => $price['tour_config'] ?? null,
             ]);
 
             // Snapshot of the unit prices used, so later rate changes never
@@ -152,6 +154,12 @@ class BookingCreationService
                     'included_tax' => Money::format($line['tax']),
                     'sort_order' => $i,
                 ]);
+            }
+
+            // A customised tour priced on the form gets its quotation straight away.
+            if (isset($price['customised'])) {
+                $quotation = app(CustomisedTourPricer::class)->createQuotation($booking, $price['customised']);
+                $booking->setRelation('quotation', $quotation);
             }
 
             ActivityLog::record(

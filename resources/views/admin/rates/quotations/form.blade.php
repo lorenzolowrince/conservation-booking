@@ -58,7 +58,8 @@
                 <input id="departure_date" name="departure_date" type="date" required class="form-input" x-model="departure" :min="arrival"></div>
             <div><span class="form-label">Nights</span><p class="min-h-12 flex items-center text-lg font-semibold tabular-nums" x-text="nights()"></p></div>
             <div><label class="form-label" for="visitor_type">Visitor type</label>
-                <input id="visitor_type" name="visitor_type" maxlength="120" class="form-input" placeholder="e.g. School group" value="{{ old('visitor_type', $quotation->visitor_type) }}"></div>
+                <input id="visitor_type" name="visitor_type" maxlength="120" class="form-input" list="visitor-types" placeholder="Choose or type" value="{{ old('visitor_type', $quotation->visitor_type) }}">
+                <datalist id="visitor-types">@foreach(\App\Models\CustomisedVisitorType::active()->get() as $vt)<option value="{{ $vt->name }}">@endforeach</datalist></div>
             <div class="sm:col-span-2"><label class="form-label" for="visitor_category_id">Visitor category <span class="text-red-500">*</span></label>
                 <select id="visitor_category_id" name="visitor_category_id" class="form-input" x-model.number="category">
                     @foreach($categories as $cat)<option value="{{ $cat->id }}">{{ $cat->name }}</option>@endforeach
@@ -127,7 +128,8 @@
         <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
             <div class="grid grid-cols-2 gap-4">
                 <div><label class="form-label" for="discount_amount">Discount RM</label>
-                    <input id="discount_amount" name="discount_amount" type="number" step="0.01" min="0" class="form-input" x-model="discount"></div>
+                    <input id="discount_amount" name="discount_amount" type="number" step="0.01" min="0" class="form-input" x-model="discount" aria-describedby="discount-hint">
+                    <p id="discount-hint" class="form-hint">Only on items that can be discounted: not compulsory fees or direct costs.</p></div>
                 <div><label class="form-label" for="deposit">Deposit received RM</label>
                     <input id="deposit" name="deposit" type="number" step="0.01" min="0" class="form-input" x-model="deposit"></div>
             </div>

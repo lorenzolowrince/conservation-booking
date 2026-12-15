@@ -158,6 +158,8 @@ class VisitorRates2026Seeder extends Seeder
             'customised_item_id' => $this->map['customised'][$r['customised_item_id']],
             'visitor_category_id' => $cat($r['visitor_category_id']), 'rate' => $r['rate'],
         ]);
+        // Item settings, CAT F and merged-cell rates from the Customized Tour sheet.
+        \App\Support\CustomisedTour::backfill();
 
         $now = now();
         $this->insert('package_prices', fn ($r) => [

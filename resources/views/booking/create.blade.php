@@ -18,8 +18,8 @@
         'roomId' => (string) old('rate_room_type_id', ''),
         'checkIn' => $isDate(old('check_in_date', request()->query('check_in'))),
         'checkOut' => $isDate(old('check_out_date', request()->query('check_out'))),
-        'adults' => max(1, min(20, (int) old('num_adults', request()->query('adults', 1)))),
-        'children' => max(0, min(20, (int) old('num_children', request()->query('children', 0)))),
+        'adults' => max(1, min(200, (int) old('num_adults', request()->query('adults', 1)))),
+        'children' => max(0, min(200, (int) old('num_children', request()->query('children', 0)))),
         // Rate-card packages: guests by room occupancy and age.
         'paxSingle' => $count(old('pax_single', 0)),
         'paxTwin' => $count(old('pax_twin', 2)),
@@ -30,6 +30,18 @@
             $c['id'] => $count(old("visitors.{$c['id']}", $c['code'] === 'ADULT' ? 1 : 0), 100),
         ])->all(),
         'addons' => (object) collect(old('addons', []))->map(fn($v) => $count($v, 40))->all(),
+        // Customised tours (docs/customised-tours.md): the group and the components chosen.
+        'tour' => [
+            'group_name' => (string) old('tour.group_name', ''),
+            'visitor_type_id' => (string) old('tour.visitor_type_id', ''),
+            'visitor_category_id' => (string) old('tour.visitor_category_id', ''),
+            'accommodation_item_id' => (string) old('tour.accommodation_item_id', ''),
+            'units' => max(1, min(200, (int) old('tour.units', 1))),
+            'extras' => (object) collect(old('tour.extras', []))->map(fn($v) => $count($v, 200))->all(),
+            'meals' => (object) collect(old('tour.meals', []))->map(fn($v) => array_values(array_intersect(['B', 'L', 'D', 'TEA', 'OWN'], (array) $v)))->all(),
+            'guide_item_id' => (string) old('tour.guide_item_id', ''),
+            'items' => (object) collect(old('tour.items', []))->map(fn($v) => $count($v, 999))->all(),
+        ],
     ];
 
     // Open on the first step that has a server-side error; otherwise skip
@@ -37,7 +49,7 @@
     $stepFields = [
         1 => ['conservation_area_id'],
         2 => ['booking_type', 'package_id', 'accommodation_type_id', 'rate_room_type_id'],
-        3 => ['check_in_date', 'check_out_date', 'num_adults', 'num_children', 'availability', 'pax_', 'visitors', 'addons'],
+        3 => ['check_in_date', 'check_out_date', 'num_adults', 'num_children', 'availability', 'pax_', 'visitors', 'addons', 'tour'],
         4 => ['contact_name', 'contact_email', 'contact_phone', 'contact_nationality', 'special_requests', 'visit_profile'],
     ];
     $startStep = null;
@@ -195,7 +207,7 @@
                                 'package' => ['icon' => 'cube', 'desc' => 'Guided programme with set inclusions'],
                                 'accommodation_only' => ['icon' => 'home', 'desc' => 'Stay on site, plan your own days'],
                                 'day_trip' => ['icon' => 'sun', 'desc' => 'Entry for the day, priced by age group'],
-                                'customised' => ['icon' => 'clipboard', 'desc' => 'Your own itinerary; our team sends a quotation'],
+                                'customised' => ['icon' => 'clipboard', 'desc' => 'Build your own itinerary and see an estimated quotation'],
                             ] as $value => $meta)
                             <label class="choice-card" x-show="offers('{{ $value }}')">
                                 <input type="radio" name="booking_type" value="{{ $value }}" class="sr-only" x-model="type" @change="onTypeChange()"
@@ -332,7 +344,8 @@
                     {{-- Customised tour --}}
                     <div x-show="type === 'customised'" @if($initial['type'] !== 'customised') data-pre-hidden @endif class="rounded-xl bg-earth-50 border border-earth-200 p-4 flex gap-3 text-sm text-earth-900">
                         <x-icon name="information" class="w-5 h-5 text-earth-600 mt-0.5" />
-                        <p>Tell us your dates and group size, and describe what you'd like to do under special requests. Our team will price your tour and email you a quotation.</p>
+                        <p x-show="customisedPriced()">Build your own tour on the next step: accommodation, meals for each day, guides, transport, activities and facilities. You'll see an estimated quotation before you submit, and our team confirms the final quotation with you.</p>
+                        <p x-show="!customisedPriced()">Tell us your dates and group size, and describe what you'd like to do under special requests. Our team will price your tour and email you a quotation.</p>
                     </div>
 
                     <p class="form-error" x-show="stepError === 2" x-text="stepErrorText" x-cloak></p>
@@ -353,6 +366,8 @@
                             'paxInfant' => ['name' => 'pax_infant', 'label' => 'Children 0–6', 'hint' => 'Price confirmed by our team', 'step' => 1, 'show' => 'true'],
                         ];
                     @endphp
+
+                    @include('booking.partials.customised-group')
 
                     {{-- Guests: rate-card package, by room occupancy and age --}}
                     <div x-show="rateMode() === 'package'" data-pre-hidden class="mb-7">
@@ -409,22 +424,22 @@
                     </div>
 
                     {{-- Guests --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-7" x-show="rateMode() === ''">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-7" x-show="rateMode() === '' || rateMode() === 'customised'">
                         @foreach(['adults' => ['name' => 'num_adults', 'label' => 'Adults', 'hint' => 'Age 12 and above', 'min' => 1], 'children' => ['name' => 'num_children', 'label' => 'Children', 'hint' => 'Under 12', 'min' => 0]] as $key => $g)
                         <div class="flex items-center justify-between rounded-2xl border border-gray-200 px-4 py-3">
                             <div>
                                 <label for="{{ $g['name'] }}" class="font-semibold text-gray-900 text-sm">{{ $g['label'] }}</label>
-                                <div class="text-xs text-gray-500">{{ $g['hint'] }}</div>
+                                <div class="text-xs text-gray-500" x-text="rateMode() === 'customised' ? @js($key === 'adults' ? 'Including teachers and group leaders' : 'Under 18') : @js($g['hint'])">{{ $g['hint'] }}</div>
                             </div>
                             <div class="flex items-center gap-2">
                                 <button type="button" x-cloak @click="bump('{{ $key }}', -1)" :disabled="{{ $key }} <= {{ $g['min'] }}"
                                         class="w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center text-gray-700 hover:border-forest-600 hover:text-forest-700 disabled:opacity-30 disabled:hover:border-gray-300"
                                         aria-label="Fewer {{ strtolower($g['label']) }}"><x-icon name="minus" class="w-4 h-4" /></button>
                                 <input type="number" id="{{ $g['name'] }}" name="{{ $g['name'] }}" x-model.number="{{ $key }}" @change="onGuestsChange()"
-                                       min="{{ $g['min'] }}" max="20" required inputmode="numeric"
+                                       min="{{ $g['min'] }}" :max="maxGuests()" max="20" required inputmode="numeric"
                                        class="w-12 text-center font-semibold text-gray-900 border-0 bg-transparent p-0 focus:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
                                        value="{{ $initial[$key] }}" @error($g['name']) aria-invalid="true" @enderror>
-                                <button type="button" x-cloak @click="bump('{{ $key }}', 1)" :disabled="{{ $key }} >= 20"
+                                <button type="button" x-cloak @click="bump('{{ $key }}', 1)" :disabled="{{ $key }} >= maxGuests()"
                                         class="w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center text-gray-700 hover:border-forest-600 hover:text-forest-700 disabled:opacity-30 disabled:hover:border-gray-300"
                                         aria-label="More {{ strtolower($g['label']) }}"><x-icon name="plus" class="w-4 h-4" /></button>
                             </div>
@@ -481,7 +496,7 @@
                             <span class="badge bg-gray-100 text-gray-600" x-show="nights() > 0" x-text="`${nights()} ${nights() === 1 ? 'night' : 'nights'}`"></span>
                             <button type="button" class="text-xs text-gray-500 underline hover:text-gray-800 ml-auto" @click="clearDates()">Clear dates</button>
                         </div>
-                        <p class="text-sm text-gray-500" x-show="!checkIn && calendarReady" x-text="isDayVisit() ? 'Select the day of your visit.' : 'Select your check-in date, then your check-out date.'"></p>
+                        <p class="text-sm text-gray-500" x-show="!checkIn && calendarReady" x-text="isDayVisit() ? 'Select the day of your visit.' : (type === 'customised' ? 'Select your arrival date, then your departure date. For a one-day tour, select the same date twice.' : 'Select your check-in date, then your check-out date.')"></p>
 
                         <div x-show="availability === 'checking'" class="flex items-center gap-2 text-sm text-gray-500" role="status">
                             <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
@@ -559,6 +574,8 @@
                             @endforeach
                         </div>
                     </div>
+
+                    @include('booking.partials.customised-builder')
 
                     <p class="form-error" x-show="stepError === 3" x-text="stepErrorText" x-cloak></p>
                 </section>
@@ -792,6 +809,7 @@ function bookingWizard(initial, catalog, startStep, rates) {
         quoteState: 'idle', // idle | loading | ready | none | error
         quoteError: '',
         quoteRequest: 0,
+        quoteTimer: null,
 
         submitting: false,
 
@@ -812,6 +830,12 @@ function bookingWizard(initial, catalog, startStep, rates) {
             this.initCalendar();
             if (this.checkIn && this.checkOut) this.checkAvailability();
             if (this.step === 5) this.loadQuote();
+
+            // Customised tour: keep the estimate up to date while the tour is built.
+            this.$watch(() => JSON.stringify([this.tour, this.adults, this.children, this.checkIn, this.checkOut, this.type, this.areaId]), () => {
+                if (this.rateMode() === 'customised' && this.step === 3) this.scheduleQuote();
+            });
+            if (this.rateMode() === 'customised' && this.step === 3) this.scheduleQuote();
         },
 
         // ---------- Navigation ----------
@@ -830,6 +854,7 @@ function bookingWizard(initial, catalog, startStep, rates) {
         afterStepChange() {
             this.stepError = null;
             if (this.step === 3) this.$nextTick(() => this.fp && this.fp.redraw());
+            if (this.step === 3 && this.rateMode() === 'customised') this.scheduleQuote();
             if (this.step === 5) this.loadQuote();
             this.$nextTick(() => {
                 const top = this.$root.getBoundingClientRect().top + window.scrollY - 96;
@@ -856,14 +881,21 @@ function bookingWizard(initial, catalog, startStep, rates) {
                 } else if (mode === 'day_visit') {
                     if (this.adults < 1) return this.fail(3, 'Add at least one adult, senior or person with accessibility needs.');
                     if (this.adults > 20 || this.children > 20) return this.fail(3, 'Groups of more than 20 adults or 20 children: please contact us.');
-                } else if (!(this.adults >= 1 && this.adults <= 20) || !(this.children >= 0 && this.children <= 20)) {
-                    return this.fail(3, 'Group size must be 1–20 adults and 0–20 children.');
+                } else if (!(this.adults >= 1 && this.adults <= this.maxGuests()) || !(this.children >= 0 && this.children <= this.maxGuests())) {
+                    return this.fail(3, `Group size must be 1–${this.maxGuests()} adults and 0–${this.maxGuests()} children.`);
                 }
                 if (this.isDayVisit()) {
                     if (!this.checkIn) return this.fail(3, 'Please select the day of your visit.');
+                } else if (this.type === 'customised') {
+                    if (!this.checkIn || !this.checkOut) return this.fail(3, 'Please select your arrival and departure dates (the same date twice for a one-day tour).');
+                    if (this.checkOut < this.checkIn) return this.fail(3, 'The departure date must be on or after the arrival date.');
                 } else {
                     if (!this.checkIn || !this.checkOut) return this.fail(3, 'Please select both a check-in and a check-out date.');
                     if (this.checkOut <= this.checkIn) return this.fail(3, 'Check-out must be after check-in.');
+                }
+                if (mode === 'customised') {
+                    const problem = this.tourProblem();
+                    if (problem) return this.fail(3, problem);
                 }
                 if (mode === 'package' && !this.stayCode()) return this.fail(3, `Package stays here are ${this.packageStays().join(', ')}. Please choose dates that match one of them.`);
                 if (mode === 'package') {
@@ -930,8 +962,8 @@ function bookingWizard(initial, catalog, startStep, rates) {
             this.checkAvailability();
         },
         onGuestsChange() {
-            this.adults = Math.min(20, Math.max(1, parseInt(this.adults) || 1));
-            this.children = Math.min(20, Math.max(0, parseInt(this.children) || 0));
+            this.adults = Math.min(this.maxGuests(), Math.max(1, parseInt(this.adults) || 1));
+            this.children = Math.min(this.maxGuests(), Math.max(0, parseInt(this.children) || 0));
             this.onResourceChange();
         },
         bump(key, delta) { this[key] = (parseInt(this[key]) || 0) + delta; this.onGuestsChange(); },
@@ -966,7 +998,8 @@ function bookingWizard(initial, catalog, startStep, rates) {
                 this.adults = adults;
                 this.children = children;
             } else {
-                this.adults = Math.min(20, Math.max(1, parseInt(this.adults) || 1));
+                this.adults = Math.min(this.maxGuests(), Math.max(1, parseInt(this.adults) || 1));
+                this.children = Math.min(this.maxGuests(), Math.max(0, parseInt(this.children) || 0));
             }
         },
         onDatesChange() {
@@ -991,14 +1024,128 @@ function bookingWizard(initial, catalog, startStep, rates) {
         rateMode() {
             if (this.type === 'package' && this.area && Object.keys(this.area.rooms).length) return 'package';
             if (this.type === 'day_trip' && this.dayVisitPriced()) return 'day_visit';
+            if (this.type === 'customised' && this.customisedPriced()) return 'customised';
             return '';
         },
+        maxGuests() { return this.type === 'customised' ? 200 : 20; },
         // The ACTIVE rate card covering the visit date (or today, before a date is chosen).
         card() {
             const day = this.checkIn || ymd(new Date());
             return this.rates.cards.find((c) => c.from <= day && c.to >= day) || (this.checkIn ? null : this.rates.cards[0]) || null;
         },
         dayVisitPriced() { return !!(this.area && this.card()?.dayVisit?.[this.areaId]); },
+        customisedPriced() { return !!(this.area && this.card()?.customised?.[this.areaId]?.length); },
+
+        // ---------- Customised tour builder ----------
+        allTourItems() { return this.card()?.customised?.[this.areaId] || []; },
+        tourRate(i) { const r = i.rates[this.tour.visitor_category_id]; return r === undefined ? null : r; },
+        // Items offered to the chosen visitor type and category (all of them before a category is chosen).
+        tourItems(category) {
+            return this.allTourItems().filter((i) => i.category === category
+                && (i.type === null || String(i.type) === String(this.tour.visitor_type_id))
+                && (!this.tour.visitor_category_id || this.tourRate(i) !== null));
+        },
+        quantityItems(category) { return this.tourItems(category).filter((i) => i.basis === 'QUANTITY'); },
+        autoItems() {
+            const lodgingBasic = !!this.lodging()?.basic;
+            const charges = this.tourItems('USER_CHARGE');
+            const userCharge = charges.find((i) => !!i.basic === lodgingBasic) || charges[0];
+            return [...this.tourItems('COMPULSORY').filter((i) => i.basis !== 'QUANTITY'), ...(userCharge ? [userCharge] : [])];
+        },
+        tourRateText(i) { const r = this.tourRate(i); return r === null ? 'choose a category for the rate' : this.money(r); },
+        unitText(i) {
+            if (/camera/i.test(i.name)) return 'per camera';
+            return { PER_PERSON: 'per guest', PER_PERSON_NIGHT: 'per guest, per night', PER_PERSON_DAY: 'per guest, per day',
+                PER_UNIT_NIGHT: 'a night', PER_GUIDE_DAY: 'per guide, per day' }[i.basis] || (i.unit ? `per ${i.unit.replace(/^per-/, '').replace('-', ' ')}` : '');
+        },
+        lodging() { return this.allTourItems().find((i) => String(i.id) === String(this.tour.accommodation_item_id)) || null; },
+        lodgingUnitLabel() { return (this.lodging()?.unit || '').startsWith('house') ? 'Houses' : 'Rooms'; },
+        onLodgingChange() {
+            if (!this.lodging()?.basic) {
+                for (const d of Object.keys(this.tour.meals)) this.tour.meals[d] = (this.tour.meals[d] || []).filter((c) => c !== 'OWN');
+            }
+            if (!this.lodging()) this.tour.extras = {};
+            this.onTourChange();
+        },
+        onTourChange() {
+            this.stepError = null;
+            // Drop choices the new visitor type or category doesn't offer.
+            const ok = (id, cat) => !id || this.tourItems(cat).some((i) => String(i.id) === String(id));
+            if (!ok(this.tour.accommodation_item_id, 'ACCOMMODATION')) this.tour.accommodation_item_id = '';
+            if (!ok(this.tour.guide_item_id, 'GUIDE')) this.tour.guide_item_id = '';
+            if (!this.tour.guide_item_id && this.tour.visitor_category_id) this.tour.guide_item_id = String(this.tourItems('GUIDE')[0]?.id || '');
+        },
+        bumpTour(key, delta, min = 0) { this.tour[key] = Math.min(200, Math.max(min, (parseInt(this.tour[key]) || 0) + delta)); },
+        bumpTourMap(map, id, delta) { this.tour[map][id] = Math.min(map === 'items' ? 999 : 200, Math.max(0, (parseInt(this.tour[map][id]) || 0) + delta)); },
+        guidesNeeded() { const pax = (parseInt(this.adults) || 0) + (parseInt(this.children) || 0); return pax > 0 ? Math.ceil(pax / this.rates.paxPerGuide) : 0; },
+        tourDays() {
+            if (!this.checkIn) return [];
+            const days = (this.checkOut ? this.nights() : 0) + 1;
+            return Array.from({ length: days }, (_, index) => {
+                const d = parseYmd(this.checkIn); d.setDate(d.getDate() + index);
+                return { index, label: d.toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short' }) };
+            });
+        },
+        mealChoices() {
+            const codes = new Set(this.tourItems('MEAL').map((i) => i.meal));
+            const choices = [['B', 'Breakfast'], ['L', 'Lunch'], ['D', 'Dinner'], ['TEA', 'Tea break']]
+                .filter(([code]) => codes.has(code) || (codes.has('FULL') && code !== 'TEA'));
+            if (this.lodging()?.basic) choices.push(['OWN', 'Own food']);
+            return choices.map(([code, label]) => ({ code, label }));
+        },
+        toggleMeal(day, code, on) {
+            let codes = (this.tour.meals[day] || []).filter((c) => c !== code);
+            if (on) codes = code === 'OWN' ? ['OWN'] : [...codes.filter((c) => c !== 'OWN'), code];
+            this.tour.meals = { ...this.tour.meals, [day]: codes };
+        },
+        setAllMeals(codes) {
+            const meals = {};
+            for (const d of this.tourDays()) meals[d.index] = [...codes];
+            this.tour.meals = meals;
+        },
+        mealHint() {
+            const full = this.tourItems('MEAL').find((i) => i.meal === 'FULL');
+            const parts = [];
+            if (full && this.tourRate(full) !== null) parts.push(`Breakfast, lunch and dinner on the same day are charged as full meals (${this.money(this.tourRate(full))} per guest).`);
+            parts.push(this.lodging()?.basic ? 'Staying in the hostel or tented camp, you may bring your own food.' : 'Own food arrangement is only for the hostel and tented camp.');
+            return parts.join(' ');
+        },
+        tourProblem() {
+            if (!this.tour.visitor_type_id) return 'Please choose the visitor type.';
+            if (!this.tour.visitor_category_id) return 'Please choose the visitor category.';
+            if (this.tour.accommodation_item_id && this.nights() < 1) return 'Accommodation needs at least one night. Choose a later departure date, or no accommodation.';
+            if (this.lodging() && this.lodging().basis !== 'PER_PERSON_NIGHT' && !(this.tour.units >= 1)) return 'Enter how many rooms you need.';
+            if (this.tourItems('GUIDE').length && !this.tour.guide_item_id) return 'Please choose the type of guide.';
+            return '';
+        },
+        tourSummary() {
+            const name = (id) => this.allTourItems().find((i) => String(i.id) === String(id))?.name;
+            const type = this.rates.visitorTypes.find((t) => String(t.id) === String(this.tour.visitor_type_id))?.name;
+            const cat = this.rates.customisedCategories.find((c) => String(c.id) === String(this.tour.visitor_category_id))?.name;
+            const lodging = this.lodging();
+            const days = this.tourDays();
+            const meals = days.map((d) => {
+                const m = this.tour.meals[d.index] || [];
+                return m.length ? `Day ${d.index + 1}: ${m.map((c) => ({ B: 'B', L: 'L', D: 'D', TEA: 'tea', OWN: 'own food' }[c])).join(', ')}` : '';
+            }).filter(Boolean).join(' · ');
+            const chosen = (map) => Object.entries(this.tour[map]).filter(([, n]) => n > 0).map(([id, n]) => `${n} × ${name(id)}`);
+            return {
+                group: [this.tour.group_name, type, cat].filter(Boolean).join(' · '),
+                stay: lodging ? `${lodging.name}${lodging.basis !== 'PER_PERSON_NIGHT' ? ` · ${this.tour.units} ${this.lodgingUnitLabel().toLowerCase()}` : ''}${chosen('extras').length ? ` · ${chosen('extras').join(', ')}` : ''}` : 'No accommodation',
+                meals: meals || 'No meals',
+                guides: this.tour.guide_item_id ? `${this.guidesNeeded()} × ${name(this.tour.guide_item_id)}` : '',
+                extras: chosen('items').join(', '),
+            };
+        },
+        scheduleQuote() {
+            clearTimeout(this.quoteTimer);
+            this.quoteTimer = setTimeout(() => {
+                if (!this.tour.visitor_type_id || !this.tour.visitor_category_id || !this.checkIn || !this.checkOut || this.tourProblem()) {
+                    this.quoteState = 'idle'; this.quoteError = ''; return;
+                }
+                this.loadQuote();
+            }, 450);
+        },
         packageStays() { return Object.values(this.card()?.packages?.[this.areaId]?.stays || {}); },
         stayCode() { return this.card()?.packages?.[this.areaId]?.stays?.[this.nights()] || ''; },
         roomPrices() { return this.card()?.packages?.[this.areaId]?.prices?.[this.roomId]?.[this.stayCode()] || null; },
@@ -1080,7 +1227,7 @@ function bookingWizard(initial, catalog, startStep, rates) {
                     if (this.isDayVisit()) {
                         // A day visit starts and ends on the same day.
                         this.checkIn = this.checkOut = dates.length ? ymd(dates[0]) : '';
-                    } else if (dates.length === 2 && ymd(dates[0]) !== ymd(dates[1])) {
+                    } else if (dates.length === 2 && (ymd(dates[0]) !== ymd(dates[1]) || this.type === 'customised')) {
                         this.checkIn = ymd(dates[0]);
                         this.checkOut = ymd(dates[1]);
                     } else {
@@ -1160,7 +1307,8 @@ function bookingWizard(initial, catalog, startStep, rates) {
 
         // ---------- Quote ----------
         async loadQuote() {
-            if (!this.nationality || !this.checkIn || !this.checkOut) { this.quoteState = 'error'; return; }
+            // A customised tour is priced by its visitor category, so it needs no nationality.
+            if ((!this.nationality && this.type !== 'customised') || !this.checkIn || !this.checkOut) { this.quoteState = 'error'; return; }
             this.quoteState = 'loading';
             this.quoteError = '';
             // The pricing fields of the form, without the booker's contact details.
@@ -1238,6 +1386,15 @@ function bookingWizard(initial, catalog, startStep, rates) {
             ];
             const notes = f('special_requests');
             if (notes !== '—') rows.push({ label: 'Special requests', value: notes, step: 4 });
+            if (this.rateMode() === 'customised') {
+                const t = this.tourSummary();
+                rows.splice(4, 0,
+                    { label: 'Group', value: t.group || '—', step: 3 },
+                    { label: 'Accommodation', value: t.stay, step: 3 },
+                    { label: 'Meals', value: t.meals, step: 3 },
+                    ...(t.guides ? [{ label: 'Guides', value: t.guides, step: 3 }] : []),
+                    ...(t.extras ? [{ label: 'Also included', value: t.extras, step: 3 }] : []));
+            }
             if (this.isDayVisit()) {
                 rows.push({ label: 'Residence & contact', value: this.profileSummary('contact') || '—', step: 4 });
                 rows.push({ label: 'About your visit', value: this.profileSummary('profile') || '—', step: 4 });
