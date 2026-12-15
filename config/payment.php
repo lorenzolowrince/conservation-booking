@@ -16,6 +16,17 @@ return [
     // Name printed under the QR code (normally the account name).
     'qr_payee' => env('PAYMENT_QR_PAYEE', ''),
 
+    // DuitNow Cross Border QR: overseas apps that can pay the same QR code
+    // (PayNet, as listed by Alliance Bank). Shown under the QR; [] hides it.
+    'cross_border' => [
+        'Singapore' => 'Development Bank of Singapore (DBS), United Overseas Bank (UOB), Overseas Chinese Banking Corporation (OCBC), Maybank SG (MBB SG)',
+        'China' => 'UnionPay, Alipay+, WeChat Pay',
+        'South Korea' => 'BC Card App (or Paybooc)',
+        'Cambodia' => 'Bakong App, Maybank2u KH app',
+        'Thailand' => 'Bangkok Bank (BBL), Siam Commercial Bank (SCB), Bank of Ayudhaya (BAY), CIMB Thai',
+        'Indonesia' => 'Participating Indonesian banks and e-wallets (check with your bank)',
+    ],
+
     // WhatsApp number for payment questions, any format ("+60 12-345 6789").
     'whatsapp' => env('PAYMENT_WHATSAPP', ''),
 

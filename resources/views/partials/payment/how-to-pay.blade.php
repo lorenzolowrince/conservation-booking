@@ -77,7 +77,7 @@
                 @if(\App\Support\PaymentDetails::qrPayee())
                 <div class="mt-2 text-sm font-medium text-gray-900 break-words">{{ \App\Support\PaymentDetails::qrPayee() }}</div>
                 @endif
-                <p class="text-xs text-gray-500 mt-1">Accepted by all participating banks and e-wallets in Malaysia</p>
+                <p class="text-xs text-gray-500 mt-1">Accepted by all participating banks and e-wallets in Malaysia{{ config('payment.cross_border') ? ', and by selected overseas apps (see below)' : '' }}</p>
             </div>
 
             {{-- Full-screen QR: Esc or a click closes it --}}
@@ -90,6 +90,30 @@
             </template>
             @endif
         </div>
+
+        @if($qr && config('payment.cross_border'))
+        {{-- DuitNow Cross Border QR: tourists can pay the same QR from these apps --}}
+        <details open class="group rounded-xl ring-1 ring-gray-200 bg-gray-50/60 text-sm">
+            <summary class="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer list-none font-medium text-gray-900 [&::-webkit-details-marker]:hidden">
+                <span class="flex items-center gap-2"><x-icon name="globe" class="w-5 h-5 text-forest-700" /> Paying from overseas? DuitNow Cross Border QR</span>
+                <x-icon name="chevron-down" class="w-4 h-4 text-gray-500 transition-transform group-open:rotate-180" />
+            </summary>
+            <div class="px-4 pb-4">
+                <p class="text-gray-600">International visitors can scan the same DuitNow QR code instantly and securely with these banking and e-wallet apps:</p>
+                <table class="w-full mt-3 text-left rounded-lg overflow-hidden ring-1 ring-gray-200 bg-white">
+                    <thead class="bg-forest-900 text-white text-xs uppercase tracking-wide">
+                        <tr><th scope="col" class="px-3 py-2 font-semibold w-28">Country</th><th scope="col" class="px-3 py-2 font-semibold">Banks / e-wallets</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach(config('payment.cross_border') as $country => $apps)
+                        <tr class="align-top"><th scope="row" class="px-3 py-2 font-medium text-gray-900">{{ $country }}</th><td class="px-3 py-2 text-gray-700">{{ $apps }}</td></tr>
+                        @endforeach
+                    </tbody>
+                </table>
+                <p class="text-xs text-gray-500 mt-2">From another country, or not sure? Pay by bank transfer above, or contact us.</p>
+            </div>
+        </details>
+        @endif
         @endif
 
         @if(($showUpload ?? true) || $wa)

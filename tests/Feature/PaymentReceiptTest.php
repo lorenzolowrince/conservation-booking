@@ -143,6 +143,7 @@ class PaymentReceiptTest extends TestCase
         $this->get(route('booking.track', ['ref' => $b->booking_ref, 'email' => 'jane@example.com']))->assertOk()
             ->assertSeeInOrder(['Step 1 ·', 'Make your payment', 'Test Bank Berhad', '1234 5678 9012', 'DuitNow QR', 'Step 2 ·', 'Upload your receipt', 'Proof of payment'], false)
             ->assertSee(route('booking.payment.upload'), false)
+            ->assertSee('DuitNow Cross Border QR')->assertSee('UnionPay, Alipay+, WeChat Pay')
             ->assertDontSee('Not this booking?');
 
         // Pay first on the upload page too.
