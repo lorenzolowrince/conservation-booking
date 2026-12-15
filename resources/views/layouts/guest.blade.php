@@ -4,8 +4,8 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <link rel="icon" href="/favicon.ico?v=2" sizes="any">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+        <link rel="icon" href="/favicon.ico?v=3" sizes="any">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
         <title>Borneo Refugia Adventure — Account</title>
         <meta name="description" content="Sign in or create an account to manage your Yayasan Sabah conservation area bookings.">
         <meta name="theme-color" content="#0e1c13">
