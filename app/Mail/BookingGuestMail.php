@@ -42,7 +42,7 @@ class BookingGuestMail extends Mailable
 
     public function content(): Content
     {
-        $b = $this->booking->loadMissing(['conservationArea', 'package', 'accommodationType', 'priceLines']);
+        $b = $this->booking->loadMissing(['conservationArea', 'package', 'accommodationType', 'priceLines', 'quotation']);
 
         return new Content(markdown: 'mail.booking-guest', with: [
             'b' => $b,

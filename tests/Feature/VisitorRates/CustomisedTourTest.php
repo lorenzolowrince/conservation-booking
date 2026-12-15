@@ -173,7 +173,31 @@ class CustomisedTourTest extends TestCase
         $this->assertSame('Government / Organization / NGOs', $quotation->visitor_type);
         $this->assertCount(9, $quotation->lines);
 
-        $this->get(route('booking.confirmation', $booking->booking_ref))->assertOk()->assertSee('6,010.20')->assertSee('SST');
+        // The guest sees the tour price, SST and total, never the item lines (admin team only).
+        $this->get(route('booking.confirmation', $booking->booking_ref))->assertOk()->assertSee('6,010.20')->assertSee('SST (8%)')
+            ->assertSee('Tour price')->assertSee('5,565.00')->assertDontSee('Conservation Fee')->assertDontSee('Deluxe (4 rooms');
+        $mail = (new \App\Mail\BookingGuestMail($booking->fresh(), 'received'))->render();
+        $this->assertStringContainsString('Tour price', $mail);
+        $this->assertStringNotContainsString('Conservation Fee', $mail);
+        // Staff still see every line.
+        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'all_areas' => true]);
+        $this->actingAs($admin)->get(route('admin.bookings.show', $booking))->assertOk()->assertSee('Conservation Fee');
+    }
+
+    public function test_the_public_never_receives_item_rates(): void
+    {
+        $data = $this->tour([], [], [$this->local('900101'), $this->foreigner('1990-05-01')]);
+        $quote = $this->postJson(route('booking.quote'), $data)->assertOk()->json();
+        $this->assertSame([], $quote['lines']);
+        $this->assertSame(['Tour price', 'SST (8%)', 'Tourism tax (international guests)'], array_column($quote['rows'], 'label'));
+        $this->assertEqualsWithDelta($quote['total'], array_sum(array_column($quote['rows'], 'amount')), 0.001);
+
+        // The booking form knows which categories an item is offered to, not its rate.
+        $card = collect(app(\App\Services\Rates\BookingRateOptions::class)->forWizard()['cards'])->firstWhere('id', $this->card->id);
+        $deluxe = collect($card['customised'][$this->danum->id])->firstWhere('name', 'Deluxe');
+        $this->assertArrayNotHasKey('rates', $deluxe);
+        $this->assertContains($this->category('CAT_F'), $deluxe['cats']->all());
+        $this->get(route('booking.create', ['area' => $this->danum->slug, 'type' => 'customised']))->assertOk();
     }
 
     public function test_item_settings_list_every_item_of_the_area(): void

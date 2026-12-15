@@ -191,7 +191,7 @@
         <div class="bg-white rounded-xl border border-gray-200 p-5">
             <h3 class="font-display font-bold text-gray-900 mb-4">Financial Summary</h3>
             <div class="space-y-2 text-sm">
-                @include('bookings.price-summary', ['totalClass' => 'flex justify-between font-bold text-base text-gray-900 pt-2 border-t border-gray-100'])
+                @include('bookings.price-summary', ['itemised' => true, 'totalClass' => 'flex justify-between font-bold text-base text-gray-900 pt-2 border-t border-gray-100'])
             </div>
             <div class="mt-4 pt-4 border-t border-gray-100">
                 <div class="text-xs text-gray-400 mb-2">Payment Status</div>

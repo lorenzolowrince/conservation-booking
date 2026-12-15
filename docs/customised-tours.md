@@ -155,3 +155,16 @@ sheet)".
 - Quotation lines carry their own category for mixed groups; staff can change a
   line's category, and enter the number of **International guests** for the
   tourism tax (blank: everyone when the quotation's category is foreign).
+
+## What the guest sees of the price
+
+Item rates are for the admin team only. The booking form, the estimate, the
+confirmation page and the booking emails show only:
+
+- **Tour price** (all items and the admin charge, before tax);
+- **SST**;
+- **Tourism tax (international guests)**, when there are any;
+- **Total**.
+
+The form never receives the rates: it only knows which categories each item is
+offered to. Staff see every line on the booking page and the quotation.

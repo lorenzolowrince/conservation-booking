@@ -2,14 +2,17 @@
     Price summary of a booking, from the totals and the price lines saved when
     it was made (Visitor Rates). Used by the public confirmation page and the
     admin booking page. $totalLabel and $totalClass let each page keep its look.
+    A customised tour's lines are for the admin team only ($itemised = true on
+    the admin page): guests see the tour price, SST, tourism tax and total.
 --}}
 @php
     $lines = $booking->priceLines;
     $rateCard = $booking->isRateCardPriced();
+    $itemised = $itemised ?? $booking->showsItemisedPrice();
     $toConfirm = $booking->priceToConfirmCount();
     $unpriced = $lines->isEmpty() && (float) $booking->total_amount === 0.0 && in_array($booking->booking_type, ['customised', 'day_trip'], true);
 @endphp
-@if($rateCard)
+@if($rateCard && $itemised)
 <ul class="space-y-1.5 pb-2 mb-1 border-b border-gray-200 text-sm text-gray-600">
     @foreach($lines as $line)
     <li class="flex justify-between gap-4">
@@ -24,6 +27,12 @@
 <p class="text-sm text-gray-600">
     {{ $booking->booking_type === 'customised' ? 'Customised tour: our team prices it and sends a quotation.' : 'Day-trip price is confirmed by our team.' }}
 </p>
+@elseif($rateCard && ! $itemised)
+@foreach($booking->publicPriceRows() as [$label, $amount])
+<div class="flex justify-between text-sm text-gray-600">
+    <span>{{ $label }}</span><span class="tabular-nums">RM {{ number_format($amount, 2) }}</span>
+</div>
+@endforeach
 @elseif(! $rateCard || (float) $booking->tax > 0)
 <div class="flex justify-between text-sm text-gray-600">
     <span>Subtotal</span><span class="tabular-nums">RM {{ number_format($booking->subtotal, 2) }}</span>

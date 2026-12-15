@@ -39,12 +39,16 @@ Your booking for **{{ $area?->name }}** has been changed. These are the new deta
 <x-mail::table>
 | Price | RM |
 |:--|--:|
-@if($rateCard)
+@if($rateCard && ! $b->showsItemisedPrice())
+@foreach($b->publicPriceRows() as [$label, $amount])
+| {{ $label }} | {{ number_format($amount, 2) }} |
+@endforeach
+@elseif($rateCard)
 @foreach($lines as $line)
 | {{ str_replace('|', '/', $line->description) }} ({{ $line->unit_price === null ? '× ' . $line->qty : $line->qty . ' × ' . number_format((float) $line->unit_price, 2) }}) | {{ $line->unit_price === null ? 'To confirm' : number_format((float) $line->amount, 2) }} |
 @endforeach
 @endif
-@if(! $rateCard || (float) $b->tax > 0)
+@if(! $rateCard || ((float) $b->tax > 0 && $b->showsItemisedPrice()))
 | Subtotal | {{ number_format((float) $b->subtotal, 2) }} |
 | {{ $b->taxLabel() }} | {{ number_format((float) $b->tax, 2) }} |
 @endif

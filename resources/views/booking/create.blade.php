@@ -679,7 +679,7 @@
                         </div>
                         <template x-if="quoteState === 'ready'">
                             <div class="space-y-2 text-sm">
-                                <template x-if="quote.method === 'rate_card'">
+                                <template x-if="quote.method === 'rate_card' && quote.lines.length">
                                     <ul class="space-y-1.5 pb-2 mb-1 border-b border-gray-200">
                                         <template x-for="(line, i) in quote.lines" :key="i">
                                             <li class="flex justify-between gap-4 text-gray-600">
@@ -689,7 +689,13 @@
                                         </template>
                                     </ul>
                                 </template>
-                                <template x-if="quote.tax_label">
+                                {{-- Customised tour: tour price, SST and tourism tax only (item rates are for the admin team) --}}
+                                <template x-if="quote.rows">
+                                    <div class="space-y-2">
+                                        <template x-for="row in quote.rows" :key="row.label"><div class="flex justify-between text-gray-600"><span x-text="row.label"></span><span class="tabular-nums" x-text="money(row.amount)"></span></div></template>
+                                    </div>
+                                </template>
+                                <template x-if="quote.tax_label && !quote.rows">
                                     <div class="space-y-2">
                                         <div class="flex justify-between text-gray-600"><span>Subtotal</span><span class="tabular-nums" x-text="money(quote.subtotal)"></span></div>
                                         <div class="flex justify-between text-gray-600"><span x-text="quote.tax_label"></span><span class="tabular-nums" x-text="money(quote.tax)"></span></div>
@@ -1203,17 +1209,15 @@ function bookingWizard(initial, catalog, startStep, rates) {
         allTourItems() { return this.card()?.customised?.[this.areaId] || []; },
         // The categories of the guests an item is for (everyone, or its visitor type only).
         itemCats(i) { return [...new Set(this.readyGuests().filter((g) => i.type === null || String(g.type) === String(i.type)).map((g) => g.cat.id))]; },
-        itemRates(i) { return this.itemCats(i).map((c) => i.rates[c]).filter((r) => r !== undefined); },
-        // Shared items are charged at the highest rate among the group's categories.
-        tourRate(i) { const r = this.itemRates(i); return r.length ? Math.max(...r) : null; },
-        perGuest(i) { return ['PER_PERSON', 'PER_PERSON_NIGHT', 'PER_PERSON_DAY'].includes(i.basis) || i.category === 'MEAL'; },
+        // Item rates are for the admin team only: the page knows which categories an item is offered to, not its price.
+        offeredToGroup(i) { return this.itemCats(i).some((c) => i.cats.includes(c)); },
         groupTypes() { return new Set(this.tour.guests.map((g) => String(g.type)).filter(Boolean)); },
         // Items offered to the group's visitor types and categories (all of them before the guests are entered).
         tourItems(category) {
             const ready = this.readyGuests().length > 0;
             return this.allTourItems().filter((i) => i.category === category
                 && (i.type === null || this.groupTypes().has(String(i.type)))
-                && (!ready || this.tourRate(i) !== null));
+                && (!ready || this.offeredToGroup(i)));
         },
         quantityItems(category) { return this.tourItems(category).filter((i) => i.basis === 'QUANTITY'); },
         autoItems() {
@@ -1222,12 +1226,8 @@ function bookingWizard(initial, catalog, startStep, rates) {
             const userCharge = charges.find((i) => !!i.basic === lodgingBasic) || charges[0];
             return [...this.tourItems('COMPULSORY').filter((i) => i.basis !== 'QUANTITY'), ...(userCharge ? [userCharge] : [])];
         },
-        tourRateText(i) {
-            const r = this.itemRates(i);
-            if (!r.length) return 'rate shown once your guests are entered';
-            const lo = Math.min(...r), hi = Math.max(...r);
-            return this.perGuest(i) && lo !== hi ? `${this.money(lo)}–${this.money(hi)} by category` : this.money(hi);
-        },
+        // How an item is charged, without its rate (e.g. "Charged per guest, per night").
+        tourRateText(i) { const u = this.unitText(i); return u ? `Charged ${u}` : ''; },
         unitText(i) {
             if (/camera/i.test(i.name)) return 'per camera';
             return { PER_PERSON: 'per guest', PER_PERSON_NIGHT: 'per guest, per night', PER_PERSON_DAY: 'per guest, per day',
@@ -1281,7 +1281,7 @@ function bookingWizard(initial, catalog, startStep, rates) {
         mealHint() {
             const full = this.tourItems('MEAL').find((i) => i.meal === 'FULL');
             const parts = [];
-            if (full && this.tourRate(full) !== null) parts.push(`Breakfast, lunch and dinner on the same day are charged as full meals (${this.tourRateText(full)} per guest).`);
+            if (full && (!this.readyGuests().length || this.offeredToGroup(full))) parts.push('Breakfast, lunch and dinner on the same day are charged as one full-meals day.');
             parts.push(this.lodging()?.basic ? 'Staying in the hostel or tented camp, you may bring your own food.' : 'Own food arrangement is only for the hostel and tented camp.');
             return parts.join(' ');
         },

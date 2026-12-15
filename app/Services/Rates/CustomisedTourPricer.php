@@ -308,7 +308,7 @@ class CustomisedTourPricer
             'tax_label' => 'SST ('.(float) $card->sst_pct.'%)'.(Money::cents($t['ttx_amount']) > 0 ? ' & tourism tax' : ''),
             'lines' => $lines,
             'notes' => [
-                'This is an estimate from the customised tour rates for your group: fees, meals and beds at each guest\'s category rate; rooms, guides, transport and activities at the group\'s highest category rate. Our team checks every request and confirms the final quotation with you.',
+                'This is an estimate for your group, including the '.(float) $card->admin_charge_pct.'% admin charge. Our team checks every request and confirms the final quotation with you.',
                 'Guides: '.$priced['guides'].' (one for every '.CustomisedTour::PAX_PER_GUIDE.' guests).',
             ],
             'customised' => $priced,
@@ -428,7 +428,7 @@ class CustomisedTourPricer
         return true;
     }
 
-    /** Items for the booking form, per area, for one card. */
+    /** Items for the booking form, per area, for one card, without their rates. */
     public static function formOptions(RateCard $card): Collection
     {
         return CustomisedItem::with('rates')->where('rate_card_id', $card->id)->where('is_active', true)->where('is_public', true)
@@ -438,7 +438,8 @@ class CustomisedTourPricer
                 'id' => $i->id, 'name' => $i->name, 'section' => $i->section, 'category' => $i->category,
                 'basis' => $i->charge_basis, 'meal' => $i->meal_code, 'basic' => $i->basic_lodging,
                 'type' => $i->customised_visitor_type_id, 'unit' => $i->unit,
-                'rates' => $i->rates->mapWithKeys(fn ($r) => [$r->visitor_category_id => (float) $r->rate]),
+                // The categories it is offered to; never the rates (for the admin team only).
+                'cats' => $i->rates->pluck('visitor_category_id')->values(),
             ])->values());
     }
 

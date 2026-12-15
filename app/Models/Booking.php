@@ -159,6 +159,40 @@ class Booking extends Model
         return 'SST & tourism tax (included)';
     }
 
+    /**
+     * Whether the guest may see the price line by line. A customised tour's
+     * item rates are for the admin team only: guests see the tour price, SST,
+     * tourism tax and total (publicPriceRows).
+     */
+    public function showsItemisedPrice(): bool
+    {
+        return $this->booking_type !== 'customised';
+    }
+
+    /**
+     * The price as a guest sees a customised tour: [label, amount] rows before
+     * the total. SST and tourism tax come from the quotation when it matches
+     * the booking's tax.
+     *
+     * @return list<array{0: string, 1: float}>
+     */
+    public function publicPriceRows(): array
+    {
+        $tax = (float) $this->tax;
+        $q = $this->quotation;
+        $rows = [['Tour price', (float) $this->subtotal]];
+        if ($q && \App\Support\Money::cents($q->sst_amount) + \App\Support\Money::cents($q->ttx_amount) === \App\Support\Money::cents($this->tax)) {
+            $rows[] = ['SST ('.(float) $q->sst_pct.'%)', (float) $q->sst_amount];
+            if ((float) $q->ttx_amount > 0) {
+                $rows[] = ['Tourism tax (international guests)', (float) $q->ttx_amount];
+            }
+        } elseif ($tax > 0) {
+            $rows[] = [$this->taxLabel(), $tax];
+        }
+
+        return $rows;
+    }
+
     /** Guests whose price staff still have to confirm (children 0–6 on a package). */
     public function priceToConfirmCount(): int
     {

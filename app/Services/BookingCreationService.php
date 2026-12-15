@@ -183,6 +183,23 @@ class BookingCreationService
     {
         $price = $this->pricer->price($data);
 
+        // A customised tour's item rates are for the admin team only: the guest
+        // gets the tour price, SST, tourism tax and total, never the lines.
+        if (isset($price['customised'])) {
+            $t = $price['customised']['totals'];
+            $card = $price['customised']['card'];
+            $rows = [['label' => 'Tour price', 'amount' => $price['subtotal']], ['label' => 'SST ('.(float) $card->sst_pct.'%)', 'amount' => (float) $t['sst_amount']]];
+            if (Money::cents($t['ttx_amount']) > 0) {
+                $rows[] = ['label' => 'Tourism tax (international guests)', 'amount' => (float) $t['ttx_amount']];
+            }
+
+            return [
+                'subtotal' => $price['subtotal'], 'tax' => $price['tax'], 'total' => $price['total'],
+                'method' => $price['method'], 'tax_label' => $price['tax_label'],
+                'lines' => [], 'rows' => $rows, 'notes' => $price['notes'],
+            ];
+        }
+
         return [
             'subtotal' => $price['subtotal'],
             'tax' => $price['tax'],

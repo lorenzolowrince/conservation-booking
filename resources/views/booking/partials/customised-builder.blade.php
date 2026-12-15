@@ -1,7 +1,8 @@
 {{--
     Customised tour components (docs/customised-tours.md), after the dates.
-    Inside the booking wizard (bookingWizard). Rates shown here are for
-    display; the server prices the tour again (CustomisedTourPricer).
+    Inside the booking wizard (bookingWizard). Item rates are for the admin
+    team only and never reach the page: the server prices the tour
+    (CustomisedTourPricer) and the guest sees the total, SST and tourism tax.
 --}}
 @php
     $btn = 'w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center text-gray-700 hover:border-forest-600 hover:text-forest-700 disabled:opacity-30 disabled:hover:border-gray-300';
@@ -13,7 +14,7 @@
     <legend class="sr-only">Your tour</legend>
 
     <div x-show="!readyGuests().length" class="rounded-xl bg-earth-50 border border-earth-200 px-4 py-3 text-sm text-earth-900">
-        Enter your guests above to see the rates for your group.
+        Enter your guests above to see what is offered to your group.
     </div>
 
     {{-- Accommodation --}}
@@ -25,7 +26,7 @@
                 <select id="tour_accommodation" name="tour[accommodation_item_id]" x-model="tour.accommodation_item_id" @change="onLodgingChange()" class="form-input">
                     <option value="">No accommodation (day tour)</option>
                     <template x-for="i in tourItems('ACCOMMODATION')" :key="i.id">
-                        <option :value="i.id" x-text="`${i.name} · ${tourRateText(i)}`" :selected="String(i.id) === String(tour.accommodation_item_id)"></option>
+                        <option :value="i.id" x-text="i.name" :selected="String(i.id) === String(tour.accommodation_item_id)"></option>
                     </template>
                 </select>
                 <p class="form-hint" x-show="tour.accommodation_item_id && nights() < 1">Accommodation needs at least one night: choose a check-out date after your arrival date.</p>
@@ -47,7 +48,7 @@
             <div class="mt-3 flex items-center justify-between rounded-2xl border border-gray-200 px-4 py-3">
                 <div class="min-w-0">
                     <label :for="`tour_extra_${i.id}`" class="font-semibold text-gray-900 text-sm" x-text="i.name"></label>
-                    <div class="text-xs text-gray-500" x-text="`${tourRateText(i)} · for each night`"></div>
+                    <div class="text-xs text-gray-500" x-text="'For each night'"></div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                     <button type="button" @click="bumpTourMap('extras', i.id, -1)" :disabled="!(tour.extras[i.id] > 0)" class="{{ $btn }}" :aria-label="`Fewer: ${i.name}`"><x-icon name="minus" class="w-4 h-4" /></button>
@@ -103,7 +104,7 @@
             <template x-for="i in tourItems('GUIDE')" :key="i.id">
                 <label class="flex items-center gap-3 rounded-2xl border px-4 py-3 cursor-pointer" :class="String(tour.guide_item_id) === String(i.id) ? 'border-forest-600 bg-forest-50' : 'border-gray-200'">
                     <input type="radio" name="tour[guide_item_id]" :value="i.id" x-model="tour.guide_item_id" @change="onTourChange()" class="text-forest-600">
-                    <span class="min-w-0"><span class="block font-semibold text-sm text-gray-900" x-text="i.name"></span><span class="block text-xs text-gray-500" x-text="`${tourRateText(i)} per guide, per day`"></span></span>
+                    <span class="min-w-0"><span class="block font-semibold text-sm text-gray-900" x-text="i.name"></span><span class="block text-xs text-gray-500" x-text="'Per guide, per day'"></span></span>
                 </label>
             </template>
         </div>
@@ -124,7 +125,7 @@
                 <div class="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 px-4 py-3">
                     <div class="min-w-0">
                         <label :for="`tour_item_${i.id}`" class="font-semibold text-gray-900 text-sm" x-text="i.name"></label>
-                        <div class="text-xs text-gray-500" x-text="`${tourRateText(i)} ${unitText(i)}{{ $hint ? ' · '.$hint : '' }}`"></div>
+                        <div class="text-xs text-gray-500" x-text="`${tourRateText(i)}{{ $hint ? ' · '.$hint : '' }}`"></div>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <button type="button" @click="bumpTourMap('items', i.id, -1)" :disabled="!(tour.items[i.id] > 0)" class="{{ $btn }}" :aria-label="`Fewer: ${i.name}`"><x-icon name="minus" class="w-4 h-4" /></button>
@@ -147,7 +148,7 @@
         <h3 id="tour-auto-title" class="font-semibold text-gray-900 mb-1.5">Charged automatically</h3>
         <ul class="space-y-1 text-gray-600">
             <template x-for="i in autoItems()" :key="i.id">
-                <li class="flex justify-between gap-3"><span x-text="i.name"></span><span class="tabular-nums whitespace-nowrap" x-text="`${tourRateText(i)} ${unitText(i)}`"></span></li>
+                <li class="flex justify-between gap-3"><span x-text="i.name"></span><span class="whitespace-nowrap" x-text="unitText(i)"></span></li>
             </template>
         </ul>
     </section>
@@ -165,7 +166,7 @@
         <template x-if="quoteState === 'ready' && quote">
             <div class="mt-2">
                 <div class="text-2xl font-bold text-forest-800 tabular-nums" x-text="money(quote.total)"></div>
-                <p class="text-xs text-gray-600">Including admin charge and <span x-text="quote.tax_label"></span>. The full breakdown is on the review step.</p>
+                <p class="text-xs text-gray-600">Including <span x-text="quote.tax_label"></span>. Shown again on the review step.</p>
             </div>
         </template>
         <p x-show="quoteState !== 'ready' && quoteState !== 'loading' && !quoteError" class="mt-1 text-sm text-gray-600">Choose your group, dates and tour items to see an estimate.</p>
