@@ -60,6 +60,13 @@ pull() {
     sleep 1
     touch public/.htaccess
     git update-index --skip-worktree public/.htaccess
+
+    # scp -r from Windows can leave public/build owner-only (700). The web
+    # server then cannot read the CSS/JS and every page shows unstyled.
+    if [ -d public/build ]; then
+        find public/build -type d -exec chmod 755 {} +
+        find public/build -type f -exec chmod 644 {} +
+    fi
 }
 
 # System Changelog (docs/system-changelog.md): add the new commits, marked as
