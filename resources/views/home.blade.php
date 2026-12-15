@@ -97,53 +97,58 @@
 {{-- ======================= Quick search (overlaps hero) ======================= --}}
 <section class="relative z-10 -mt-24 sm:-mt-28 lg:-mt-32" aria-labelledby="plan-visit">
     <div class="container-page">
+        {{-- Plan your visit: destination, then only the booking types that area
+             offers. Dates, guests and availability are asked in the booking form,
+             where each booking type checks them its own way. --}}
+        @php $typeInfo = \App\Services\Rates\BookingPricer::TYPE_INFO; @endphp
         <form action="{{ route('booking.create') }}" method="GET"
-              class="bg-white rounded-3xl shadow-lift ring-1 ring-gray-900/5 p-5 sm:p-6 lg:p-3 lg:pl-6"
-              x-data="{ checkIn: '', checkOut: '' }">
-            <div class="flex items-center justify-between mb-4 lg:mb-0">
-                <h2 id="plan-visit" class="text-xl font-display font-semibold text-gray-900 lg:sr-only">Plan your visit</h2>
-                <span class="badge bg-forest-50 text-forest-700 ring-1 ring-forest-200 lg:hidden">Live availability</span>
-            </div>
-
-            <div class="grid grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_0.7fr_0.7fr_auto] gap-3 lg:gap-0 lg:items-center lg:divide-x lg:divide-gray-200">
-                <div class="col-span-2 lg:col-span-1 lg:pr-5">
-                    <label for="qs-area" class="form-label lg:text-xs lg:uppercase lg:tracking-wider lg:text-gray-500 lg:mb-0.5">Destination</label>
-                    <select id="qs-area" name="area" class="form-input lg:border-0 lg:shadow-none lg:px-0 lg:min-h-9 lg:py-1 lg:focus:ring-0 lg:font-medium" required>
+              class="bg-white rounded-3xl shadow-lift ring-1 ring-gray-900/5 p-5 sm:p-6"
+              x-data="{
+                  choices: @js($bookingChoices),
+                  area: '',
+                  type: '',
+                  get types() { return (this.choices.find(c => c.slug === this.area) || { types: [] }).types; },
+                  pickArea() { if (!this.types.includes(this.type)) this.type = this.types.length === 1 ? this.types[0] : ''; },
+              }">
+            <h2 id="plan-visit" class="text-xl font-display font-semibold text-gray-900 mb-4">Plan your visit</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)] gap-5 lg:gap-6">
+                <div>
+                    <label for="qs-area" class="form-label">1. Destination</label>
+                    <select id="qs-area" name="area" class="form-input" required x-model="area" @change="pickArea()">
                         <option value="">Choose an area</option>
-                        @foreach($areas as $area)
-                            <option value="{{ $area->slug }}">{{ $area->short_name }}</option>
+                        @foreach($bookingChoices as $choice)
+                            <option value="{{ $choice['slug'] }}">{{ $choice['name'] }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="lg:px-5">
-                    <label for="qs-in" class="form-label lg:text-xs lg:uppercase lg:tracking-wider lg:text-gray-500 lg:mb-0.5">Check-in</label>
-                    <input id="qs-in" type="date" name="check_in" class="form-input lg:border-0 lg:shadow-none lg:px-0 lg:min-h-9 lg:py-1 lg:focus:ring-0 lg:font-medium" min="{{ date('Y-m-d') }}" x-model="checkIn"
-                           @change="if (checkOut && checkOut <= checkIn) checkOut = ''">
-                </div>
-                <div class="lg:px-5">
-                    <label for="qs-out" class="form-label lg:text-xs lg:uppercase lg:tracking-wider lg:text-gray-500 lg:mb-0.5">Check-out</label>
-                    <input id="qs-out" type="date" name="check_out" class="form-input lg:border-0 lg:shadow-none lg:px-0 lg:min-h-9 lg:py-1 lg:focus:ring-0 lg:font-medium" :min="checkIn || '{{ date('Y-m-d', strtotime('+1 day')) }}'" x-model="checkOut">
-                </div>
-                <div class="lg:px-5">
-                    <label for="qs-adults" class="form-label lg:text-xs lg:uppercase lg:tracking-wider lg:text-gray-500 lg:mb-0.5">Adults</label>
-                    <select id="qs-adults" name="adults" class="form-input lg:border-0 lg:shadow-none lg:px-0 lg:min-h-9 lg:py-1 lg:focus:ring-0 lg:font-medium">
-                        @for($i = 1; $i <= 20; $i++)<option value="{{ $i }}" @selected($i === 2)>{{ $i }}</option>@endfor
-                    </select>
-                </div>
-                <div class="lg:px-5">
-                    <label for="qs-children" class="form-label lg:text-xs lg:uppercase lg:tracking-wider lg:text-gray-500 lg:mb-0.5">Children</label>
-                    <select id="qs-children" name="children" class="form-input lg:border-0 lg:shadow-none lg:px-0 lg:min-h-9 lg:py-1 lg:focus:ring-0 lg:font-medium">
-                        @for($i = 0; $i <= 20; $i++)<option value="{{ $i }}">{{ $i }}</option>@endfor
-                    </select>
-                </div>
-                <div class="col-span-2 lg:col-span-1 lg:pl-3 lg:border-l-0!">
-                    <button type="submit" class="btn-primary w-full justify-center py-3.5 lg:py-4 lg:px-7 mt-2 lg:mt-0">
-                        <x-icon name="search" class="w-4 h-4" /> Check availability
-                    </button>
-                </div>
+
+                <fieldset class="min-w-0">
+                    <legend class="form-label">2. How would you like to visit?</legend>
+                    <p class="text-sm text-gray-500 rounded-xl border border-dashed border-gray-300 px-4 py-3.5" x-show="!area">
+                        Choose a destination to see the ways you can visit it.
+                    </p>
+                    <div class="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-4 gap-2.5" x-show="area" x-cloak>
+                        @foreach($typeInfo as $value => $meta)
+                            <label class="choice-card py-3" x-show="types.includes('{{ $value }}')">
+                                <input type="radio" name="type" value="{{ $value }}" class="sr-only" x-model="type" :disabled="!types.includes('{{ $value }}')" required>
+                                <span class="flex items-center gap-2 font-semibold text-gray-900 text-sm">
+                                    <x-icon :name="$meta['icon']" class="w-5 h-5 text-forest-700 shrink-0" />{{ $meta['label'] }}
+                                </span>
+                                <span class="block text-xs text-gray-500 mt-1">{{ $meta['desc'] }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </fieldset>
+            </div>
+
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 mt-5 pt-5 border-t border-gray-100">
+                <p class="text-xs text-gray-500 text-center sm:text-left">Dates and availability are checked in the next step. No payment now: our team confirms every request.</p>
+                <button type="submit" class="btn-primary w-full sm:w-auto justify-center py-3.5 sm:px-8 whitespace-nowrap shrink-0"
+                        :disabled="!area || !type" :class="(!area || !type) && 'opacity-50 cursor-not-allowed'">
+                    Start booking <x-icon name="arrow-right" class="w-4 h-4" />
+                </button>
             </div>
         </form>
-        <p class="text-xs text-gray-500 text-center mt-3">No payment now — our team confirms every request.</p>
         @if($hero)
             {{-- Required by the photo's licence --}}
             <x-photo-credit :credit="$hero['credit']" class="mt-2 text-center sm:text-right" />

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ConservationArea;
 use App\Models\Package;
+use App\Services\Rates\BookingPricer;
 use App\Services\Rates\PackageDisplayPrices;
 use App\Support\Destinations;
 use Illuminate\Support\Collection;
@@ -17,7 +18,15 @@ class HomeController extends Controller
 
         $areas = ConservationArea::active()
             ->withCount(['packages' => $activePackages])
+            ->with(['bookingTypes', 'accommodationTypes' => $activePackages])
             ->get();
+
+        // "Plan your visit": each area with only the booking types it offers.
+        $bookingChoices = $areas->map(fn ($a) => [
+            'slug' => $a->slug,
+            'name' => $a->short_name,
+            'types' => BookingPricer::offeredTypes($a),
+        ])->filter(fn ($a) => $a['types'] !== [])->values();
 
         // "From" prices follow Visitor Rates where the area has them.
         $prices = app(PackageDisplayPrices::class);
@@ -47,6 +56,7 @@ class HomeController extends Controller
             'destinations' => $destinations,
             'moreAreas' => $moreAreas,
             'areas' => $areas,
+            'bookingChoices' => $bookingChoices,
             'featured' => $featured->values(),
             'others' => $others->values(),
             'stats' => $stats,

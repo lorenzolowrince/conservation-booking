@@ -64,7 +64,17 @@
     foreach ($stepFields as $n => $fields) {
         if (collect($errors->keys())->contains(fn($k) => Str::startsWith($k, $fields))) { $startStep = $n; break; }
     }
-    $startStep ??= $errors->any() ? 5 : ($initial['areaId'] ? ($initial['packageId'] ? 3 : 2) : 1);
+    // A day visit or customised tour picked on the homepage has nothing more to
+    // choose on step 2, so it opens on the dates. Packages and stays still need
+    // the package / accommodation chosen on step 2.
+    $offeredHere = ($a = $areas->firstWhere('id', (int) $initial['areaId'])) ? \App\Services\Rates\BookingPricer::offeredTypes($a) : [];
+    $typeChosen = request()->filled('type') && in_array($initial['type'], $offeredHere, true);
+    $startStep ??= $errors->any() ? 5 : match (true) {
+        ! $initial['areaId'] => 1,
+        (bool) $initial['packageId'] => 3,
+        $typeChosen && in_array($initial['type'], ['day_trip', 'customised'], true) => 3,
+        default => 2,
+    };
 
     // Display data for the summary panel (labels only — no business rules).
     $catalog = $areas->mapWithKeys(fn($a) => [$a->id => [
@@ -85,7 +95,7 @@
     ]]);
 
     $steps = [1 => 'Area', 2 => 'Experience', 3 => 'Dates', 4 => 'Details', 5 => 'Review'];
-    $typeLabels = ['package' => 'Package tour', 'accommodation_only' => 'Accommodation only', 'day_trip' => 'Day visit', 'customised' => 'Customised tour'];
+    $typeLabels = collect(\App\Services\Rates\BookingPricer::TYPE_INFO)->map(fn($t) => $t['label'])->all();
     $nationalities = ['Malaysian', 'Singaporean', 'Australian', 'British', 'American', 'Japanese', 'Other'];
     // Server-side errors on the guest list, by "<n>.<field>", shown under each guest.
     $guestErrors = collect($errors->getMessages())->filter(fn($m, $k) => Str::startsWith($k, 'tour.guests.'))
@@ -215,12 +225,7 @@
                     <fieldset class="mb-7">
                         <legend class="form-label">Booking type</legend>
                         <div class="grid grid-cols-1 gap-3" :class="offeredTypes().length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'">
-                            @foreach([
-                                'package' => ['icon' => 'cube', 'desc' => 'Guided programme with set inclusions'],
-                                'accommodation_only' => ['icon' => 'home', 'desc' => 'Stay on site, plan your own days'],
-                                'day_trip' => ['icon' => 'sun', 'desc' => 'Entry for the day, priced by age group'],
-                                'customised' => ['icon' => 'clipboard', 'desc' => 'Build your own itinerary and see an estimated quotation'],
-                            ] as $value => $meta)
+                            @foreach(\App\Services\Rates\BookingPricer::TYPE_INFO as $value => $meta)
                             <label class="choice-card" x-show="offers('{{ $value }}')">
                                 <input type="radio" name="booking_type" value="{{ $value }}" class="sr-only" x-model="type" @change="onTypeChange()"
                                        {{ $initial['type'] === $value ? 'checked' : '' }} required>

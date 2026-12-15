@@ -254,6 +254,31 @@ class BookingRatesTest extends TestCase
             ->assertSee('Night Walk');
     }
 
+    public function test_homepage_offers_each_area_its_own_booking_types(): void
+    {
+        $choices = $this->get(route('home'))->assertOk()
+            ->assertSee('How would you like to visit?')
+            ->assertDontSee('Check availability')
+            ->viewData('bookingChoices');
+
+        $this->assertSame(['package', 'accommodation_only', 'customised'], $choices->firstWhere('slug', $this->danum->slug)['types']);
+    }
+
+    public function test_a_booking_type_from_the_homepage_skips_the_steps_it_answers(): void
+    {
+        $startStep = function (array $query) {
+            preg_match('/bookingWizard\(.*?\), (\d), /s', $this->get(route('booking.create', $query))->assertOk()->getContent(), $m);
+
+            return (int) $m[1];
+        };
+
+        $this->assertSame(3, $startStep(['area' => $this->danum->slug, 'type' => 'customised']));
+        $this->assertSame(2, $startStep(['area' => $this->danum->slug, 'type' => 'package']));   // a package still has to be chosen
+        $this->assertSame(2, $startStep(['area' => $this->danum->slug, 'type' => 'day_trip']));  // not offered at Danum
+        $this->assertSame(2, $startStep(['area' => $this->danum->slug]));
+        $this->assertSame(1, $startStep([]));
+    }
+
     // ---------------------------------------------------------------- Admin
 
     public function test_admin_creates_a_rate_card_package_booking(): void

@@ -31,6 +31,14 @@ class BookingPricer
 {
     public const TYPES = ['package', 'accommodation_only', 'day_trip', 'customised'];
 
+    /** How each booking type is shown to the public (homepage picker and booking form). */
+    public const TYPE_INFO = [
+        'package' => ['label' => 'Package tour', 'icon' => 'cube', 'desc' => 'Guided programme with set inclusions'],
+        'accommodation_only' => ['label' => 'Accommodation only', 'icon' => 'home', 'desc' => 'Stay on site, plan your own days'],
+        'day_trip' => ['label' => 'Day visit', 'icon' => 'sun', 'desc' => 'Entry for the day, priced by age group'],
+        'customised' => ['label' => 'Customised tour', 'icon' => 'clipboard', 'desc' => 'Build your own itinerary and see an estimated quotation'],
+    ];
+
     /** Wizard booking type => booking_types.code */
     private const TYPE_CODES = ['package' => BookingType::PACKAGE, 'day_trip' => BookingType::DAY_VISIT, 'customised' => BookingType::CUSTOMISED];
 
