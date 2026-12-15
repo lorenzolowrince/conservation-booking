@@ -52,6 +52,13 @@ pull() {
         cat public/.htaccess
     } > public/.htaccess.tmp
     mv public/.htaccess.tmp public/.htaccess
+    # LiteSpeed re-reads .htaccess only when its time stamp changes. The
+    # checkout above (without the handler) and this rewrite can land in the
+    # same second; if a request comes in between, LiteSpeed keeps the copy
+    # without the handler and serves PHP 8.3 ("Composer detected issues").
+    # Give the final file a later time stamp so it is always read again.
+    sleep 1
+    touch public/.htaccess
     git update-index --skip-worktree public/.htaccess
 }
 
