@@ -332,6 +332,45 @@
                has-[:checked]:bg-forest-50/60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-earth-500;
     }
 
+    /* ---------- Homepage "Begin Your Borneo Journey" (partials/plan-visit) ---------- */
+    .journey-dot {
+        @apply w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold transition-colors duration-300
+               bg-white text-gray-500 ring-1 ring-gray-300;
+    }
+    .journey-dot.is-current { @apply bg-forest-800 text-white ring-forest-800; }
+    .journey-dot.is-done { @apply bg-forest-100 text-forest-800 ring-forest-300; }
+
+    /* Destination photo tile: lifts on hover, gains a sand ring and check when chosen */
+    .journey-tile {
+        @apply relative block aspect-[4/5] min-[480px]:aspect-[4/3] overflow-hidden rounded-2xl cursor-pointer bg-forest-900 shadow-soft
+               ring-0 ring-sand-300 ring-offset-2 ring-offset-[#fbf9f4]
+               transition-[transform,box-shadow] duration-300 ease-out
+               hover:-translate-y-0.5 hover:shadow-lift
+               has-[:checked]:ring-[3px] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-earth-500;
+    }
+
+    /* Experience card */
+    .journey-type {
+        @apply relative block cursor-pointer rounded-2xl bg-white p-5 ring-1 ring-gray-900/8 shadow-soft
+               transition-[transform,box-shadow,background-color] duration-300 ease-out
+               hover:-translate-y-0.5 hover:shadow-lift
+               has-[:checked]:ring-2 has-[:checked]:ring-forest-700 has-[:checked]:bg-forest-50/70
+               has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-earth-500;
+    }
+    .journey-type-icon {
+        @apply w-11 h-11 rounded-xl flex items-center justify-center bg-forest-50 text-forest-700 ring-1 ring-forest-100
+               transition-colors duration-300
+               group-has-[:checked]:bg-forest-800 group-has-[:checked]:text-white group-has-[:checked]:ring-forest-800;
+    }
+
+    /* Check badge shared by tiles and cards */
+    .journey-check {
+        @apply absolute top-3 right-3 z-10 w-6 h-6 rounded-full flex items-center justify-center
+               bg-forest-700 text-white shadow-soft opacity-0 scale-50 transition duration-300 ease-out
+               group-has-[:checked]:opacity-100 group-has-[:checked]:scale-100;
+    }
+    .journey-tile .journey-check { @apply bg-sand-300 text-forest-950; }
+
     .nav-link {
         @apply text-white/80 hover:text-white font-medium transition-colors duration-200 text-sm;
     }
@@ -520,6 +559,32 @@
 }
 @media (prefers-reduced-motion: no-preference) {
     .hero-media > .hero-photo { animation: hero-settle 2.4s var(--ease-out-soft) both; }
+}
+
+/* Morning mist (Vanta FOG, resources/js/fog.js). Screen blending lets only
+   the pale wisps show; the mask keeps it off the headline side so text
+   contrast never drops. Invisible until the first frame is drawn. */
+.hero-fog {
+    opacity: 0;
+    mix-blend-mode: screen;
+    transition: opacity 3s var(--ease-out-soft);
+    mask-image: linear-gradient(100deg, transparent 18%, rgb(0 0 0 / 0.6) 45%, #000 70%);
+}
+.hero-fog.is-ready { opacity: 0.55; }
+.hero-fog canvas { width: 100% !important; height: 100% !important; }
+@media (prefers-reduced-motion: reduce) {
+    .hero-fog { display: none; }
+}
+
+/* Journey panel: destination tiles and experience cards arrive in a short stagger
+   (replays each time the step is shown). */
+@media (prefers-reduced-motion: no-preference) {
+    /* `backwards`, not `both`: the finished animation must not pin the transform the hover lift uses */
+    .journey-tile, .journey-type { animation: fade-up 0.5s var(--ease-out-soft) backwards; }
+    .journey-tile { animation-delay: calc(var(--i, 0) * 45ms); }
+    .journey-type:nth-of-type(2) { animation-delay: 60ms; }
+    .journey-type:nth-of-type(3) { animation-delay: 120ms; }
+    .journey-type:nth-of-type(4) { animation-delay: 180ms; }
 }
 
 /* ---- Charts (validated palette: forest #2e7d4f + ochre #dda15a on white;

@@ -257,11 +257,17 @@ class BookingRatesTest extends TestCase
     public function test_homepage_offers_each_area_its_own_booking_types(): void
     {
         $choices = $this->get(route('home'))->assertOk()
+            ->assertSee('Begin Your Borneo Journey')
             ->assertSee('How would you like to visit?')
+            ->assertSee('name="area" value="' . $this->danum->slug . '"', false)
             ->assertDontSee('Check availability')
             ->viewData('bookingChoices');
 
-        $this->assertSame(['package', 'accommodation_only', 'customised'], $choices->firstWhere('slug', $this->danum->slug)['types']);
+        $danum = $choices->firstWhere('slug', $this->danum->slug);
+        $this->assertSame(['package', 'accommodation_only', 'customised'], $danum['types']);
+        $this->assertSame($this->danum->location, $danum['location']);
+        // The browser gets only what the picker needs, not the area model.
+        $this->get(route('home'))->assertDontSee('"area":{', false);
     }
 
     public function test_a_booking_type_from_the_homepage_skips_the_steps_it_answers(): void

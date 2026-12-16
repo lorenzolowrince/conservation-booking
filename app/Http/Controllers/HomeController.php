@@ -25,7 +25,11 @@ class HomeController extends Controller
         $bookingChoices = $areas->map(fn ($a) => [
             'slug' => $a->slug,
             'name' => $a->short_name,
+            'location' => $a->location,
+            'theme' => $a->identity['theme'] ?? null,
+            'summary' => Str::limit(strip_tags((string) $a->description), 170),
             'types' => BookingPricer::offeredTypes($a),
+            'area' => $a, // for the photo (x-area-cover); not sent to the browser
         ])->filter(fn ($a) => $a['types'] !== [])->values();
 
         // "From" prices follow Visitor Rates where the area has them.

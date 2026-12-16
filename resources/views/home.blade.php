@@ -47,6 +47,9 @@
         <div class="absolute inset-0 -z-10 bg-forest-950/20 sm:bg-forest-950/35 mix-blend-multiply" aria-hidden="true"></div>
         <div class="absolute inset-0 -z-10 bg-gradient-to-b from-forest-950/70 via-forest-950/30 to-forest-950/5
                     sm:bg-gradient-to-r sm:from-forest-950/90 sm:via-forest-950/50 sm:to-forest-950/5" aria-hidden="true"></div>
+        {{-- Morning mist (Vanta FOG, resources/js/fog.js): desktop only, faded in
+             once drawn, blended so only its pale wisps show over the photo. --}}
+        <div class="hero-fog absolute inset-0 -z-10 pointer-events-none" data-hero-fog aria-hidden="true"></div>
         <div class="absolute inset-x-0 top-0 h-36 -z-10 bg-gradient-to-b from-forest-950/75 to-transparent" aria-hidden="true"></div>
         <div class="absolute inset-0 -z-10 bg-[radial-gradient(120%_90%_at_60%_40%,transparent_55%,rgb(8_16_11/0.55)_100%)]" aria-hidden="true"></div>
         <div class="absolute inset-x-0 bottom-0 h-40 sm:h-56 -z-10 bg-gradient-to-t from-canvas via-canvas/45 to-transparent" aria-hidden="true"></div>
@@ -94,61 +97,10 @@
     @endunless
 </section>
 
-{{-- ======================= Quick search (overlaps hero) ======================= --}}
+{{-- ================ Begin Your Borneo Journey (overlaps hero) ================ --}}
 <section class="relative z-10 -mt-24 sm:-mt-28 lg:-mt-32" aria-labelledby="plan-visit">
     <div class="container-page">
-        {{-- Plan your visit: destination, then only the booking types that area
-             offers. Dates, guests and availability are asked in the booking form,
-             where each booking type checks them its own way. --}}
-        @php $typeInfo = \App\Services\Rates\BookingPricer::TYPE_INFO; @endphp
-        <form action="{{ route('booking.create') }}" method="GET"
-              class="bg-white rounded-3xl shadow-lift ring-1 ring-gray-900/5 p-5 sm:p-6"
-              x-data="{
-                  choices: @js($bookingChoices),
-                  area: '',
-                  type: '',
-                  get types() { return (this.choices.find(c => c.slug === this.area) || { types: [] }).types; },
-                  pickArea() { if (!this.types.includes(this.type)) this.type = this.types.length === 1 ? this.types[0] : ''; },
-              }">
-            <h2 id="plan-visit" class="text-xl font-display font-semibold text-gray-900 mb-4">Plan your visit</h2>
-            <div class="grid grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)] gap-5 lg:gap-6">
-                <div>
-                    <label for="qs-area" class="form-label">1. Destination</label>
-                    <select id="qs-area" name="area" class="form-input" required x-model="area" @change="pickArea()">
-                        <option value="">Choose an area</option>
-                        @foreach($bookingChoices as $choice)
-                            <option value="{{ $choice['slug'] }}">{{ $choice['name'] }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <fieldset class="min-w-0">
-                    <legend class="form-label">2. How would you like to visit?</legend>
-                    <p class="text-sm text-gray-500 rounded-xl border border-dashed border-gray-300 px-4 py-3.5" x-show="!area">
-                        Choose a destination to see the ways you can visit it.
-                    </p>
-                    <div class="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-4 gap-2.5" x-show="area" x-cloak>
-                        @foreach($typeInfo as $value => $meta)
-                            <label class="choice-card py-3" x-show="types.includes('{{ $value }}')">
-                                <input type="radio" name="type" value="{{ $value }}" class="sr-only" x-model="type" :disabled="!types.includes('{{ $value }}')" required>
-                                <span class="flex items-center gap-2 font-semibold text-gray-900 text-sm">
-                                    <x-icon :name="$meta['icon']" class="w-5 h-5 text-forest-700 shrink-0" />{{ $meta['label'] }}
-                                </span>
-                                <span class="block text-xs text-gray-500 mt-1">{{ $meta['desc'] }}</span>
-                            </label>
-                        @endforeach
-                    </div>
-                </fieldset>
-            </div>
-
-            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 mt-5 pt-5 border-t border-gray-100">
-                <p class="text-xs text-gray-500 text-center sm:text-left">Dates and availability are checked in the next step. No payment now: our team confirms every request.</p>
-                <button type="submit" class="btn-primary w-full sm:w-auto justify-center py-3.5 sm:px-8 whitespace-nowrap shrink-0"
-                        :disabled="!area || !type" :class="(!area || !type) && 'opacity-50 cursor-not-allowed'">
-                    Start booking <x-icon name="arrow-right" class="w-4 h-4" />
-                </button>
-            </div>
-        </form>
+        @include('partials.plan-visit')
         @if($hero)
             {{-- Required by the photo's licence --}}
             <x-photo-credit :credit="$hero['credit']" class="mt-2 text-center sm:text-right" />
