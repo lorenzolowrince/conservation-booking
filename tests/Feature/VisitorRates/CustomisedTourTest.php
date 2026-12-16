@@ -229,6 +229,22 @@ class CustomisedTourTest extends TestCase
         $this->assertSame('112.00', $booking->priceLines->firstWhere('description', 'Bench Fee (Cat C: 8 guests × 2 nights)')?->amount);
     }
 
+    public function test_guests_say_how_many_dslr_cameras_they_bring(): void
+    {
+        $camera = $this->item(\App\Support\CustomisedTour::DSLR_CAMERA_FEE);
+        $this->assertNotNull($camera);
+        $this->assertSame(0, CustomisedItem::find($camera)->rates()->where('rate', '>', 0)->count());
+
+        $this->get(route('booking.create'))->assertOk()
+            ->assertSee('Number of DSLR cameras')->assertSee('Please indicate whether you will be bringing any DSLR cameras.')
+            ->assertSee('weather-dependent and subject to availability');
+
+        $this->post(route('booking.store'), $this->tour(['items' => [$camera => 2]]))->assertSessionHasNoErrors();
+        // Recorded on the quotation with the count, at no charge until the DSLR rate is set.
+        $line = Quotation::with('lines')->sole()->lines->firstWhere('customised_item_id', $camera);
+        $this->assertSame(['2.00', '0.00'], [$line->qty, $line->amount]);
+    }
+
     public function test_international_guests_choose_their_rooms_for_tourism_tax(): void
     {
         $guests = [$this->foreigner('1980-07-07', 'RESEARCHER', 'F'), $this->foreigner('1979-08-08', 'RESEARCHER', 'M', 'Japan')];

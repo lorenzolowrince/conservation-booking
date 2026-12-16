@@ -160,6 +160,7 @@ class VisitorRates2026Seeder extends Seeder
         ]);
         // Item settings, CAT F and merged-cell rates from the Customized Tour sheet.
         \App\Support\CustomisedTour::backfill();
+        \App\Support\CustomisedTour::useDslrCameraFee();
 
         $now = now();
         $this->insert('package_prices', fn ($r) => [

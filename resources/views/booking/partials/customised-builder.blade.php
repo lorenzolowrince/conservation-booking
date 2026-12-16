@@ -122,7 +122,7 @@
     </section>
 
     {{-- Chosen quantities: transport, activities, camera fee, services, facilities --}}
-    @foreach(['TRANSPORT' => ['Transport', 'Trips for the whole group'], 'ACTIVITY' => ['Optional activities', 'Number of trips'], 'COMPULSORY' => ['Camera fee', 'Number of non-DSLR cameras'], 'SERVICE' => ['Services', ''], 'FACILITY' => ['Facilities', '']] as $cat => [$title, $hint])
+    @foreach(['TRANSPORT' => ['Transport', 'Trips for the whole group'], 'ACTIVITY' => ['Optional activities', 'Number of trips'], 'COMPULSORY' => ['Camera fee', 'Number of DSLR cameras'], 'SERVICE' => ['Services', ''], 'FACILITY' => ['Facilities', '']] as $cat => [$title, $hint])
     <section x-show="quantityItems('{{ $cat }}').length" aria-label="{{ $title }}">
         @if(in_array($cat, ['SERVICE', 'FACILITY'], true))
         <details class="group rounded-2xl border border-gray-200" {{ $tourErrors->isNotEmpty() ? 'open' : '' }}>
@@ -150,6 +150,9 @@
         </details>
         @else
         </div>
+        @endif
+        @if($cat === 'COMPULSORY')
+        <p class="mt-2 text-xs text-gray-500 leading-relaxed">Please indicate whether you will be bringing any DSLR cameras.</p>
         @endif
         @if($cat === 'ACTIVITY')
         <p class="mt-2 text-xs text-gray-500 leading-relaxed">Optional activities are weather-dependent and subject to availability. Your selection is for advance operational planning only. Charges will not be included in your final quotation. Payment will be collected at the destination upon confirmation of the activities.</p>

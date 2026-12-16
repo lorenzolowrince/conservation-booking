@@ -105,7 +105,7 @@ class CustomisedTour
         'conservation' => 'Supports the protection and management of the conservation area.',
         'bench' => 'A charge for research visits, for each researcher, for each night.',
         'user charge' => 'A daily charge for each guest visiting the area.',
-        'camera' => 'For each non-DSLR camera brought into the area.',
+        'camera' => 'For each DSLR camera brought into the area for non-commercial use.',
     ];
 
     public static function chargeNote(string $name): string
@@ -182,6 +182,32 @@ class CustomisedTour
      * merged cell across categories. Only adds missing rates; never changes a
      * rate that is already there. Logged in the rate change log.
      */
+    /** The camera item guests choose online: DSLR cameras, non-commercial use. */
+    public const DSLR_CAMERA_FEE = 'DSLR Camera Fee (Non-Commercial)';
+
+    /**
+     * The workbook's "Non-DSLR Camera Fee" becomes the DSLR camera fee
+     * (16 Dec 2026). Its rates are RM 0 until the DSLR charge is set on
+     * Visitor Rates > Customised, so guests say how many cameras they bring
+     * and the count is on the quotation. Safe to run again.
+     */
+    public static function useDslrCameraFee(): void
+    {
+        $ids = DB::table('customised_items')->where('name', 'Non-DSLR Camera Fee')->pluck('id');
+        if ($ids->isEmpty()) {
+            return;
+        }
+        $logger = app(RateChangeLogger::class);
+        foreach (DB::table('customised_items')->whereIn('id', $ids)->get() as $item) {
+            $logger->log($item->rate_card_id, 'customised_items', $item->id, 'name', $item->name, self::DSLR_CAMERA_FEE);
+            foreach (DB::table('customised_item_rates')->where('customised_item_id', $item->id)->get() as $r) {
+                $logger->log($item->rate_card_id, 'customised_item_rates', $r->id, 'rate', $r->rate, '0.00');
+            }
+        }
+        DB::table('customised_items')->whereIn('id', $ids)->update(['name' => self::DSLR_CAMERA_FEE, 'unit' => 'camera']);
+        DB::table('customised_item_rates')->whereIn('customised_item_id', $ids)->update(['rate' => '0.00']);
+    }
+
     public static function backfill(): void
     {
         $logger = app(RateChangeLogger::class);
