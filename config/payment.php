@@ -28,7 +28,7 @@ return [
     ],
 
     // WhatsApp number for payment questions, any format ("+60 12-345 6789").
-    'whatsapp' => env('PAYMENT_WHATSAPP', ''),
+    'whatsapp' => env('PAYMENT_WHATSAPP', '+60 12-348 8437'), // Danum / Lahad Datu reservations line
 
     // Proof of payment: largest file accepted, in kilobytes.
     'receipt_max_kb' => 5120,
