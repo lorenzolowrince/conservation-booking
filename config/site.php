@@ -77,42 +77,18 @@ return [
     ],
 
     /*
-    | "Explore Our Destinations". The first is the flagship (largest card).
+    | "Explore Our Destinations". The first gets the wide feature row; set
+    | 'flagship' => true on one to give it the Flagship badge.
     | area      Slug of a conservation area: "Discover More" opens its page
     |           and its cover photo is used.
     | page      Destinations with no area get their own page at
     |           /destinations/{key}, built from `about`, `highlights` and `visit`.
     | image     Photo for a destination with no area: a path under public/
-    |           (e.g. images/destinations/kawag-danum.webp). Until one is set
+    |           (e.g. images/destinations/community-based-tourism.webp). Until one is set
     |           the card shows a plain panel in `tint`/`accent`.
     | enquiry   Enquiry type preselected by the card's enquiry button.
     */
     'destinations' => [
-        'kawag-danum' => [
-            'name' => 'Kawag Danum Rainforest Lodge',
-            'theme' => 'Our flagship eco-lodge',
-            'location' => 'Near Lahad Datu, Sabah',
-            'summary' => 'Stay in the rainforest on the edge of the Danum Valley Conservation Area: night drives, jungle trekking and birdwatching from the observation tower.',
-            'area' => null,
-            'image' => null,
-            'tint' => '#16301f',
-            'accent' => '#e0b07e',
-            'enquiry' => 'kawag_reservation',
-            'about' => [
-                "Kawag Danum Rainforest Lodge is NeoGia's flagship eco-tourism destination. The lodge sits in the buffer zone of the Danum Valley Conservation Area, within the Ulu Segama-Malua Forest Reserve near Lahad Datu, surrounded by lowland dipterocarp rainforest.",
-                'Days follow the rhythm of the forest: early birdwatching, guided jungle treks, and night drives to look for the animals that come out after dark.',
-            ],
-            'highlights' => [
-                'Guided jungle trekking in lowland rainforest',
-                'Night drives to look for nocturnal wildlife',
-                'Birdwatching from the observation tower',
-                'A base on the edge of the Danum Valley Conservation Area',
-            ],
-            'visit' => [
-                'The lodge is reached by road from Lahad Datu, the last stretch on forest gravel road. NeoGia can arrange the transfer.',
-                'Visits are arranged in advance: the forest reserve is not open to walk-in visitors.',
-            ],
-        ],
         'danum-valley' => [
             'name' => 'Danum Valley',
             'theme' => 'Rainforest exploration',
@@ -170,14 +146,13 @@ return [
         ['icon' => 'users', 'title' => 'Community-Based Tourism', 'enquiry' => 'community',
             'text' => 'Facilitating meaningful tourism experiences with local communities.'],
         ['icon' => 'truck', 'title' => 'Transportation Services', 'enquiry' => 'transport',
-            'text' => 'Transportation from Lahad Datu to Kawag Danum Rainforest Lodge, Danum Valley, Sandakan, Tawau, Semporna and other destinations.',
-            'routes' => ['Kawag Danum Rainforest Lodge', 'Danum Valley', 'Sandakan', 'Tawau', 'Semporna', 'Other destinations']],
+            'text' => 'Transportation from Lahad Datu to Danum Valley, Sandakan, Tawau, Semporna and other destinations.',
+            'routes' => ['Danum Valley', 'Sandakan', 'Tawau', 'Semporna', 'Other destinations']],
     ],
 
     /* The enquiry form's "Type of Enquiry" options: key => label. */
     'enquiry_types' => [
         'tour_package' => 'Tourism package',
-        'kawag_reservation' => 'Kawag Danum Rainforest Lodge reservation',
         'conservation_trip' => 'Danum Valley, Maliau Basin or Imbak Canyon trip',
         'community' => 'Community-based tourism experience',
         'transport' => 'Transportation arrangement',

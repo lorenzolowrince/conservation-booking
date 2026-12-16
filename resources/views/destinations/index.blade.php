@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Destinations — Borneo Refugia Adventure')
-@section('meta_description', 'Kawag Danum Rainforest Lodge, Danum Valley, Maliau Basin, Imbak Canyon and community-based tourism in Sabah, Borneo, with Borneo Refugia Adventure.')
+@section('meta_description', 'Danum Valley, Maliau Basin, Imbak Canyon and community-based tourism in Sabah, Borneo, with Borneo Refugia Adventure.')
 
 @section('content')
 

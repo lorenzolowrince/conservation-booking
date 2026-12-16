@@ -82,9 +82,6 @@
                 <h2 class="font-display text-xl font-semibold">Plan your visit</h2>
                 <p class="text-forest-100/80 text-sm mt-2">Send us your dates and group size, and our team will reply with options and prices.</p>
                 <a href="{{ route('enquiry.create', $enquiry) }}" class="btn-earth w-full justify-center mt-5"><x-icon name="calendar" class="w-5 h-5" /> Plan Your Journey</a>
-                @if(($d['enquiry'] ?? null) === 'kawag_reservation')
-                    <a href="{{ route('enquiry.create', ['destination' => $d['key'], 'type' => 'transport']) }}" class="btn-on-dark w-full justify-center mt-3"><x-icon name="truck" class="w-5 h-5" /> Arrange transport</a>
-                @endif
             </div>
             <div class="rounded-2xl bg-white ring-1 ring-gray-200 p-6 text-sm text-gray-600">
                 Operated by <span class="font-semibold text-gray-900">{{ config('site.company.name') }}</span>, a wholly-owned company of Yayasan Sabah.

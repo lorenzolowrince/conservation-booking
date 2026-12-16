@@ -26,7 +26,7 @@ class EnquiryController extends Controller
         $destinations = self::destinationOptions();
         $types = config('site.enquiry_types');
 
-        // Buttons elsewhere preselect the form: ?destination=kawag-danum&type=transport
+        // Buttons elsewhere preselect the form: ?destination=community-based-tourism&type=transport
         $dest = config('site.destinations.'.$request->query('destination'));
         $area = $dest ? null : ConservationArea::active()->where('slug', (string) $request->query('destination'))->first();
         $preDestination = $dest['name'] ?? $area?->short_name;

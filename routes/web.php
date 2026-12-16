@@ -51,6 +51,8 @@ Route::get('/about', [HomeController::class, 'about'])->name('about');
 Route::get('/contact', [HomeController::class, 'contact'])->name('contact');
 Route::get('/photo-credits', [HomeController::class, 'credits'])->name('credits');
 Route::get('/destinations', [DestinationController::class, 'index'])->name('destinations.index');
+// Kawag Danum Rainforest Lodge is no longer operated by NeoGia (2026-12-16): old links go to the list.
+Route::permanentRedirect('/destinations/kawag-danum', '/destinations');
 Route::get('/destinations/{key}', [DestinationController::class, 'show'])->name('destinations.show')->where('key', '[a-z0-9-]+');
 Route::get('/services', [DestinationController::class, 'services'])->name('services');
 

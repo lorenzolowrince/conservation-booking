@@ -36,10 +36,10 @@ class EnquiryTest extends TestCase
             'email' => 'aisha@example.com',
             'phone' => '+60 12-345 6789',
             'nationality' => 'Malaysian',
-            'destination' => 'Kawag Danum Rainforest Lodge',
+            'destination' => 'Community-Based Tourism',
             'travel_date' => now()->addMonth()->toDateString(),
             'visitors' => 4,
-            'type' => 'kawag_reservation',
+            'type' => 'community',
             'message' => 'Two nights in March, please.',
         ], $overrides);
     }
@@ -48,12 +48,11 @@ class EnquiryTest extends TestCase
     {
         $this->get(route('home'))->assertOk()
             ->assertSee('NeoGia at a Glance')->assertSee('Explore Our Destinations')->assertSee('Our Services &amp; Capabilities', false)
-            ->assertSee('Kawag Danum Rainforest Lodge')->assertSee('Plan Your Journey')->assertSee(route('enquiry.create'))
+            ->assertSee('Danum Valley')->assertSee('Plan Your Journey')->assertSee(route('enquiry.create'))
             ->assertSee('Silam Coast'); // an active area not among the destination cards
 
         $this->get(route('destinations.index'))->assertOk()->assertSee('Community-Based Tourism')->assertSee(route('areas.show', 'danum-valley'));
-        $this->get(route('destinations.show', 'kawag-danum'))->assertOk()->assertSee('Night drives')->assertSee('Plan Your Journey');
-        $this->get(route('destinations.show', 'community-based-tourism'))->assertOk();
+        $this->get(route('destinations.show', 'community-based-tourism'))->assertOk()->assertSee('Village life and crafts')->assertSee('Plan Your Journey');
         $this->get(route('services'))->assertOk()->assertSee('Transportation Services')->assertSee('Semporna')->assertSee('Contact Our Team');
         $this->get(route('about'))->assertOk()->assertSee('wholly-owned company of Yayasan Sabah')->assertSee('Lahad Datu');
         $this->get(route('contact'))->assertOk()->assertSee('Kota Kinabalu')->assertSee(route('enquiry.create'));
@@ -66,16 +65,27 @@ class EnquiryTest extends TestCase
 
         // Areas that take bookings open the booking form; the others are enquiries.
         $this->assertSame(route('booking.create', ['area' => 'danum-valley']), $destinations['danum-valley']['book']);
-        $this->assertNull($destinations['kawag-danum']['book']);
         $this->assertNull($destinations['community-based-tourism']['book']);
-        $this->assertSame('Near Lahad Datu, Sabah', $destinations['kawag-danum']['location']);
-        $this->assertCount(3, $destinations['kawag-danum']['highlights']);
+        $this->assertSame('Across Sabah', $destinations['community-based-tourism']['location']);
+        $this->assertCount(3, $destinations['community-based-tourism']['highlights']);
 
         $this->get(route('home'))->assertOk()
             ->assertSee('href="' . e(route('booking.create', ['area' => 'danum-valley'])) . '"', false)
             ->assertSee('Book a visit<span class="sr-only"> to Danum Valley</span>', false)
-            ->assertSee('Near Lahad Datu, Sabah')
+            ->assertSee('Across Sabah')
             ->assertSee('data-story-section', false);
+    }
+
+    public function test_kawag_danum_is_no_longer_offered(): void
+    {
+        // Kawag Danum Rainforest Lodge is no longer operated by NeoGia.
+        $this->assertNull(\App\Support\Destinations::all()->firstWhere('key', 'kawag-danum'));
+        $this->assertArrayNotHasKey('kawag_reservation', config('site.enquiry_types'));
+        foreach ([route('home'), route('destinations.index'), route('services'), route('enquiry.create')] as $url) {
+            $this->get($url)->assertOk()->assertDontSee('Kawag');
+        }
+        // Old links land on the destinations list.
+        $this->get('/destinations/kawag-danum')->assertRedirect('/destinations')->assertStatus(301);
     }
 
     public function test_destinations_with_an_area_have_no_page_of_their_own(): void
@@ -94,12 +104,12 @@ class EnquiryTest extends TestCase
 
     public function test_the_form_lists_every_field_and_is_preselected_from_the_button(): void
     {
-        $this->get(route('enquiry.create', ['destination' => 'kawag-danum']))->assertOk()
+        $this->get(route('enquiry.create', ['destination' => 'community-based-tourism']))->assertOk()
             ->assertSee('Full Name')->assertSee('Email Address')->assertSee('Contact Number')->assertSee('Nationality')
             ->assertSee('Preferred Destination')->assertSee('Preferred Travel Date')->assertSee('Number of Visitors')
             ->assertSee('Type of Enquiry')->assertSee('Additional Message')->assertSee('Submit Enquiry')
-            ->assertSee('<option value="Kawag Danum Rainforest Lodge" selected', false)
-            ->assertSee('<option value="kawag_reservation" selected', false);
+            ->assertSee('<option value="Community-Based Tourism" selected', false)
+            ->assertSee('<option value="community" selected', false);
 
         // An area slug works too, and the type can be set directly.
         $this->get(route('enquiry.create', ['destination' => 'silam-coast', 'type' => 'transport']))->assertOk()
@@ -121,7 +131,7 @@ class EnquiryTest extends TestCase
         $enquiry = Enquiry::sole();
         $this->assertMatchesRegularExpression('/^ENQ-\d{8}-0001$/', $enquiry->reference);
         $this->assertSame('new', $enquiry->status);
-        $this->assertSame('Kawag Danum Rainforest Lodge reservation', $enquiry->type_label);
+        $this->assertSame('Community-based tourism experience', $enquiry->type_label);
         $this->assertSame(4, $enquiry->visitors);
 
         Mail::assertSent(EnquiryReceivedMail::class, fn ($m) => $m->hasTo('aisha@example.com') && $m->enquiry->is($enquiry));

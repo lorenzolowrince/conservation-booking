@@ -8,15 +8,15 @@ highlights", "Separate tourism destinations from corporate services",
 
 | Page | URL | What it shows |
 |---|---|---|
-| Homepage | `/` | Hero with **Plan Your Journey**; **BRASB at a Glance**; **Explore Our Destinations** (Kawag Danum as the flagship); the other active areas; **Our Services & Capabilities**. |
+| Homepage | `/` | Hero with **Plan Your Journey**; **BRASB at a Glance**; **Explore Our Destinations** (the first gets the wide feature row); the other active areas; **Our Services & Capabilities**. |
 | Destinations | `/destinations` | All destination cards and the other conservation areas. |
-| Destination page | `/destinations/{key}` | Only for destinations that are not a conservation area (Kawag Danum, Community-Based Tourism). The others open the area's page. |
+| Destination page | `/destinations/{key}` | Only for destinations that are not a conservation area (currently Community-Based Tourism). The others open the area's page. |
 | Services | `/services` | The six services, corporate background, offices. |
 | Enquiry form | `/enquiry` | The form. `?destination=` (a destination key or an area slug) and `?type=` preselect it. |
 | Thank-you | `/enquiry/sent` | Shown once after sending, with the reference. |
 
 "Plan Your Journey" also sits in the main navigation, on each destination card,
-on Kawag Danum's page, in the area pages' sidebar and in a band near the bottom
+on the destination pages, in the area pages' sidebar and in a band near the bottom
 of the tourism pages. The desktop navigation shows from 1280px wide; narrower
 screens use the menu, which starts with Plan Your Journey.
 
@@ -30,8 +30,10 @@ Everything is in `config/site.php`:
   description from that conservation area, and is hidden while the area is
   inactive. Destinations without `area` use `summary`, `about`, `highlights`,
   `visit`, and `image` (a file under `public/`, e.g.
-  `images/destinations/kawag-danum.webp`). **Kawag Danum and Community-Based
-  Tourism have no photo yet** and show a plain coloured panel until one is set.
+  `images/destinations/community-based-tourism.webp`). **Community-Based
+  Tourism has no photo yet** and show a plain coloured panel until one is set.
+  Kawag Danum Rainforest Lodge was removed on 2026-12-16 (no longer operated by
+  NeoGia); `/destinations/kawag-danum` redirects to `/destinations`.
 - `services`: the six service cards.
 - `enquiry_types`: the "Type of Enquiry" options.
 

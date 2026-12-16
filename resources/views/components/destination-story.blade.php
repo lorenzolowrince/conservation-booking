@@ -43,7 +43,7 @@
             <span class="absolute left-5 bottom-4 sm:left-7 sm:bottom-6 font-display italic text-white/75 text-lg sm:text-xl">{{ $d['theme'] }}</span>
         @endif
 
-        @if($feature)
+        @if($feature && $d['flagship'])
             <span class="absolute top-4 left-4 sm:top-5 sm:left-5 inline-flex items-center gap-1.5 rounded-full bg-earth-700 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white shadow">
                 <x-icon name="sparkles" class="w-3.5 h-3.5" /> Flagship
             </span>

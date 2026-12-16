@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Plan Your Journey — Make an Enquiry — Borneo Refugia Adventure')
-@section('meta_description', 'Send Borneo Refugia Adventure an enquiry about tour packages, Kawag Danum Rainforest Lodge, Danum Valley, Maliau Basin, Imbak Canyon, community-based tourism, transport or collaborations.')
+@section('meta_description', 'Send Borneo Refugia Adventure an enquiry about tour packages, Danum Valley, Maliau Basin, Imbak Canyon, community-based tourism, transport or collaborations.')
 
 @php
     $c = config('site.contact');
