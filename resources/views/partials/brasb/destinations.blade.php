@@ -46,7 +46,7 @@
             <ul class="mt-5 grid sm:grid-cols-2 gap-4 sm:gap-5">
                 @foreach($moreAreas as $area)
                 <li>
-                    <a href="{{ route('areas.show', $area->slug) }}" class="group panel flex gap-4 sm:gap-5 p-3 pr-5 hover:shadow-lift transition-shadow duration-300">
+                    <a href="{{ route('areas.show', $area->slug) }}" class="group panel flex gap-4 sm:gap-5 p-3 pr-5 hover:shadow-lift">
                         <div class="relative w-24 sm:w-32 shrink-0 aspect-square rounded-xl overflow-hidden">
                             <x-area-cover :area="$area" :show-code="false" sizes="128px" />
                         </div>

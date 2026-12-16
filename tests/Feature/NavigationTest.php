@@ -35,6 +35,14 @@ class NavigationTest extends TestCase
             ->assertSee('class="nav-item gap-1 is-active"', false);
     }
 
+    public function test_public_forms_show_a_busy_button_unless_they_manage_their_own(): void
+    {
+        $this->get(route('booking.track'))->assertOk()->assertSee('data-busy-forms', false);
+        // These two forms already show their own progress while sending.
+        $this->get(route('booking.create'))->assertOk()->assertSee('novalidate data-no-busy', false);
+        $this->get(route('grievance.create'))->assertOk()->assertSee('novalidate data-no-busy', false);
+    }
+
     public function test_dark_page_tops_let_the_bar_start_transparent(): void
     {
         $this->get(route('about'))->assertOk()->assertSee('data-nav-over', false);

@@ -17,7 +17,7 @@
 <div class="bg-canvas">
     <div class="container-page -mt-24 sm:-mt-28 pb-16 sm:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start relative">
 
-        <form method="POST" action="{{ route('grievance.store') }}" enctype="multipart/form-data" novalidate
+        <form method="POST" action="{{ route('grievance.store') }}" enctype="multipart/form-data" novalidate data-no-busy
               class="lg:col-span-8 bg-white rounded-3xl shadow-lift ring-1 ring-gray-900/5 p-5 sm:p-8"
               x-data="grievanceForm({ maxFiles: {{ $maxFiles }}, maxBytes: {{ $maxMb * 1024 * 1024 }} })"
               @submit="submitting = true">

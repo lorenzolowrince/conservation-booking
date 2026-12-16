@@ -118,7 +118,7 @@
 <div class="container-page -mt-28 sm:-mt-32 pb-20 relative"
      x-data="bookingWizard(@js($initial), @js($catalog), {{ $startStep }}, @js($rateOptions))">
 
-    <form action="{{ route('booking.store') }}" method="POST" novalidate x-ref="form"
+    <form action="{{ route('booking.store') }}" method="POST" novalidate data-no-busy x-ref="form"
           @submit="onSubmit($event)" @keydown.enter="onEnter($event)">
         @csrf
 

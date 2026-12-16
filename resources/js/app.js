@@ -17,6 +17,29 @@ window.loadFlatpickr = async () => {
     return flatpickr;
 };
 
+// Public forms: once a form really sends (not stopped by validation or a
+// confirm), its submit button shows a spinner and ignores further clicks, so a
+// slow connection never leads to a double booking or enquiry. The button is
+// disabled only on the next tick, after the browser has read the form data, so
+// its own name/value is still sent. Forms that show their own progress opt out
+// with data-no-busy. Coming back with the Back button resets the button.
+document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement) || !form.closest('[data-busy-forms]') || form.hasAttribute('data-no-busy') || form.target === '_blank') return;
+    const button = e.submitter && e.submitter.matches('[class*="btn-"]') ? e.submitter : null;
+    setTimeout(() => {
+        if (e.defaultPrevented || !button) return;
+        button.setAttribute('aria-busy', 'true');
+        button.disabled = true;
+        // Never leave a button stuck if the page does not navigate (e.g. a download).
+        setTimeout(() => { button.removeAttribute('aria-busy'); button.disabled = false; }, 15000);
+    }, 0);
+});
+window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    document.querySelectorAll('[data-busy-forms] [aria-busy="true"]').forEach((b) => { b.removeAttribute('aria-busy'); b.disabled = false; });
+});
+
 window.Alpine = Alpine;
 
 Alpine.start();

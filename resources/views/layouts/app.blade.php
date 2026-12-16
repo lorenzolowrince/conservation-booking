@@ -36,7 +36,7 @@
 
     @include('partials.navbar')
 
-    <main id="main" class="flex-1" tabindex="-1">
+    <main id="main" class="flex-1" tabindex="-1" data-busy-forms>
         @if(session('success'))
             <div x-data="{ show: true }" x-show="show" x-transition
                  role="status" class="fixed top-20 left-4 right-4 sm:left-auto z-50 sm:max-w-sm bg-forest-700 text-white px-5 py-3 rounded-xl shadow-xl flex items-center gap-3">
