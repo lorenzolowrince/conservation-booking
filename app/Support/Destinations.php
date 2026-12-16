@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\ConservationArea;
+use App\Models\DestinationPhoto;
 use App\Services\Rates\BookingPricer;
 use Illuminate\Support\Collection;
 
@@ -16,6 +17,8 @@ use Illuminate\Support\Collection;
  *     /destinations/{key}).
  * An area destination takes its photo, colours, description, location and
  * highlights from the area (config values win) and opens the area's page.
+ * A destination with no area shows the photo uploaded in Admin > Destination
+ * Photos, or else its config `image` file.
  */
 final class Destinations
 {
@@ -37,11 +40,13 @@ final class Destinations
         $extra = $areas->reject(fn ($a) => $listed->contains($a->slug))
             ->mapWithKeys(fn ($a) => [$a->slug => ['name' => $a->short_name ?: $a->name, 'area' => $a->slug, 'enquiry' => 'conservation_trip']]);
 
+        $uploads = DestinationPhoto::all()->keyBy('destination');
+
         $ordered = $config->filter(fn ($d) => ! empty($d['area']))
             ->merge($extra)
             ->merge($config->filter(fn ($d) => empty($d['area'])));
 
-        return $ordered->map(function (array $d, string $key) use ($areas) {
+        return $ordered->map(function (array $d, string $key) use ($areas, $uploads) {
             $d += ['area' => null];
             $area = $d['area'] ? $areas->get($d['area']) : null;
             if ($d['area'] && ! $area) {
@@ -54,7 +59,7 @@ final class Destinations
                 'theme' => $d['theme'] ?? $area?->identity['theme'],
                 'summary' => $d['summary'] ?? $area?->description,
                 'href' => $area ? route('areas.show', $area->slug) : route('destinations.show', $key),
-                'image' => $area ? $area->cover() : self::image($d['image'] ?? null),
+                'image' => $area ? $area->cover() : self::image($uploads->get($key), $d['image'] ?? null),
                 'tint' => $d['tint'] ?? $area?->identity['tint'] ?? '#16301f',
                 'accent' => $d['accent'] ?? $area?->identity['accent'] ?? '#e0b07e',
                 'enquiry' => $d['enquiry'] ?? 'general',
@@ -77,14 +82,35 @@ final class Destinations
             return null;
         }
 
-        return $d + ['key' => $key, 'image_data' => self::image($d['image'] ?? null)];
+        return $d + ['key' => $key, 'image_data' => self::photo($key)];
     }
 
-    /** @return array{url: string, srcset: null, position: string}|null */
-    private static function image(?string $path): ?array
+    /**
+     * The destinations with no conservation area, keyed by destination key.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function withoutArea(): array
     {
+        return array_filter(config('site.destinations', []), fn ($d) => empty($d['area']));
+    }
+
+    /** Photo of a destination with no area: the uploaded one, else the config file. */
+    public static function photo(string $key): ?array
+    {
+        return self::image(DestinationPhoto::firstWhere('destination', $key), config("site.destinations.$key.image"));
+    }
+
+    /** @return array{url: string, srcset: ?string, position: string, credit: ?string}|null */
+    private static function image(?DestinationPhoto $upload, ?string $path): ?array
+    {
+        if ($upload && ResponsiveImage::exists($upload->image_key)) {
+            return ['url' => ResponsiveImage::url($upload->image_key), 'srcset' => ResponsiveImage::srcset($upload->image_key),
+                'position' => '50% 50%', 'credit' => $upload->credit];
+        }
+
         return $path && is_file(public_path($path))
-            ? ['url' => asset($path), 'srcset' => null, 'position' => '50% 50%']
+            ? ['url' => asset($path), 'srcset' => null, 'position' => '50% 50%', 'credit' => null]
             : null;
     }
 }

@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ActivityLogController as AdminActivityLogControll
 use App\Http\Controllers\Admin\AreaController as AdminAreaController;
 use App\Http\Controllers\Admin\AreaDashboardController as AdminAreaDashboardController;
 use App\Http\Controllers\Admin\AreaPhotoController as AdminAreaPhotoController;
+use App\Http\Controllers\Admin\DestinationPhotoController as AdminDestinationPhotoController;
 use App\Http\Controllers\Admin\AvailabilityBlockController as AdminAvailabilityBlockController;
 use App\Http\Controllers\Admin\AvailabilityCalendarController as AdminAvailabilityCalendarController;
 use App\Http\Controllers\Admin\BackupController as AdminBackupController;
@@ -233,6 +234,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
         Route::post('/{area}/gallery', [AdminAreaPhotoController::class, 'storeGallery'])->name('gallery.store')->middleware('can:galleries.create,area');
         Route::patch('/{area}/gallery', [AdminAreaPhotoController::class, 'updateGallery'])->name('gallery.update')->middleware('can:galleries.edit,area');
         Route::delete('/{area}/gallery', [AdminAreaPhotoController::class, 'destroyGalleryPhoto'])->name('gallery.destroy')->middleware('can:galleries.delete,area');
+    });
+
+    // Photos of destinations that are not a conservation area (e.g. Community-Based Tourism).
+    // Changing one also needs "All areas"; the controller checks that.
+    Route::prefix('destination-photos')->name('destination-photos.')->group(function () {
+        Route::get('/', [AdminDestinationPhotoController::class, 'index'])->name('index')->middleware('can:galleries.view');
+        Route::post('/{destination}', [AdminDestinationPhotoController::class, 'update'])->name('update')->middleware('can:galleries.edit');
+        Route::delete('/{destination}', [AdminDestinationPhotoController::class, 'destroy'])->name('destroy')->middleware('can:galleries.delete');
     });
 
     // Packages, accommodation types and blocked dates. Lists are filtered to

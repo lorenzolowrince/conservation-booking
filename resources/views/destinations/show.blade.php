@@ -14,7 +14,8 @@
 {{-- Hero: the destination's photo, or a plain panel in its colours until one is added --}}
 <header data-nav-over class="relative isolate overflow-hidden bg-forest-950 text-white" style="--accent: {{ $d['accent'] ?? '#e0b07e' }}">
     @if($img)
-        <img src="{{ $img['url'] }}" alt="" fetchpriority="high" decoding="async" class="absolute inset-0 -z-10 w-full h-full object-cover" style="object-position: {{ $img['position'] }}">
+        <img src="{{ $img['url'] }}" alt="" fetchpriority="high" decoding="async" class="absolute inset-0 -z-10 w-full h-full object-cover" style="object-position: {{ $img['position'] }}"
+             @if($img['srcset'] ?? null) srcset="{{ $img['srcset'] }}" sizes="100vw" @endif>
         <div class="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950/90 via-forest-950/45 to-forest-950/30" aria-hidden="true"></div>
     @else
         <div class="absolute inset-0 -z-10" aria-hidden="true"
@@ -39,6 +40,9 @@
             <a href="#about" class="btn-on-dark justify-center px-7 py-3.5 bg-forest-950/35">Discover more <x-icon name="arrow-right" class="w-4 h-4 rotate-90" /></a>
         </div>
     </div>
+    @if(! empty($img['credit']))
+        <p class="absolute right-4 top-20 sm:top-24 text-[11px] text-white/70 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">{{ $img['credit'] }}</p>
+    @endif
     <x-ridges class="absolute inset-x-0 bottom-0 w-full h-16 sm:h-24" />
 </header>
 

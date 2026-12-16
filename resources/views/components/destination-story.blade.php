@@ -33,6 +33,9 @@
                  class="absolute inset-0 w-full h-full object-cover transition-[scale,filter] duration-[1.2s] ease-out group-hover:scale-[1.05] group-hover:brightness-[1.06]"
                  data-story-photo>
             <span class="absolute inset-0 bg-gradient-to-t from-forest-950/45 via-transparent to-transparent" aria-hidden="true"></span>
+            @if(is_string($img['credit'] ?? null) && $img['credit'] !== '')
+                <span class="absolute right-3 bottom-2 text-[10px] text-white/75 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">{{ $img['credit'] }}</span>
+            @endif
         @else
             <span class="absolute inset-0 transition-[scale] duration-[1.2s] ease-out group-hover:scale-[1.04]" data-story-photo
                   style="background:

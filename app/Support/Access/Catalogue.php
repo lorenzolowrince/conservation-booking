@@ -29,7 +29,7 @@ final class Catalogue
     /** module => [label, area-scoped?, actions, help] */
     public const MODULES = [
         'areas' => ['Conservation area details', true, ['view', 'create', 'edit', 'delete'], 'Area information. Creating a new area is normally for Super Admins.'],
-        'galleries' => ['Galleries and photos', true, ['view', 'create', 'edit', 'delete'], 'Cover photos and galleries.'],
+        'galleries' => ['Galleries and photos', true, ['view', 'create', 'edit', 'delete'], 'Cover photos and galleries. Photos of destinations that are not an area (Admin > Destination Photos, e.g. Community-Based Tourism) need "All areas".'],
         'accommodation' => ['Accommodation', true, ['view', 'create', 'edit', 'delete'], 'Accommodation types, capacity and prices.'],
         'units' => ['Rooms and units', true, ['view', 'create', 'edit', 'delete'], 'Individual rooms and their assignment to guests.'],
         'packages' => ['Packages', true, ['view', 'create', 'edit', 'delete'], 'Packages and experiences.'],
