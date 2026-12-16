@@ -12,7 +12,7 @@
 @section('content')
 
 {{-- Hero: the destination's photo, or a plain panel in its colours until one is added --}}
-<header class="relative isolate overflow-hidden bg-forest-950 text-white" style="--accent: {{ $d['accent'] ?? '#e0b07e' }}">
+<header data-nav-over class="relative isolate overflow-hidden bg-forest-950 text-white" style="--accent: {{ $d['accent'] ?? '#e0b07e' }}">
     @if($img)
         <img src="{{ $img['url'] }}" alt="" fetchpriority="high" decoding="async" class="absolute inset-0 -z-10 w-full h-full object-cover" style="object-position: {{ $img['position'] }}">
         <div class="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950/90 via-forest-950/45 to-forest-950/30" aria-hidden="true"></div>

@@ -7,7 +7,7 @@
 --}}
 @props(['title', 'eyebrow' => null, 'lead' => null, 'overlap' => false, 'align' => 'center', 'to' => 'var(--color-canvas)'])
 
-<header {{ $attributes->merge(['class' => 'relative isolate overflow-hidden bg-forest-950 text-white']) }}>
+<header {{ $attributes->merge(['class' => 'relative isolate overflow-hidden bg-forest-950 text-white']) }} data-nav-over>
     {{-- Dawn light: one soft warm wash, top right --}}
     <div class="absolute inset-0 -z-10 bg-[radial-gradient(70%_90%_at_85%_0%,rgb(192_117_57/0.20),transparent_60%),radial-gradient(60%_70%_at_10%_10%,rgb(75_119_85/0.25),transparent_65%)]" aria-hidden="true"></div>
 

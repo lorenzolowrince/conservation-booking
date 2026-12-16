@@ -1,0 +1,42 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** The public navigation keeps every link, marks the current page, and can sit over dark page tops. */
+class NavigationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_every_link_is_still_in_the_navigation(): void
+    {
+        $page = $this->get(route('about'))->assertOk();
+
+        foreach (['destinations.index', 'areas.index', 'services', 'about', 'booking.create', 'booking.track',
+                  'booking.payment', 'grievance.create', 'contact', 'enquiry.create', 'login', 'register', 'home'] as $route) {
+            $page->assertSee('href="' . route($route) . '"', false);
+        }
+
+        $page->assertSee('Bookings &amp; Help', false)
+            ->assertSee('Grievance / Complaints')
+            ->assertSee('Upload Receipt')
+            ->assertSee('Plan Your Journey');
+    }
+
+    public function test_the_current_page_is_marked(): void
+    {
+        $about = $this->get(route('about'))->assertOk()->assertSee('class="nav-item is-active"', false);
+        $this->assertMatchesRegularExpression('#href="' . preg_quote(route('about'), '#') . '"\s+aria-current="page"#', $about->getContent());
+
+        // A page in the Bookings & Help menu marks the menu button too.
+        $this->get(route('booking.track'))->assertOk()
+            ->assertSee('class="nav-item gap-1 is-active"', false);
+    }
+
+    public function test_dark_page_tops_let_the_bar_start_transparent(): void
+    {
+        $this->get(route('about'))->assertOk()->assertSee('data-nav-over', false);
+    }
+}

@@ -371,6 +371,47 @@
     }
     .journey-tile .journey-check { @apply bg-sand-300 text-forest-950; }
 
+    /* ---------- Site navigation (partials/navbar) ---------- */
+    /* Link with a sand underline: half-drawn on hover, full on the current page */
+    .nav-item {
+        @apply relative inline-flex items-center h-10 px-3 rounded-lg text-sm font-medium whitespace-nowrap text-white/80
+               transition-colors duration-200 hover:text-white
+               focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-300/70;
+    }
+    .nav-item::after {
+        content: '';
+        position: absolute;
+        left: 0.75rem;
+        right: 0.75rem;
+        bottom: 0.3rem;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--color-sand-300);
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.35s var(--ease-out-soft);
+    }
+    .nav-item:hover::after { transform: scaleX(0.55); }
+    .nav-item.is-active { @apply text-white; }
+    .nav-item.is-active::after { transform: scaleX(1); }
+
+    .nav-cta {
+        @apply transition-[background-color,translate,box-shadow] duration-200 hover:-translate-y-px hover:shadow-md hover:shadow-black/20
+               focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-forest-950;
+    }
+
+    /* Menu button: three lines that fold into a cross */
+    .nav-burger { @apply relative block w-5 h-4; }
+    .nav-burger > span {
+        @apply absolute left-0 h-0.5 w-full rounded-full bg-current transition-[transform,opacity,top] duration-300;
+    }
+    .nav-burger > span:nth-child(1) { top: 0; }
+    .nav-burger > span:nth-child(2) { top: calc(50% - 1px); }
+    .nav-burger > span:nth-child(3) { top: calc(100% - 2px); }
+    .nav-burger.is-open > span:nth-child(1) { top: calc(50% - 1px); transform: rotate(45deg); }
+    .nav-burger.is-open > span:nth-child(2) { opacity: 0; }
+    .nav-burger.is-open > span:nth-child(3) { top: calc(50% - 1px); transform: rotate(-45deg); }
+
     .nav-link {
         @apply text-white/80 hover:text-white font-medium transition-colors duration-200 text-sm;
     }
@@ -574,6 +615,11 @@
 .hero-fog canvas { width: 100% !important; height: 100% !important; }
 @media (prefers-reduced-motion: reduce) {
     .hero-fog { display: none; }
+}
+
+/* Mobile menu: the main links arrive one after another each time it opens */
+@media (prefers-reduced-motion: no-preference) {
+    .mobile-nav-row { animation: fade-up 0.45s var(--ease-out-soft) backwards; animation-delay: calc(60ms + var(--i, 0) * 45ms); }
 }
 
 /* Journey panel: destination tiles and experience cards arrive in a short stagger

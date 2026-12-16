@@ -21,7 +21,7 @@
 @endphp
 
 {{-- Hero: tinted and accented in the area's own colours (config/areas.php) --}}
-<header class="relative isolate overflow-hidden bg-(--tint) text-white" style="--tint: {{ $identity['tint'] }}; --accent: {{ $identity['accent'] }}">
+<header data-nav-over class="relative isolate overflow-hidden bg-(--tint) text-white" style="--tint: {{ $identity['tint'] }}; --accent: {{ $identity['accent'] }}">
     @if($area->cover_image_url)
         <img src="{{ $area->cover_image_url }}" @if($area->cover_image_srcset) srcset="{{ $area->cover_image_srcset }}" sizes="100vw" @endif
              alt="" fetchpriority="high" decoding="async" width="1920" height="1080" class="absolute inset-0 -z-10 w-full h-full object-cover"

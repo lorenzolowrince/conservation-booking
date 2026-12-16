@@ -53,7 +53,7 @@
         {{-- Component usage (<x-app-layout>) from Breeze views such as profile --}}
         @isset($slot)
             @isset($header)
-            <div class="bg-forest-950 pt-28 pb-10">
+            <div class="bg-forest-950 pt-28 pb-10" data-nav-over>
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-white [&_h2]:text-white [&_h2]:text-3xl [&_h2]:font-display">
                     {{ $header }}
                 </div>
