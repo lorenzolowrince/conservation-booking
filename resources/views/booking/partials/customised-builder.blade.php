@@ -151,6 +151,9 @@
         @else
         </div>
         @endif
+        @if($cat === 'ACTIVITY')
+        <p class="mt-2 text-xs text-gray-500 leading-relaxed">Optional activities are weather-dependent and subject to availability. Your selection is for advance operational planning only. Charges will not be included in your final quotation. Payment will be collected at the destination upon confirmation of the activities.</p>
+        @endif
     </section>
     @endforeach
 

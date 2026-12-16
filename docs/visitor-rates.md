@@ -242,6 +242,10 @@ Tours built on the booking form create their quotation automatically; see
    card's rate. Customised tours built online ask the same question when the
    group has international guests and chooses accommodation; with no
    accommodation there is no tourism tax.
+   Optional activities (night walk, night drive and so on) chosen online are
+   weather-dependent and paid at the destination: they are recorded on the
+   booking (*Optional activities requested*) for planning, and are not
+   charged on the estimate or the quotation.
 4. **Save:** the quotation is numbered `QT-YYYY-0001`. Its rates and totals
    are copied onto it, so later rate changes do not alter it.
 5. **Send:** use *Print* and "Save as PDF" in the browser to send it.

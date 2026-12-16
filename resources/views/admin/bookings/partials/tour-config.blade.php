@@ -40,6 +40,12 @@
             <dd class="font-semibold">{{ collect(($t['extras'] ?? []) + ($t['items'] ?? []))->map(fn ($n, $name) => "{$n} × {$name}")->join(', ') }}</dd>
         </div>
         @endif
+        @if(! empty($t['activities']))
+        <div class="col-span-2">
+            <dt class="text-xs text-gray-400 uppercase tracking-wide mb-0.5">Optional activities requested (paid at the destination)</dt>
+            <dd class="font-semibold">{{ collect($t['activities'])->map(fn ($n, $name) => "{$n} × {$name}")->join(', ') }}</dd>
+        </div>
+        @endif
         <div class="col-span-2">
             <dt class="text-xs text-gray-400 uppercase tracking-wide mb-0.5">Meal plan</dt>
             <dd class="font-semibold">

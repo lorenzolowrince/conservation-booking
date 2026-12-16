@@ -256,6 +256,13 @@ class CustomisedTourPricer
             if ($qty > 999) {
                 $this->fail("tour.items.$id", "{$item->name}: 999 at most.");
             }
+            // Optional activities depend on the weather and are paid at the
+            // destination: recorded for planning, never charged on the quotation.
+            if ($item->category === 'ACTIVITY') {
+                $config['activities'][$item->name] = $qty;
+
+                continue;
+            }
             $addShared($item, $qty, $plural($qty, $this->unitWord($item)));
             $config['items'][$item->name] = $qty;
         }
