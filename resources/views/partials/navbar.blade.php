@@ -2,7 +2,7 @@
     // Main links (desktop bar and the top of the mobile menu).
     $navItems = [
         ['route' => 'destinations.index', 'label' => 'Destinations', 'active' => 'destinations.*'],
-        ['route' => 'areas.index', 'label' => 'Conservation Areas', 'active' => 'areas.*'],
+        ['route' => 'areas.index', 'label' => 'Areas & Projects', 'active' => 'areas.*'],
         ['route' => 'services', 'label' => 'Services', 'active' => 'services'],
         ['route' => 'about', 'label' => 'About', 'active' => 'about'],
     ];

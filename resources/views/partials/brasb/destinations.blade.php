@@ -44,7 +44,7 @@
         @endif
 
         <a href="{{ route('areas.index') }}" class="btn-tertiary mt-14 sm:mt-16">
-            All conservation areas <x-icon name="arrow-right" class="w-4 h-4" />
+            All conservation areas &amp; projects <x-icon name="arrow-right" class="w-4 h-4" />
         </a>
     </div>
 </section>

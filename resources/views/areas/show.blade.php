@@ -34,7 +34,7 @@
     <div class="container-page relative pt-24 sm:pt-28 pb-28 sm:pb-36 lg:pb-44 {{ $area->cover_image_url ? 'lg:min-h-[78svh] lg:flex lg:flex-col lg:justify-end' : '' }}">
         <nav aria-label="Breadcrumb" class="{{ $area->cover_image_url ? 'lg:absolute lg:top-28' : '' }}">
             <a href="{{ route('areas.index') }}" class="-ml-1 px-1 min-h-11 inline-flex items-center gap-1.5 text-white/75 hover:text-white text-sm">
-                <x-icon name="arrow-left" class="w-4 h-4" /> All conservation areas
+                <x-icon name="arrow-left" class="w-4 h-4" /> All areas &amp; projects
             </a>
         </nav>
         <p class="inline-flex items-center gap-2.5 text-(--accent) text-xs font-semibold uppercase tracking-[0.18em] mt-4">

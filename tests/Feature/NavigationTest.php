@@ -25,6 +25,29 @@ class NavigationTest extends TestCase
             ->assertSee('Plan Your Journey');
     }
 
+    public function test_the_areas_page_gives_every_area_and_project_the_same_story(): void
+    {
+        // A main conservation area and a restoration project (not in config('areas.featured')).
+        $main = strtoupper((string) (config('areas.featured')[0] ?? 'DVCA'));
+        \App\Models\ConservationArea::factory()->create(['slug' => 'main-area', 'short_name' => 'Main Area', 'code' => $main, 'is_active' => true]);
+        \App\Models\ConservationArea::factory()->create(['slug' => 'replant', 'short_name' => 'Replant Project', 'code' => 'ZZRP', 'is_active' => true]);
+
+        $areas = \App\Models\ConservationArea::active()->get();
+        $this->assertCount(1, $areas->reject(fn ($a) => $a->is_featured));
+
+        $page = $this->get(route('areas.index'))->assertOk()
+            ->assertSee('Areas &amp; Projects', false)
+            ->assertSee('Conservation Areas &amp; Projects', false)
+            ->assertDontSee('Rehabilitation &amp; restoration projects', false);
+
+        foreach ($areas as $area) {
+            $page->assertSee('Explore '.e($area->short_name), false)
+                ->assertSee(e(route('enquiry.create', ['destination' => $area->slug, 'type' => 'conservation_trip'])), false);
+            $offersBooking = \App\Services\Rates\BookingPricer::offeredTypes($area) !== [];
+            $this->assertSame($offersBooking, str_contains($page->getContent(), 'Book a visit<span class="sr-only"> to '.e($area->short_name)));
+        }
+    }
+
     public function test_the_current_page_is_marked(): void
     {
         $about = $this->get(route('about'))->assertOk()->assertSee('class="nav-item is-active"', false);

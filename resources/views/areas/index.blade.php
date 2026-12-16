@@ -1,22 +1,18 @@
 @extends('layouts.app')
 
-@section('title', 'Conservation Areas — Yayasan Sabah')
-@section('meta_description', "Explore Yayasan Sabah's protected rainforests, rivers and coastline in Sabah, Borneo — compare areas, wildlife, difficulty and the best time to visit.")
-
-@php
-    [$featured, $others] = $areas->partition(fn ($a) => $a->is_featured);
-@endphp
+@section('title', 'Conservation Areas & Projects — Yayasan Sabah')
+@section('meta_description', "Explore Yayasan Sabah's protected rainforests, rivers, coastline and forest restoration projects in Sabah, Borneo — compare areas, wildlife, difficulty and the best time to visit.")
 
 @section('content')
 
-<x-page-header eyebrow="Sabah, Malaysia" title="Our Conservation Areas"
-               lead="Lowland rainforest, a lost-world basin, a hidden canyon, coast and river — each protecting irreplaceable Bornean ecosystems." />
+<x-page-header eyebrow="Sabah, Malaysia" title="Conservation Areas &amp; Projects"
+               lead="Lowland rainforest, a lost-world basin, a hidden canyon, coast, river and forest restoration projects — each protecting irreplaceable Bornean ecosystems." />
 
 <div class="bg-canvas">
-    {{-- The five conservation areas: alternating editorial rows --}}
+    {{-- Every active conservation area and restoration project, in the admin sort order: alternating editorial rows --}}
     <div class="container-page py-12 sm:py-16 lg:py-20">
         <ol class="space-y-16 sm:space-y-20 lg:space-y-28">
-            @foreach($featured->values() as $area)
+            @foreach($areas as $area)
             @php($id = $area->identity)
             <li class="grid lg:grid-cols-12 gap-7 lg:gap-14 items-center {{ $loop->index >= 2 ? 'defer-render [contain-intrinsic-size:auto_720px]' : '' }}" style="--tint: {{ $id['tint'] }}"
                 data-reveal x-intersect.once="$el.classList.add('is-visible')">
@@ -55,7 +51,10 @@
                         <a href="{{ route('areas.show', $area->slug) }}" class="btn-primary">
                             Explore {{ $area->short_name }} <x-icon name="arrow-right" class="w-4 h-4" />
                         </a>
-                        <a href="{{ route('booking.create', ['area' => $area->slug]) }}" class="btn-secondary">Book</a>
+                        @if(\App\Services\Rates\BookingPricer::offeredTypes($area) !== [])
+                            <a href="{{ route('booking.create', ['area' => $area->slug]) }}" class="btn-secondary">Book a visit<span class="sr-only"> to {{ $area->short_name }}</span></a>
+                        @endif
+                        <a href="{{ route('enquiry.create', ['destination' => $area->slug, 'type' => 'conservation_trip']) }}" class="self-center inline-flex items-center gap-1.5 text-sm font-semibold text-earth-700 hover:text-earth-800 px-1"><x-icon name="mail" class="w-4 h-4" /> Enquire<span class="sr-only"> about {{ $area->short_name }}</span></a>
                     </div>
                 </div>
             </li>
@@ -63,34 +62,6 @@
         </ol>
     </div>
 
-    {{-- Rehabilitation & restoration projects --}}
-    @if($others->isNotEmpty())
-    <section class="defer-render border-t border-gray-200/80 bg-paper" aria-labelledby="projects-heading">
-        <div class="container-page py-14 sm:py-16 lg:py-20">
-            <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>Restoration</p>
-            <h2 id="projects-heading" class="section-title mt-4">Rehabilitation &amp; restoration projects</h2>
-            <ul class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-5">
-                @foreach($others as $area)
-                <li>
-                    <a href="{{ route('areas.show', $area->slug) }}" class="group card h-full flex flex-col sm:flex-row hover:shadow-lift transition-shadow duration-300">
-                        <div class="relative h-44 sm:h-auto sm:w-52 shrink-0 overflow-hidden">
-                            <x-area-cover :area="$area" :show-code="false" sizes="(min-width: 640px) 208px, 100vw" />
-                        </div>
-                        <div class="p-5 sm:p-6 flex flex-col flex-1 min-w-0">
-                            <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-moss-700">{{ $area->identity['theme'] }}</p>
-                            <h3 class="font-display font-semibold text-xl text-gray-900 mt-1.5 group-hover:text-forest-700 leading-snug">{{ $area->name }}</h3>
-                            <p class="text-sm text-gray-600 mt-2 line-clamp-3">{{ $area->description }}</p>
-                            <span class="mt-auto pt-4 text-forest-700 text-sm font-semibold inline-flex items-center gap-1">
-                                View details <x-icon name="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                            </span>
-                        </div>
-                    </a>
-                </li>
-                @endforeach
-            </ul>
-        </div>
-    </section>
-    @endif
 </div>
 
 @endsection

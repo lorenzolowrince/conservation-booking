@@ -9,7 +9,10 @@ class ConservationAreaController extends Controller
 {
     public function index()
     {
-        $areas = ConservationArea::active()->get();
+        // Every active area and restoration project; booking types decide whether "Book a visit" shows.
+        $areas = ConservationArea::active()
+            ->with(['bookingTypes', 'accommodationTypes' => fn ($q) => $q->where('is_active', true)])
+            ->get();
         return view('areas.index', compact('areas'));
     }
 
