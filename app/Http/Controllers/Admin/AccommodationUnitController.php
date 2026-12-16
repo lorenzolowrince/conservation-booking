@@ -21,12 +21,14 @@ class AccommodationUnitController extends Controller
     /** Room / Unit Management: every accommodation in the user's areas with its rooms. */
     public function overview(Request $request)
     {
+        $filterArea = $this->areaFilter($request, 'units.view');
         $types = $this->access()->scope(AccommodationType::query(), $request->user(), 'units.view')
+            ->when($filterArea, fn ($q) => $q->where('conservation_area_id', $filterArea->id))
             ->with('conservationArea:id,short_name,sort_order')
             ->withCount(['units', 'units as active_units_count' => fn ($q) => $q->where('is_active', true)])
             ->orderBy('conservation_area_id')->orderBy('name')->get();
 
-        return view('admin.accommodation-units.overview', compact('types'));
+        return view('admin.accommodation-units.overview', compact('types', 'filterArea'));
     }
 
     public function index(AccommodationType $accommodationType)

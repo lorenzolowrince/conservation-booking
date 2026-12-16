@@ -30,13 +30,13 @@
         <aside id="admin-sidebar" class="w-64 lg:collapsed:w-[4.5rem] bg-forest-950 text-white flex flex-col fixed inset-y-0 left-0 z-50 -translate-x-full lg:translate-x-0 transition-[transform,width] duration-200 motion-reduce:transition-none"
                :class="{ 'translate-x-0!': sidebarOpen }">
             {{-- Logo --}}
-            <div class="h-16 flex items-center gap-3 px-5 lg:collapsed:px-0 lg:collapsed:justify-center border-b border-forest-900">
+            <a href="{{ \App\Support\Workspace::home(auth()->user()) }}" class="h-16 flex items-center gap-3 px-5 lg:collapsed:px-0 lg:collapsed:justify-center border-b border-forest-900">
                 <x-brand-mark class="w-8 h-8 shrink-0" />
                 <div class="min-w-0 lg:collapsed:hidden">
                     <div class="text-white font-display font-semibold text-sm leading-tight">Borneo Refugia Adventure</div>
                     <div class="text-forest-300 text-xs">Admin Portal</div>
                 </div>
-            </div>
+            </a>
 
             {{-- Nav --}}
             <nav class="flex-1 px-3 lg:collapsed:px-2 py-4 space-y-1 overflow-y-auto overflow-x-hidden">
@@ -44,9 +44,10 @@
                     // Menu order follows the platform brief (Part 13). Each link shows only
                     // with its permission (in at least one area).
                     $navItems = [
+                        ['route' => 'admin.workspace', 'match' => ['admin.workspace', 'admin.areas.dashboard'], 'can' => 'areas.view', 'label' => 'My Area Workspace', 'icon' => 'M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10-3a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z'],
                         ['route' => 'admin.dashboard', 'match' => 'admin.dashboard', 'label' => 'Dashboard Overview', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
                         ['route' => 'admin.areas.index', 'match' => 'admin.areas.*', 'can' => 'areas.view', 'label' => 'Conservation Areas', 'icon' => 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z'],
-                        ['route' => 'admin.destination-photos.index', 'match' => 'admin.destination-photos.*', 'can' => 'galleries.view', 'label' => 'Destination Photos', 'icon' => 'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z'],
+                        ['route' => 'admin.destination-photos.index', 'match' => 'admin.destination-photos.*', 'can' => 'galleries.view', 'global' => true, 'label' => 'Destination Photos', 'icon' => 'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z'],
                         ['route' => 'admin.accommodation-types.index', 'match' => 'admin.accommodation-types.*', 'can' => 'accommodation.view', 'label' => 'Accommodation', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3v-6a1 1 0 011-1h2a1 1 0 011 1v6h3a1 1 0 001-1V10m-9 3h4'],
                         ['route' => 'admin.rooms.overview', 'match' => ['admin.rooms.*'], 'can' => 'units.view', 'label' => 'Rooms / Units', 'icon' => 'M4 6h16M4 10h16M4 14h16M4 18h16'],
                         ['route' => 'admin.packages.index', 'match' => 'admin.packages.*', 'can' => 'packages.view', 'label' => 'Packages & Experiences', 'icon' => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
@@ -68,7 +69,10 @@
                         ['route' => 'admin.changelog.index', 'match' => 'admin.changelog.*', 'can' => 'changelog.view', 'label' => 'System Changelog', 'icon' => 'M12 8v4l3 3M3.05 11a9 9 0 11.5 4m-.5 5v-5h5'],
                         ['route' => 'admin.backup.index', 'match' => 'admin.backup.*', 'can' => 'settings.view', 'label' => 'Backup', 'icon' => 'M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4'],
                     ];
-                    $navItems = array_filter($navItems, fn ($i) => isset($i['group']) || empty($i['can']) || auth()->user()->can($i['can']));
+                    // People limited to their own areas do not see pages about places outside any area.
+                    $wsLimited = \App\Support\Workspace::limited(auth()->user());
+                    $navItems = array_filter($navItems, fn ($i) => isset($i['group'])
+                        || ((empty($i['can']) || auth()->user()->can($i['can'])) && ! (($i['global'] ?? false) && $wsLimited)));
                 @endphp
 
                 @foreach($navItems as $item)
@@ -111,7 +115,7 @@
                 </div>
                 @endif
                 @else
-                @php $active = request()->routeIs($item['match']); @endphp
+                @php $active = request()->routeIs($item['match']) && ! (($item['route'] ?? '') === 'admin.areas.index' && request()->routeIs('admin.areas.dashboard')); @endphp
                 <a href="{{ route($item['route']) }}" @if($active) aria-current="page" @endif title="{{ $item['label'] }}"
                    class="relative flex items-center gap-3 px-3 lg:collapsed:justify-center py-2.5 rounded-xl text-sm font-medium transition-colors
                           {{ $active ? 'bg-forest-800 text-white' : 'text-forest-300 hover:bg-forest-900 hover:text-white' }}">
@@ -151,6 +155,28 @@
                     <h1 class="text-lg font-semibold text-gray-900 truncate">@yield('page_title', 'Dashboard')</h1>
                 </div>
                 <div class="flex items-center gap-3 text-sm text-gray-500 shrink-0">
+                    {{-- Area workspace switcher (docs/area-workspace.md) --}}
+                    @can('areas.view')
+                    @php
+                        $wsAreas = \App\Support\Workspace::areas(auth()->user());
+                        $wsCurrent = \App\Support\Workspace::current(auth()->user());
+                    @endphp
+                    @if($wsAreas->count() > 1)
+                    <form method="GET" x-data class="hidden sm:flex items-center" @change="if ($event.target.value) window.location = $event.target.value">
+                        <label for="ws-switch" class="sr-only">Open an area workspace</label>
+                        <select id="ws-switch" class="form-input py-1.5 pl-3 pr-8 text-sm max-w-[12rem]">
+                            <option value="">{{ $wsCurrent ? 'Area: ' . $wsCurrent->short_name : 'Open an area…' }}</option>
+                            @foreach($wsAreas as $a)
+                            <option value="{{ route('admin.areas.dashboard', $a) }}">{{ $a->short_name }}</option>
+                            @endforeach
+                        </select>
+                    </form>
+                    @elseif($wsCurrent)
+                    <a href="{{ route('admin.areas.dashboard', $wsCurrent) }}" class="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-forest-50 ring-1 ring-forest-100 px-3 py-1.5 text-forest-800 font-medium hover:bg-forest-100 whitespace-nowrap">
+                        <x-icon name="location" class="w-4 h-4" />{{ $wsCurrent->short_name }}
+                    </a>
+                    @endif
+                    @endcan
                     <span class="hidden md:inline whitespace-nowrap">{{ now()->format('d M Y') }}</span>
 
                     {{-- Quick Backup Button — only on Backup Management page --}}

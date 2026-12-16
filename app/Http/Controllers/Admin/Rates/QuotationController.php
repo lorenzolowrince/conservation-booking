@@ -25,12 +25,15 @@ class QuotationController extends RatesController
 {
     public function index(Request $request)
     {
-        $quotations = Quotation::with('conservationArea:id,code,short_name', 'visitorCategory:id,code,name')
+        $filterArea = $this->areaFilter($request, 'quotations.view');
+        $quotations = $this->access()->scope(Quotation::query(), $request->user(), 'quotations.view')
+            ->with('conservationArea:id,code,short_name', 'visitorCategory:id,code,name')
+            ->when($filterArea, fn ($q) => $q->where('conservation_area_id', $filterArea->id))
             ->when($request->input('q'), fn ($q, $term) => $q->where(fn ($w) => $w
                 ->where('quotation_no', 'like', "%{$term}%")->orWhere('client_name', 'like', "%{$term}%")))
             ->orderByDesc('id')->paginate(25)->withQueryString();
 
-        return view('admin.rates.quotations.index', compact('quotations'));
+        return view('admin.rates.quotations.index', compact('quotations', 'filterArea'));
     }
 
     public function create(Request $request)

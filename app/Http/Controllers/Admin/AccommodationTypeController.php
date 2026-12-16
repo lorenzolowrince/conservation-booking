@@ -20,15 +20,17 @@ class AccommodationTypeController extends Controller
 
     public const TYPES = ['chalet', 'suite', 'lodge', 'guesthouse', 'hostel', 'dormitory', 'camp', 'camping'];
 
-    public function index()
+    public function index(Request $request)
     {
+        $filterArea = $this->areaFilter($request, 'accommodation.view');
         $accommodationTypes = $this->access()->scope(AccommodationType::query(), auth()->user(), 'accommodation.view')
+            ->when($filterArea, fn ($q) => $q->where('conservation_area_id', $filterArea->id))
             ->with('conservationArea')->withCount('units')
             ->orderBy('conservation_area_id')
             ->orderBy('name')
-            ->paginate(20);
+            ->paginate(20)->withQueryString();
 
-        return view('admin.accommodation-types.index', compact('accommodationTypes'));
+        return view('admin.accommodation-types.index', compact('accommodationTypes', 'filterArea'));
     }
 
     public function create()

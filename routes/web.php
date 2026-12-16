@@ -108,8 +108,9 @@ Route::prefix('booking')->name('booking.')->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     // After sign-in: staff go to the admin dashboard, guests to their bookings.
     Route::get('/dashboard', function () {
+        // People limited to some areas land on their area's workspace.
         return auth()->user()->canAccessAdminPanel()
-            ? redirect()->route('admin.dashboard')
+            ? redirect(\App\Support\Workspace::home(auth()->user()))
             : redirect()->route('booking.my-bookings');
     })->name('dashboard');
 
@@ -128,6 +129,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // URL to another area's record is refused with 403. See docs/access-control.md.
 Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::class])->group(function () {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+    // "My area workspace" (docs/area-workspace.md): the area last opened, or a list to choose from.
+    Route::get('/workspace', function () {
+        $area = \App\Support\Workspace::current(auth()->user());
+
+        return $area ? redirect()->route('admin.areas.dashboard', $area)
+            : (auth()->user()->can('areas.view') ? redirect()->route('admin.areas.index') : redirect()->route('admin.dashboard'));
+    })->name('workspace');
 
     Route::get('/access-matrix', [AdminUserController::class, 'matrix'])->name('access-matrix')->middleware('can:users.view');
     Route::put('/access-matrix', [AdminAccessController::class, 'updateRoles'])->name('access-matrix.update')->middleware('can:users.edit');

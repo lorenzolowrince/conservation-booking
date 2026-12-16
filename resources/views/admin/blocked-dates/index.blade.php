@@ -4,6 +4,7 @@
 @section('page_title', 'Manage Blocked Dates')
 
 @section('content')
+@include('admin.partials.area-filter')
 
 <div class="flex justify-between items-center mb-5">
     <p class="text-gray-500 text-sm">{{ $blocks->total() }} block(s) configured. Blocked dates are respected by the availability engine regardless of remaining capacity.</p>

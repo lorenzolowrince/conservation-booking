@@ -132,7 +132,11 @@ class DashboardTest extends TestCase
 
     public function test_panel_users_land_on_the_dashboard_after_sign_in(): void
     {
-        $this->actingAs($this->userIn('viewer'))->get('/dashboard')->assertRedirect(route('admin.dashboard'));
+        // One area: straight to its workspace (docs/area-workspace.md).
+        $viewer = $this->userIn('viewer');
+        $this->actingAs($viewer)->get('/dashboard')->assertRedirect(route('admin.areas.dashboard', $viewer->areas()->first()));
+        $super = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
+        $this->actingAs($super)->get('/dashboard')->assertRedirect(route('admin.dashboard'));
         $this->actingAs(User::factory()->create(['role' => 'user']))->get('/dashboard')->assertRedirect();
         $this->actingAs(User::factory()->create(['role' => 'user']))->get('/dashboard')->assertRedirectContains('my-bookings');
     }

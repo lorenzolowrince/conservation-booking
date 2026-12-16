@@ -134,7 +134,7 @@
         @endif
 
         {{-- Cover --}}
-        <div class="bg-white rounded-xl border border-gray-200 p-6">
+        <div id="photos" class="bg-white rounded-xl border border-gray-200 p-6 scroll-mt-20">
             <h3 class="font-semibold text-gray-900">Cover photo</h3>
             <p class="text-sm text-gray-500 mt-1">The large image at the top of the area page and on its card. Landscape works best.</p>
 

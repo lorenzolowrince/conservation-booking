@@ -4,6 +4,7 @@
 @section('page_title', 'Room / Unit Management')
 
 @section('content')
+@include('admin.partials.area-filter')
 <p class="text-sm text-gray-600 mb-5 max-w-3xl">
     Each accommodation takes bookings for its number of units. Named rooms say which guest sleeps where. Choose an accommodation to add or change its rooms.
 </p>

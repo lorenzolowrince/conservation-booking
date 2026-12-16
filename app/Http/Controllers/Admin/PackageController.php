@@ -13,14 +13,16 @@ class PackageController extends Controller
 {
     use RecordHelpers;
 
-    public function index()
+    public function index(Request $request)
     {
+        $filterArea = $this->areaFilter($request, 'packages.view');
         $packages = $this->access()->scope(Package::query(), auth()->user(), 'packages.view')
+            ->when($filterArea, fn ($q) => $q->where('conservation_area_id', $filterArea->id))
             ->with('conservationArea')
             ->orderBy('conservation_area_id')
             ->orderBy('sort_order')
-            ->paginate(20);
-        return view('admin.packages.index', compact('packages'));
+            ->paginate(20)->withQueryString();
+        return view('admin.packages.index', compact('packages', 'filterArea'));
     }
 
     public function create()

@@ -1,12 +1,16 @@
 @extends('layouts.admin')
 
-@section('title', $area->short_name . ' dashboard')
-@section('page_title', $area->name)
+@section('title', $area->short_name . ' workspace')
+@section('page_title', $area->short_name . ' workspace')
 
 @section('content')
 
 <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-    <a href="{{ route('admin.dashboard') }}" class="text-sm text-forest-700 hover:underline">&larr; All areas</a>
+    @if($limited)
+        <p class="text-sm text-gray-500">Your area workspace: everything for {{ $area->name }} in one place.</p>
+    @else
+        <a href="{{ route('admin.dashboard') }}" class="text-sm text-forest-700 hover:underline min-h-10 inline-flex items-center">&larr; Overview of all areas</a>
+    @endif
     @if($switchTo->count() > 1)
     <form method="GET" x-data class="flex items-center gap-2" @change="window.location = $event.target.value">
         <label for="switch-area" class="text-xs text-gray-500">Switch area</label>
@@ -38,9 +42,72 @@
             <div><dt class="text-xs text-gray-500">Address</dt><dd class="text-gray-900 whitespace-pre-line">{{ $area->address ?: 'Not set' }}</dd></div>
         </dl>
         <div class="flex flex-wrap gap-2 mt-4 text-xs">
-            @can('areas.edit', $area)<a href="{{ route('admin.areas.edit', $area) }}" class="btn-secondary py-1.5 px-3 text-xs">Edit details</a>@endcan
+            @can('bookings.create', $area)<a href="{{ route('admin.bookings.create', ['area' => $area->id]) }}" class="btn-primary py-1.5 px-3 text-xs"><x-icon name="plus" class="w-3.5 h-3.5" /> New booking</a>@endcan
+            @can('availability.create', $area)<a href="{{ route('admin.blocked-dates.create') }}" class="btn-secondary py-1.5 px-3 text-xs"><x-icon name="clock" class="w-3.5 h-3.5" /> Block dates</a>@endcan
+            @can('areas.edit', $area)<a href="{{ route('admin.areas.edit', $area) }}" class="btn-secondary py-1.5 px-3 text-xs">Edit details</a>
+                <a href="{{ route('admin.areas.edit', $area) }}#photos" class="btn-secondary py-1.5 px-3 text-xs"><x-icon name="upload" class="w-3.5 h-3.5" /> Photos</a>@endcan
             <a href="{{ route('areas.show', $area->slug) }}" target="_blank" class="btn-secondary py-1.5 px-3 text-xs">Public page</a>
         </div>
+    </div>
+</section>
+
+{{-- Today and this week --}}
+@if($todo)
+<section class="mb-6" aria-labelledby="todo-h">
+    <h2 id="todo-h" class="font-display font-bold text-gray-900 mb-3">Today and coming up</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3" style="font-variant-numeric: tabular-nums">
+        @foreach($todo as $t)
+        @php $hot = $t['tone'] === 'alert' && $t['count'] > 0; @endphp
+        <a href="{{ $t['href'] }}" class="block rounded-xl p-4 border transition-colors {{ $hot ? 'bg-amber-50 border-amber-300 hover:border-amber-400' : 'bg-white border-gray-200 hover:border-forest-300' }}">
+            <span class="block text-2xl font-bold {{ $hot ? 'text-amber-800' : 'text-gray-900' }}">{{ number_format($t['count']) }}</span>
+            <span class="block text-sm {{ $hot ? 'text-amber-900' : 'text-gray-600' }} mt-0.5">{{ $t['label'] }}</span>
+            @if(! empty($t['note']))<span class="block text-[11px] text-gray-500 mt-0.5">{{ $t['note'] }}</span>@endif
+        </a>
+        @endforeach
+    </div>
+</section>
+@endif
+
+{{-- Needs attention --}}
+@if($attention)
+<section class="bg-white rounded-xl border border-amber-200 mb-6" aria-labelledby="att-h">
+    <div class="px-5 py-4 border-b border-amber-100 flex items-center gap-2">
+        <x-icon name="exclamation" class="w-5 h-5 text-amber-600" />
+        <h2 id="att-h" class="font-display font-bold text-gray-900">Needs attention <span class="text-sm font-normal text-gray-500">· {{ count($attention) }}</span></h2>
+    </div>
+    <ul class="divide-y divide-gray-50 text-sm">
+        @foreach($attention as $a)
+        <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3">
+            <span class="text-gray-800">{{ $a['text'] }}</span>
+            @if($a['href'])<a href="{{ $a['href'] }}" class="text-forest-700 font-medium hover:underline whitespace-nowrap min-h-10 inline-flex items-center">Fix this &rarr;</a>@else<span class="text-xs text-gray-500">Ask an administrator</span>@endif
+        </li>
+        @endforeach
+    </ul>
+</section>
+@endif
+
+{{-- Manage this area --}}
+<section class="mb-6" aria-labelledby="manage-h">
+    <h2 id="manage-h" class="font-display font-bold text-gray-900 mb-3">Manage {{ $area->short_name }}</h2>
+    <div class="space-y-4">
+        @foreach($tiles as $group => $list)
+        <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">{{ $group }}</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                @foreach($list as $t)
+                <a href="{{ $t['href'] }}" class="group flex items-start gap-3 rounded-xl bg-white border border-gray-200 p-4 hover:border-forest-300 hover:bg-forest-50/40 transition-colors">
+                    <span class="w-10 h-10 rounded-lg bg-forest-50 ring-1 ring-forest-100 text-forest-700 flex items-center justify-center shrink-0"><x-icon :name="$t['icon']" class="w-5 h-5" /></span>
+                    <span class="min-w-0 flex-1">
+                        <span class="flex items-center gap-2"><span class="font-semibold text-gray-900">{{ $t['label'] }}</span>
+                            <span class="text-[11px] rounded-full px-2 py-0.5 {{ $t['edit'] ? 'bg-forest-100 text-forest-800' : 'bg-gray-100 text-gray-600' }}">{{ $t['edit'] ? 'Update' : 'View' }}</span></span>
+                        <span class="block text-xs text-gray-500 mt-0.5">{{ $t['text'] }}</span>
+                    </span>
+                    <x-icon name="chevron-right" class="w-4 h-4 text-gray-400 group-hover:text-forest-700 mt-1 shrink-0" />
+                </a>
+                @endforeach
+            </div>
+        </div>
+        @endforeach
     </div>
 </section>
 
@@ -111,7 +178,7 @@
 </section>
 
 @if($canBookings)
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+<div id="arrivals" class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6 scroll-mt-20">
     @foreach([['Check-ins, next 7 days', $arrivals, 'check_in_date'], ['Check-outs, next 7 days', $departures, 'check_out_date']] as [$heading, $list, $col])
     <section class="bg-white rounded-xl border border-gray-200">
         <div class="p-5 border-b border-gray-100"><h2 class="font-display font-bold text-gray-900">{{ $heading }}</h2></div>

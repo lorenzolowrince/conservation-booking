@@ -12,6 +12,21 @@
     @unless($access['finance'])<span class="text-gray-500">Financial figures are not part of your access.</span>@endunless
 </div>
 
+@if($areasForFilter->isEmpty() && ! auth()->user()->isSuperAdmin())
+<div class="bg-amber-50 border border-amber-200 rounded-xl p-5 mb-6 text-sm text-amber-900">
+    <p class="font-semibold">You have not been given a conservation area yet.</p>
+    <p class="mt-1">Please ask a Super Administrator to assign your area. Once they do, your area workspace appears here.</p>
+</div>
+@elseif(\App\Support\Workspace::limited(auth()->user()) && \App\Support\Workspace::areas(auth()->user())->isNotEmpty())
+<div class="flex flex-wrap gap-2 mb-6">
+    @foreach(\App\Support\Workspace::areas(auth()->user()) as $a)
+    <a href="{{ route('admin.areas.dashboard', $a) }}" class="inline-flex items-center gap-2 rounded-full bg-forest-50 ring-1 ring-forest-100 px-3.5 py-2 text-sm font-medium text-forest-800 hover:bg-forest-100">
+        <x-icon name="location" class="w-4 h-4" />Open the {{ $a->short_name }} workspace
+    </a>
+    @endforeach
+</div>
+@endif
+
 @if(! $canBookings)
 <div class="bg-white rounded-xl border border-gray-200 p-6 text-sm text-gray-700">
     No conservation area is assigned to your account yet, so there is nothing to show. Please ask a Super Administrator to assign your areas.

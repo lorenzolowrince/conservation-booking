@@ -6,14 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\ConservationArea;
 use App\Services\Dashboard\Metrics;
+use App\Services\Workspace\AreaWorkspace;
+use App\Support\Workspace;
 use Illuminate\Http\Request;
 
-/** One conservation area: accommodation, packages, bookings and money. */
+/** The area workspace (docs/area-workspace.md): one conservation area, what needs doing, and links to every screen that updates it. */
 class AreaDashboardController extends Controller
 {
-    public function show(Request $request, ConservationArea $area, Metrics $metrics)
+    public function show(Request $request, ConservationArea $area, Metrics $metrics, AreaWorkspace $workspace)
     {
         $user = $request->user();
+        Workspace::remember($area);
         $filter = $metrics->filter($user, ['area' => $area->id] + $request->only(['period', 'from', 'to']), 'areas.view');
         $canBookings = $user->can('bookings.view', $area);
 
@@ -23,7 +26,11 @@ class AreaDashboardController extends Controller
         $activities = $area->activities()->orderByDesc('is_active')->orderBy('sort_order')->orderBy('name')->get();
 
         $data = compact('area', 'filter', 'types', 'tonight', 'packages', 'activities', 'canBookings');
-        $data['switchTo'] = $this->access()->areas($user, 'areas.view');
+        $data['switchTo'] = Workspace::areas($user);
+        $data['limited'] = Workspace::limited($user);
+        $data['todo'] = $workspace->todo($area, $user);
+        $data['tiles'] = $workspace->tiles($area, $user);
+        $data['attention'] = $workspace->attention($area, $user);
         $data['years'] = range(now()->year + 1, now()->year - 3);
         $data['areasForFilter'] = collect(); // the area is chosen with the switcher
 

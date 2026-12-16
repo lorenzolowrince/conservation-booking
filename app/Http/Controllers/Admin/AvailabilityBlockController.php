@@ -12,17 +12,18 @@ use Illuminate\Validation\ValidationException;
 
 class AvailabilityBlockController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $ids = $this->access()->areaIds(auth()->user(), 'availability.view');
+        $filterArea = $this->areaFilter($request, 'availability.view');
+        $ids = $filterArea ? [$filterArea->id] : $this->access()->areaIds(auth()->user(), 'availability.view');
         $blocks = AvailabilityBlock::with(['package.conservationArea', 'accommodationType.conservationArea', 'creator'])
             ->when($ids !== null, fn ($q) => $q->where(fn ($w) => $w
                 ->whereHas('package', fn ($p) => $p->whereIn('conservation_area_id', $ids ?: [0]))
                 ->orWhereHas('accommodationType', fn ($a) => $a->whereIn('conservation_area_id', $ids ?: [0]))))
             ->orderByDesc('start_date')
-            ->paginate(20);
+            ->paginate(20)->withQueryString();
 
-        return view('admin.blocked-dates.index', compact('blocks'));
+        return view('admin.blocked-dates.index', compact('blocks', 'filterArea'));
     }
 
     public function create()

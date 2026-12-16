@@ -4,6 +4,7 @@
 @section('page_title', 'Manage Packages')
 
 @section('content')
+@include('admin.partials.area-filter')
 
 <div class="flex justify-between items-center mb-5">
     <p class="text-gray-500 text-sm">{{ $packages->total() }} packages across all conservation areas.</p>

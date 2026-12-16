@@ -4,6 +4,7 @@
 @section('page_title', 'Visitor Rates · Quotations')
 
 @section('content')
+@include('admin.partials.area-filter')
 @php $th = 'text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide'; @endphp
 <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
     <form method="GET" class="flex gap-2">

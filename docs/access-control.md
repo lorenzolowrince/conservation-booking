@@ -52,6 +52,11 @@ The live values are on **Admin > Access Matrix**.
 * **Lists, counts, calendars, reports and the dashboard** are filtered with
   `AccessControl::scope()`. Revenue needs `finance.view`.
 * **Views** use `@can` only to hide what would be refused anyway.
+* **List filters** (`?area=`) go through `Controller::areaFilter()`, which gives
+  403 for an area outside the person's areas. The quotations list is limited to
+  the person's areas like every other area module.
+* **Area workspace**: people with one area land on it after signing in; see
+  `docs/area-workspace.md`.
 
 ## Managing users (Admin > Users)
 
