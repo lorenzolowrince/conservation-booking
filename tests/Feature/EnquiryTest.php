@@ -60,6 +60,24 @@ class EnquiryTest extends TestCase
         $this->get(route('areas.show', 'danum-valley'))->assertOk()->assertSee(route('enquiry.create', ['destination' => 'danum-valley']), false);
     }
 
+    public function test_destination_stories_show_location_and_a_way_to_book(): void
+    {
+        $destinations = \App\Support\Destinations::all()->keyBy('key');
+
+        // Areas that take bookings open the booking form; the others are enquiries.
+        $this->assertSame(route('booking.create', ['area' => 'danum-valley']), $destinations['danum-valley']['book']);
+        $this->assertNull($destinations['kawag-danum']['book']);
+        $this->assertNull($destinations['community-based-tourism']['book']);
+        $this->assertSame('Near Lahad Datu, Sabah', $destinations['kawag-danum']['location']);
+        $this->assertCount(3, $destinations['kawag-danum']['highlights']);
+
+        $this->get(route('home'))->assertOk()
+            ->assertSee('href="' . e(route('booking.create', ['area' => 'danum-valley'])) . '"', false)
+            ->assertSee('Book a visit<span class="sr-only"> to Danum Valley</span>', false)
+            ->assertSee('Near Lahad Datu, Sabah')
+            ->assertSee('data-story-section', false);
+    }
+
     public function test_destinations_with_an_area_have_no_page_of_their_own(): void
     {
         $this->get(route('destinations.show', 'danum-valley'))->assertNotFound();

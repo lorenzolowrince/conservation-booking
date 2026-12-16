@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\ConservationArea;
+use App\Services\Rates\BookingPricer;
 use Illuminate\Support\Collection;
 
 /**
@@ -17,12 +18,15 @@ final class Destinations
     /**
      * @return Collection<int, array{key: string, name: string, theme: ?string, summary: ?string, href: string,
      *     image: ?array{url: string, srcset: ?string, position: string}, tint: string, accent: string,
-     *     enquiry: string, area: ?ConservationArea, has_page: bool}>
+     *     enquiry: string, location: ?string, highlights: list<string>, book: ?string,
+     *     area: ?ConservationArea, has_page: bool}>
      */
     public static function all(): Collection
     {
         $config = collect(config('site.destinations', []));
-        $areas = ConservationArea::active()->whereIn('slug', $config->pluck('area')->filter())->get()->keyBy('slug');
+        $areas = ConservationArea::active()->whereIn('slug', $config->pluck('area')->filter())
+            ->with(['bookingTypes', 'accommodationTypes' => fn ($q) => $q->where('is_active', true)])
+            ->get()->keyBy('slug');
 
         return $config->map(function (array $d, string $key) use ($areas) {
             $area = $d['area'] ? $areas->get($d['area']) : null;
@@ -40,6 +44,10 @@ final class Destinations
                 'tint' => $d['tint'] ?? $area?->identity['tint'] ?? '#16301f',
                 'accent' => $d['accent'] ?? $area?->identity['accent'] ?? '#e0b07e',
                 'enquiry' => $d['enquiry'] ?? 'general',
+                'location' => $d['location'] ?? $area?->location,
+                'highlights' => array_values(array_slice($d['highlights'] ?? $area?->highlights ?? [], 0, 3)),
+                // Areas that take bookings online open the booking form straight away.
+                'book' => $area && BookingPricer::offeredTypes($area) !== [] ? route('booking.create', ['area' => $area->slug]) : null,
                 'area' => $area,
                 'has_page' => ! $area,
             ];

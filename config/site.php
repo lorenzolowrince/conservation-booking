@@ -91,6 +91,7 @@ return [
         'kawag-danum' => [
             'name' => 'Kawag Danum Rainforest Lodge',
             'theme' => 'Our flagship eco-lodge',
+            'location' => 'Near Lahad Datu, Sabah',
             'summary' => 'Stay in the rainforest on the edge of the Danum Valley Conservation Area: night drives, jungle trekking and birdwatching from the observation tower.',
             'area' => null,
             'image' => null,
@@ -133,6 +134,7 @@ return [
         'community-based-tourism' => [
             'name' => 'Community-Based Tourism',
             'theme' => 'Local communities',
+            'location' => 'Across Sabah',
             'summary' => 'Experience the everyday life, food and traditions of local communities across Sabah.',
             'area' => null,
             'image' => null,

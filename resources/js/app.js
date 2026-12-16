@@ -36,6 +36,21 @@ if (galleries.length) {
     }
 }
 
+// "Explore Our Destinations" scroll reveals (GSAP + ScrollTrigger). Own chunk,
+// fetched when the section is getting close, never with reduced motion.
+const stories = document.querySelector('[data-story-section]');
+if (stories && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    const load = () => import('./stories').then(({ default: initStories }) => initStories(stories));
+    if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+            if (entries.some((e) => e.isIntersecting)) { io.disconnect(); load(); }
+        }, { rootMargin: '600px 0px' });
+        io.observe(stories);
+    } else {
+        load();
+    }
+}
+
 // Homepage hero parallax (GSAP). Its own chunk, fetched only when the page has
 // a hero, on desktop-class devices that allow motion, after the page is idle.
 // Phones and tablets never download it; the entrance animation is CSS.
