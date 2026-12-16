@@ -42,6 +42,12 @@
         </div>
         @endunless
 
+        @if($booking && ! $cancelled && in_array('payment', config('area_terms.policies.' . $booking->conservationArea?->code, []), true))
+        <div class="panel p-6">
+            @include('partials.terms.policy-list', ['key' => 'payment'])
+        </div>
+        @endif
+
         @if($booking && ! $cancelled)
         {{-- What the guest is paying for (no contact details) --}}
         <div class="panel overflow-hidden">

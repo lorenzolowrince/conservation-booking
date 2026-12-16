@@ -12,7 +12,8 @@ use Illuminate\Validation\Rule;
 /** D8: add-ons sold with packages, and the transfer schedule note shown to guests. */
 class AddOnController extends RatesController
 {
-    public const UNITS = ['pax' => 'per person', 'way' => 'per way'];
+    // trip: one price for the group (choose it or not); day: one price per day, for the group.
+    public const UNITS = ['pax' => 'per person', 'way' => 'per way', 'trip' => 'per trip (whole group)', 'day' => 'per day (whole group)'];
 
     public function index(Request $request)
     {

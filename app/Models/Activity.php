@@ -18,6 +18,7 @@ class Activity extends Model
         'group' => 'per group',
         'trip' => 'per trip',
         'way' => 'one way',
+        'day' => 'per day',
     ];
 
     protected $fillable = [

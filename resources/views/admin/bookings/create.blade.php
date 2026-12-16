@@ -100,12 +100,12 @@
                 <label class="form-label">Add-ons</label>
                 <template x-for="a in addOns()" :key="a.id">
                     <div class="flex items-center justify-between gap-3 text-sm">
-                        <span x-text="`${a.name} — RM ${a.my.toFixed(2)} / RM ${a.intl.toFixed(2)} per ${a.unit === 'way' ? 'way' : 'guest'}`"></span>
+                        <span x-text="`${a.name} — RM ${a.my.toFixed(2)} / RM ${a.intl.toFixed(2)} per ${({ way: 'way', trip: 'trip', day: 'day' })[a.unit] || 'guest'}`"></span>
                         <input type="number" :name="`addons[${a.id}]`" class="form-input w-24" min="0" max="40" :value="oldAddOns[a.id] || 0" :disabled="mode() !== 'package'"
-                               :title="a.unit === 'way' ? 'Number of ways (1 or 2)' : 'Number of guests'">
+                               :title="({ way: 'Number of ways (1 or 2)', trip: '1 to add it for the group', day: 'Number of days' })[a.unit] || 'Number of guests'">
                     </div>
                 </template>
-                <p class="text-xs text-gray-500">Quantity: guests for per-guest items, 1 or 2 ways for transfers.</p>
+                <p class="text-xs text-gray-500">Quantity: guests for per-guest items, 1 or 2 ways for transfers, 1 for a per-trip item, days for a per-day item.</p>
             </div>
 
             {{-- Guests: day visit --}}

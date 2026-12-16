@@ -117,6 +117,45 @@ All money is stored as DECIMAL(10,2). Every rounding step is half-up to
 package prices in the 2026 workbook are reproduced to the cent (automated
 test).
 
+### Published prices (Maliau Basin, Imbak Canyon)
+
+Some areas' rate cards give **final per-person prices** instead of itemised
+costs. These are kept in `published_package_rates` (per card, area, market,
+room type, stay and single / twin / child) and the generator uses them instead
+of the formula:
+
+```
+subtotal = published price (before tax)
+SST      = subtotal × card SST %
+tourism  = international guests, where the card says so: tourism tax per night × nights
+final    = subtotal + SST + tourism tax
+```
+
+- Loaded from `database/seeders/data/published_rates_2026.php` by
+  `App\Services\Rates\PublishedRates` (Maliau Basin and Imbak Canyon 2026
+  cards, valid until 31 March 2027, on the 2026 and 2027 cards). Maliau adds
+  tourism tax for non-Malaysians; Imbak's card does not mention it.
+- Tourism tax is charged per guest per night, the same rule as Danum Valley,
+  although the cards word it "per room per night".
+- Dormitory and camping prices are per person: sold as single only, with no
+  twin or child price.
+- Cloning a card copies the published prices (with the percentage, if any).
+- To change one price, use an override on **Package Prices**. To load a new
+  card, update the data file and run `PublishedRates::apply()` on the card.
+- Maliau's *Lost World of Sabah* trekking packages are priced by group size,
+  so they are not bookable online: they are shown on the Maliau page and
+  booked by enquiry (`config/area_terms.php`, which also holds the payment and
+  cancellation policy, booking rules, insurance and filming fees).
+
+### Add-on units
+
+| Unit | Priced | Guest chooses |
+|---|---|---|
+| `pax` | per guest | number of guests (min / max guests apply) |
+| `way` | per way, for the group | one way or return (2) |
+| `trip` | once, for the group | yes or no |
+| `day` | per day, for the group | number of days, up to the stay's days (min days apply) |
+
 ## 5. How bookings are priced
 
 Bookings made on the public booking form and on **Admin › Bookings › Create**
@@ -124,7 +163,7 @@ are priced the same way, by one service.
 
 | Booking type | Price |
 |---|---|
-| **Package Tour**, in an area with package prices on the card (Danum Valley) | The guest chooses a room type. Each guest is charged the package price for their market, room, stay and occupancy (the override, if one is set). <br>– Adults, single room: SINGLE price. <br>– Adults, twin sharing: TWIN price. <br>– Children 7–12: KID price. <br>– Guests 13 and over pay the adult price. <br>– Children 0–6 are listed as **"price to be confirmed by staff"** and are not in the total. <br>Add-ons are added at their rate × guests, or × ways for transfers. |
+| **Package Tour**, in an area with package prices on the card (Danum Valley; Maliau Basin and Imbak Canyon from their published prices) | The guest chooses a room type. Each guest is charged the package price for their market, room, stay and occupancy (the override, if one is set). <br>– Adults, single room: SINGLE price. <br>– Adults, twin sharing: TWIN price. <br>– Children 7–12: KID price. <br>– Guests 13 and over pay the adult price. <br>– Children 0–6 are listed as **"price to be confirmed by staff"** and are not in the total. <br>Add-ons are added at their rate × guests, or × ways for transfers. |
 | **Day Visit** | Day-visit rates by area and visitor group, Malaysian or non-Malaysian. The visit starts and ends on the same day. |
 | **Customised Tour** | Where the area has customised items on the card, the guest builds the tour on the form and it is priced from the CAT A–F rates; a quotation is created with it. See `docs/customised-tours.md`. Elsewhere it is a request for a quotation, which staff then prepare. |
 | **Accommodation Only**, and packages in areas without rate-card prices | Unchanged: the existing package or accommodation price, plus 6% SST. |

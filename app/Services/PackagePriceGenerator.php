@@ -25,6 +25,13 @@ use Illuminate\Support\Facades\DB;
  * such as 379.575 rounds to 379.58 and never to 379.57 because of binary
  * representation.
  *
+ * Published prices: an area whose rate card gives final per-person package
+ * prices (Maliau Basin, Imbak Canyon) has them in published_package_rates.
+ * For such an area the formula is not used: the published price is the
+ * subtotal before tax, SST is added at the card's rate, and the card's
+ * tourism tax per night is added for international guests where the row
+ * says it applies. See docs/visitor-rates.md.
+ *
  * Manual overrides (manual_override_total / override_reason) are kept when
  * prices are regenerated. Rows for room types or stay durations that are no
  * longer active are removed, so a booking can never be priced from them.
@@ -71,7 +78,11 @@ class PackagePriceGenerator
 
         $rows = [];
         $now = now();
-        foreach (self::MARKETS as $market) {
+        $published = DB::table('published_package_rates')->where('rate_card_id', $rateCardId)->where('conservation_area_id', $areaId)->get();
+        if ($published->isNotEmpty()) {
+            $rows = $this->publishedRows($rateCardId, $areaId, $published, $rooms, $durations, $sstPct, $ttxPerNight, $now);
+        }
+        foreach ($published->isNotEmpty() ? [] : self::MARKETS as $market) {
             foreach ($rooms as $room) {
                 foreach ($durations as $dur) {
                     $n = (int) $dur->nights;
@@ -174,6 +185,52 @@ class PackagePriceGenerator
         });
 
         return ['count' => count($rows), 'changes' => $changes];
+    }
+
+    /**
+     * Rows for an area priced from published per-person prices: price before
+     * tax + SST, + tourism tax per night for international guests where it applies.
+     */
+    private function publishedRows(int $rateCardId, int $areaId, $published, $rooms, $durations, int $sstPct, int $ttxPerNight, $now): array
+    {
+        $roomIds = $rooms->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $nights = $durations->pluck('nights', 'id')->map(fn ($n) => (int) $n)->all();
+        $rows = [];
+        foreach ($published as $p) {
+            if (! in_array((int) $p->rate_room_type_id, $roomIds, true) || ! isset($nights[$p->stay_duration_id])) {
+                continue;
+            }
+            $price = $this->toCents($this->units($p->price), self::SCALE);
+            $sst = $this->roundHalfUp($price * $sstPct, 100 * self::SCALE);
+            $ttx = $p->market === 'INTL' && $p->add_tourism_tax ? intdiv($ttxPerNight, 100) * $nights[$p->stay_duration_id] : 0;
+            $rows[] = [
+                'rate_card_id' => $rateCardId,
+                'conservation_area_id' => $areaId,
+                'market' => $p->market,
+                'rate_room_type_id' => (int) $p->rate_room_type_id,
+                'stay_duration_id' => (int) $p->stay_duration_id,
+                'occupancy' => $p->occupancy,
+                'compulsory_fee' => '0.00',
+                'experience_amount' => '0.00',
+                'room_amount' => '0.00',
+                'subtotal' => $this->money($price),
+                'subtotal_rounded' => $this->money($price),
+                'sst_amount' => $this->money($sst),
+                'ttx_amount' => $this->money($ttx),
+                'final_total' => $this->money($price + $sst + $ttx),
+                'generated_at' => $now,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /** Areas of a card whose package prices are generated: formula components or published prices. */
+    public static function pricedAreas(int $rateCardId)
+    {
+        return DB::table('package_components')->where('rate_card_id', $rateCardId)->distinct()->pluck('conservation_area_id')
+            ->merge(DB::table('published_package_rates')->where('rate_card_id', $rateCardId)->distinct()->pluck('conservation_area_id'))
+            ->map(fn ($id) => (int) $id)->unique()->values();
     }
 
     /** Most specific rate wins: (room + duration) > room > duration > general. Returns units. */

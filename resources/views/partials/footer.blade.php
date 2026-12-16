@@ -70,6 +70,7 @@
         <div class="border-t border-white/10 mt-10 pt-6 text-sm text-forest-100/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <p>&copy; {{ date('Y') }} {{ config('site.company.name') }} (Co. No.: {{ config('site.company.registration') }}), a Yayasan Sabah company. All rights reserved.</p>
             <span class="flex gap-5">
+                <a href="{{ route('filming') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Filming &amp; Photography</a>
                 <a href="{{ route('privacy') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Privacy Notice</a>
                 <a href="{{ route('credits') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Photo credits</a>
             </span>

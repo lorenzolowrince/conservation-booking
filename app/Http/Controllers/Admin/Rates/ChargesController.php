@@ -43,7 +43,7 @@ class ChargesController extends RatesController
 
         if ($request->boolean('regenerate')) {
             $changes = [];
-            $areas = PackageComponent::where('rate_card_id', $card->id)->distinct()->pluck('conservation_area_id');
+            $areas = \App\Services\PackagePriceGenerator::pricedAreas($card->id);
             foreach ($areas as $areaId) {
                 $changes = array_merge($changes, array_map(
                     fn ($c) => $c + ['conservation_area_id' => $areaId],

@@ -573,7 +573,19 @@
                                                 <option value="2">Return (2 ways)</option>
                                             </select>
                                         </template>
-                                        <template x-if="a.unit !== 'way'">
+                                        <template x-if="a.unit === 'trip'">
+                                            <select :id="`addon_${a.id}`" :name="`addons[${a.id}]`" class="form-input sm:w-40" x-model.number="addons[a.id]">
+                                                <option value="0">Not needed</option>
+                                                <option value="1">Yes, add it</option>
+                                            </select>
+                                        </template>
+                                        <template x-if="a.unit === 'day'">
+                                            <div class="flex items-center gap-2 shrink-0">
+                                                <label :for="`addon_${a.id}`" class="text-xs text-gray-500">Days</label>
+                                                <input type="number" :id="`addon_${a.id}`" :name="`addons[${a.id}]`" x-model.number="addons[a.id]" min="0" :max="nights() + 1" inputmode="numeric" class="form-input w-20 text-center">
+                                            </div>
+                                        </template>
+                                        <template x-if="!['way', 'trip', 'day'].includes(a.unit)">
                                             <div class="flex items-center gap-2 shrink-0">
                                                 <button type="button" @click="bumpAddOn(a, -1)" :disabled="!(addons[a.id] > 0)" class="w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center text-gray-700 hover:border-forest-600 hover:text-forest-700 disabled:opacity-30"
                                                         :aria-label="`Fewer guests: ${a.name}`"><x-icon name="minus" class="w-4 h-4" /></button>
@@ -1386,7 +1398,7 @@ function bookingWizard(initial, catalog, startStep, rates) {
         groupSize() { return this.paxSingle + this.paxTwin + this.paxChild + this.paxInfant; },
         availableAddOns() { return this.rateMode() === 'package' ? (this.card()?.addOns?.[this.areaId] || []) : []; },
         addOnText(a) {
-            const per = a.unit === 'way' ? 'per way' : 'per guest';
+            const per = { way: 'per way', trip: 'per trip, whole group', day: 'per day, whole group' }[a.unit] || 'per guest';
             const rate = a.my === a.intl ? `${this.money(a.my)} ${per}` : `${this.money(a.my)} ${per} Malaysian · ${this.money(a.intl)} non-Malaysian`;
             const rules = [a.minPax && `min. ${a.minPax} guests`, a.maxPax && `max. ${a.maxPax} guests`, a.minDays && `stays of ${a.minDays}+ days`].filter(Boolean);
             return rules.length ? `${rate} · ${rules.join(', ')}` : rate;
@@ -1396,8 +1408,11 @@ function bookingWizard(initial, catalog, startStep, rates) {
             if (!qty) return '';
             const group = this.groupSize();
             const days = this.nights() + 1;
-            if (a.unit === 'way') {
+            if (['way', 'trip', 'day'].includes(a.unit)) {
+                if (a.unit === 'day' && this.nights() && qty > days) return `${a.name}: no more than the ${days} days of your stay.`;
+                if (a.unit === 'day' && a.minDays && qty < a.minDays) return `${a.name} is booked for at least ${a.minDays} days.`;
                 if (a.maxPax && group > a.maxPax) return `${a.name} takes at most ${a.maxPax} guests; your group has ${group}.`;
+                if (a.unit !== 'way' && a.minPax && group < a.minPax) return `${a.name} needs a group of at least ${a.minPax} guests.`;
             } else {
                 if (qty > group) return `${a.name}: no more than the ${group} guests in your group.`;
                 if (a.minPax && qty < a.minPax) return `${a.name} needs at least ${a.minPax} guests.`;

@@ -41,6 +41,7 @@ class RateCardCloner
             ]);
             $this->copy('package_components', $source, $card);
             $this->copy('child_room_rules', $source, $card);
+            $this->copy('published_package_rates', $source, $card, fn ($r) => ['price' => $up($r->price)]);
             $this->copy('add_on_items', $source, $card, fn ($r) => [
                 'malaysian_rate' => $up($r->malaysian_rate),
                 'non_malaysian_rate' => $up($r->non_malaysian_rate),
@@ -61,7 +62,7 @@ class RateCardCloner
                 }
             }
 
-            $areas = DB::table('package_components')->where('rate_card_id', $card->id)->distinct()->pluck('conservation_area_id');
+            $areas = PackagePriceGenerator::pricedAreas($card->id);
             foreach ($areas as $areaId) {
                 $this->generator->generate($card->id, $areaId);
             }

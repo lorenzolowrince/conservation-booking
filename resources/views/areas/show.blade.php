@@ -365,6 +365,8 @@
 </section>
 @endif
 
+@include('partials.terms.area')
+
 {{-- Related areas --}}
 @if($related->isNotEmpty())
 <section class="defer-render section bg-canvas border-t border-gray-200/80" aria-labelledby="related-heading">

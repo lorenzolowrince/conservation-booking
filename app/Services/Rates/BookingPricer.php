@@ -290,12 +290,24 @@ class BookingPricer
         foreach ($requested as $id => $qty) {
             $item = $items->get($id) ?? $this->fail("addons.$id", 'That add-on is not offered for these dates.');
             $key = "addons.$id";
-            if ($item->unit === 'way') {
-                if ($qty > 2) {
-                    $this->fail($key, "{$item->name}: choose one way or return (2 ways).");
+            if (in_array($item->unit, ['way', 'trip', 'day'], true)) {
+                // Priced for the whole group: ways (1 or 2), one trip, or a number of days.
+                $most = match ($item->unit) { 'way' => 2, 'trip' => 1, 'day' => $days };
+                if ($qty > $most) {
+                    $this->fail($key, match ($item->unit) {
+                        'way' => "{$item->name}: choose one way or return (2 ways).",
+                        'trip' => "{$item->name} is booked once for the group.",
+                        'day' => "{$item->name}: no more than the {$days} days of your stay.",
+                    });
+                }
+                if ($item->unit === 'day' && $item->min_days && $qty < $item->min_days) {
+                    $this->fail($key, "{$item->name} is booked for at least {$item->min_days} days.");
                 }
                 if ($item->max_pax && $group > $item->max_pax) {
                     $this->fail($key, "{$item->name} takes at most {$item->max_pax} guests; your group has {$group}.");
+                }
+                if ($item->unit !== 'way' && $item->min_pax && $group < $item->min_pax) {
+                    $this->fail($key, "{$item->name} needs a group of at least {$item->min_pax} guests.");
                 }
             } else {
                 if ($qty > $group) {
@@ -314,7 +326,7 @@ class BookingPricer
 
             $unit = Money::cents($foreign ? $item->non_malaysian_rate : $item->malaysian_rate);
             $lines[] = [
-                'kind' => BookingPriceLine::ADDON, 'description' => $item->name . ($item->unit === 'way' ? ' (per way)' : ' (per guest)'),
+                'kind' => BookingPriceLine::ADDON, 'description' => $item->name . match ($item->unit) { 'way' => ' (per way)', 'trip' => ' (per trip)', 'day' => ' (per day)', default => ' (per guest)' },
                 'add_on_item_id' => $item->id, 'qty' => $qty, 'unit' => $unit, 'amount' => $unit * $qty, 'tax' => 0,
             ];
         }

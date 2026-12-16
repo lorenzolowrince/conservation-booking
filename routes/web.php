@@ -72,6 +72,7 @@ Route::prefix('complaints')->name('grievance.')->middleware('system.available:pu
     Route::get('/submitted', [GrievanceController::class, 'submitted'])->name('submitted');
 });
 Route::get('/privacy', [GrievanceController::class, 'privacy'])->name('privacy');
+Route::view('/filming-photography', 'filming')->name('filming');
 
 // Conservation Areas
 Route::prefix('areas')->name('areas.')->group(function () {
