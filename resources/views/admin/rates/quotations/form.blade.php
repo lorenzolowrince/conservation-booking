@@ -20,6 +20,7 @@
         'adults' => (int) old('adults', $quotation->adults),
         'children' => (int) old('children', $quotation->children),
         'intlPax' => old('intl_pax', $quotation->intl_pax ?? ''),
+        'rooms' => old('ttx_rooms', $quotation->ttx_rooms ?? ''),
         'guides' => old('guides', $editing ? $quotation->guides : ''),
         'discount' => old('discount_amount', $editing ? (float) $quotation->discount_amount : ''),
         'deposit' => old('deposit', $editing ? (float) $quotation->deposit : ''),
@@ -74,7 +75,10 @@
                 <input id="children" name="children" type="number" min="0" max="999" required class="form-input" x-model.number="children"></div>
             <div><label class="form-label" for="intl_pax">International guests</label>
                 <input id="intl_pax" name="intl_pax" type="number" min="0" max="999" class="form-input" x-model="intlPax" :placeholder="isForeign() ? pax() : 0">
-                <p class="form-hint">Tourism tax: RM<span x-text="ttx"></span> × nights × international guests. Blank = <span x-text="isForeign() ? 'everyone (foreign category)' : 'none'"></span>.</p></div>
+                <p class="form-hint">Blank = <span x-text="isForeign() ? 'everyone (foreign category)' : 'none'"></span>.</p></div>
+            <div><label class="form-label" for="ttx_rooms">Rooms for international guests</label>
+                <input id="ttx_rooms" name="ttx_rooms" type="number" min="0" max="999" class="form-input" x-model="rooms" :placeholder="autoRooms()" :disabled="!intl()">
+                <p class="form-hint">Tourism tax: RM<span x-text="ttx"></span> × nights × rooms. Blank = two to a room (<span x-text="autoRooms()"></span>).</p></div>
             <div><label class="form-label" for="guides">Guides</label>
                 <input id="guides" name="guides" type="number" min="0" max="999" class="form-input" x-model="guides" :placeholder="autoGuides()">
                 <p class="form-hint">Blank = 1 per 6 visitors (<span x-text="autoGuides()"></span>).</p></div>
@@ -189,6 +193,12 @@
             },
             pax() { return (this.adults || 0) + (this.children || 0); },
             autoGuides() { return Math.ceil(this.pax() / 6); },
+            intl() { return this.intlPax === '' || this.intlPax === null ? (this.isForeign() ? this.pax() : 0) : Math.min(parseInt(this.intlPax) || 0, this.pax()); },
+            autoRooms() { return Math.ceil(this.intl() / 2); },
+            ttxRooms() {
+                const intl = this.intl(); if (!intl) return 0;
+                return Math.min(this.rooms === '' || this.rooms === null ? this.autoRooms() : (parseInt(this.rooms) || 0), intl);
+            },
             isForeign() { return this.categories.find(c => c.id === this.category)?.market === 'INTL'; },
             sections() { return [...new Set(this.items.map(i => i.section))]; },
             rateOf(item, category = null) { const r = item.rates[category || this.category]; return r === undefined ? null : parseFloat(r); },
@@ -207,8 +217,7 @@
                 const admin = this.pct(net, this.adminPct);
                 const beforeSst = net + admin;
                 const sst = this.pct(beforeSst, this.sstPct);
-                const intl = this.intlPax === '' || this.intlPax === null ? (this.isForeign() ? this.pax() : 0) : Math.min(parseInt(this.intlPax) || 0, this.pax());
-                const ttx = this.cents(this.ttx) * this.nights() * intl;
+                const ttx = this.cents(this.ttx) * this.nights() * this.ttxRooms();
                 return { subtotal, admin, beforeSst, sst, ttx, total: beforeSst + sst + ttx };
             },
         };

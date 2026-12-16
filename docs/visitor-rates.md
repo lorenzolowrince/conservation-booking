@@ -237,6 +237,11 @@ Tours built on the booking form create their quotation automatically; see
    the chosen category.
 3. **Adjust the total:** apply a discount (with a reference), the admin charge
    and SST from the card, tourism tax for international groups, and a deposit.
+   Tourism tax is per room per night: *Rooms for international guests*
+   (blank = two to a room, never more than one room each) × nights × the
+   card's rate. Customised tours built online ask the same question when the
+   group has international guests and chooses accommodation; with no
+   accommodation there is no tourism tax.
 4. **Save:** the quotation is numbered `QT-YYYY-0001`. Its rates and totals
    are copied onto it, so later rate changes do not alter it.
 5. **Send:** use *Print* and "Save as PDF" in the browser to send it.

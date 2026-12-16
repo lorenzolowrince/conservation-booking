@@ -11,7 +11,7 @@ use App\Support\Money;
  *   + admin charge        = (subtotal - discount) x admin%
  *   = total before SST
  *   + SST                 = total before SST x sst%
- *   + TTX                 = foreign categories only: per night x nights x pax
+ *   + TTX                 = international guests only: per room per night x nights x rooms
  *   = total
  *   - deposit             = balance payable
  * Every step rounds half-up to 2 decimals.
@@ -19,11 +19,13 @@ use App\Support\Money;
 class QuotationCalculator
 {
     /**
+     * $rooms: the rooms the international guests use (tourism tax is per room).
+     *
      * @param  list<array{qty: mixed, rate: mixed}>  $lines
      * @return array{lines: list<string>, subtotal: string, admin_charge: string, total_before_sst: string,
      *               sst_amount: string, ttx_amount: string, total: string, balance: string}
      */
-    public function calculate(array $lines, $discount, $adminPct, $sstPct, $ttxPerNight, int $nights, int $pax, bool $foreign, $deposit): array
+    public function calculate(array $lines, $discount, $adminPct, $sstPct, $ttxPerNight, int $nights, int $rooms, bool $foreign, $deposit): array
     {
         $amounts = [];
         $subtotal = 0;
@@ -38,7 +40,7 @@ class QuotationCalculator
         $admin = Money::percentOf($net, $adminPct);
         $beforeSst = $net + $admin;
         $sst = Money::percentOf($beforeSst, $sstPct);
-        $ttx = $foreign ? Money::cents($ttxPerNight) * $nights * $pax : 0;
+        $ttx = $foreign ? Money::cents($ttxPerNight) * $nights * $rooms : 0;
         $total = $beforeSst + $sst + $ttx;
 
         return [

@@ -138,6 +138,7 @@ class QuotationController extends RatesController
             'adults' => ['required', 'integer', 'min:0', 'max:999'],
             'children' => ['required', 'integer', 'min:0', 'max:999'],
             'intl_pax' => ['nullable', 'integer', 'min:0', 'max:999'],
+            'ttx_rooms' => ['nullable', 'integer', 'min:0', 'max:999'],
             'guides' => ['nullable', 'integer', 'min:0', 'max:999'],
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.customised_item_id' => ['required', 'integer'],
@@ -152,7 +153,7 @@ class QuotationController extends RatesController
             'lines.required' => 'Add at least one item.',
             'discount_reference.required_unless' => 'A discount needs the official letter reference.',
             'booking_ref.exists' => 'No booking has that reference.',
-        ], ['lines.*.qty' => 'quantity', 'visitor_category_id' => 'visitor category', 'intl_pax' => 'international guests']);
+        ], ['lines.*.qty' => 'quantity', 'visitor_category_id' => 'visitor category', 'intl_pax' => 'international guests', 'ttx_rooms' => 'rooms']);
 
         $pax = (int) $data['adults'] + (int) $data['children'];
         if ($pax < 1) {
@@ -185,8 +186,10 @@ class QuotationController extends RatesController
         $deposit = $data['deposit'] ?? 0;
         // Tourism tax: the international guests (blank: everyone, when the category is foreign).
         $intl = isset($data['intl_pax']) ? min((int) $data['intl_pax'], $pax) : ($category->market === 'INTL' ? $pax : 0);
+        // Tourism tax is per room: the rooms they use (blank: two to a room), never more than one each.
+        $rooms = $intl > 0 ? min(isset($data['ttx_rooms']) ? (int) $data['ttx_rooms'] : (int) ceil($intl / 2), $intl) : 0;
         $t = $calculator->calculate($lines, $discount, $card->admin_charge_pct, $card->sst_pct,
-            $card->ttx_per_night_intl, $nights, $intl, $intl > 0, $deposit);
+            $card->ttx_per_night_intl, $nights, $rooms, $intl > 0, $deposit);
 
         // Compulsory fees and direct costs are never discounted (Customized Tour sheet).
         $discountable = 0;
@@ -200,7 +203,7 @@ class QuotationController extends RatesController
                 .', the total of the items that can be discounted (compulsory fees and direct costs cannot).']);
         }
 
-        DB::transaction(function () use ($quotation, $data, $card, $category, $lines, $t, $nights, $pax, $discount, $deposit) {
+        DB::transaction(function () use ($quotation, $data, $card, $category, $lines, $t, $nights, $pax, $rooms, $discount, $deposit) {
             $quotation->fill([
                 'rate_card_id' => $card->id,
                 'conservation_area_id' => $data['area'],
@@ -217,6 +220,7 @@ class QuotationController extends RatesController
                 'adults' => $data['adults'],
                 'children' => $data['children'],
                 'intl_pax' => $data['intl_pax'] ?? null,
+                'ttx_rooms' => $rooms ?: null,
                 'guides' => $data['guides'] ?? (int) ceil($pax / 6),
                 'subtotal' => $t['subtotal'],
                 'discount_amount' => Money::normalize($discount) ?? '0.00',

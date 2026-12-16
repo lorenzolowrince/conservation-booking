@@ -45,6 +45,7 @@
                 ])->all(),
             'accommodation_item_id' => (string) old('tour.accommodation_item_id', ''),
             'units' => max(1, min(200, (int) old('tour.units', 1))),
+            'rooms' => old('tour.rooms') === null || old('tour.rooms') === '' ? '' : max(1, min(200, (int) old('tour.rooms'))),
             'extras' => (object) collect(old('tour.extras', []))->map(fn($v) => $count($v, 200))->all(),
             'meals' => (object) collect(old('tour.meals', []))->map(fn($v) => array_values(array_intersect(['B', 'L', 'D', 'TEA', 'OWN'], (array) $v)))->all(),
             'guide_item_id' => (string) old('tour.guide_item_id', ''),
@@ -1301,6 +1302,13 @@ function bookingWizard(initial, catalog, startStep, rates) {
             if (!ok(this.tour.guide_item_id, 'GUIDE')) this.tour.guide_item_id = '';
             if (!this.tour.guide_item_id && this.readyGuests().length) this.tour.guide_item_id = String(this.tourItems('GUIDE')[0]?.id || '');
         },
+        taxRoomsShown() { return !!this.lodging() && this.guestSummary().international > 0; },
+        autoTaxRooms() { return Math.ceil(this.guestSummary().international / 2); },
+        bumpTaxRooms(delta) {
+            const most = this.guestSummary().international;
+            const now = this.tour.rooms === '' ? this.autoTaxRooms() : (parseInt(this.tour.rooms) || 0);
+            this.tour.rooms = Math.min(most, Math.max(1, now + delta));
+        },
         bumpTour(key, delta, min = 0) { this.tour[key] = Math.min(200, Math.max(min, (parseInt(this.tour[key]) || 0) + delta)); },
         bumpTourMap(map, id, delta) { this.tour[map][id] = Math.min(map === 'items' ? 999 : 200, Math.max(0, (parseInt(this.tour[map][id]) || 0) + delta)); },
         guidesNeeded() { const pax = this.tour.guests.length; return pax > 0 ? Math.ceil(pax / this.rates.paxPerGuide) : 0; },
@@ -1347,6 +1355,7 @@ function bookingWizard(initial, catalog, startStep, rates) {
             }
             if (this.tour.accommodation_item_id && this.nights() < 1) return 'Accommodation needs at least one night. Choose a later departure date, or no accommodation.';
             if (this.lodging() && this.lodging().basis !== 'PER_PERSON_NIGHT' && !(this.tour.units >= 1)) return 'Enter how many rooms you need.';
+            if (this.taxRoomsShown() && this.tour.rooms !== '' && !(this.tour.rooms >= 1 && this.tour.rooms <= this.guestSummary().international)) return `Enter how many rooms your international guests need: 1 to ${this.guestSummary().international}.`;
             if (this.tourItems('GUIDE').length && !this.tour.guide_item_id) return 'Please choose the type of guide.';
             return '';
         },

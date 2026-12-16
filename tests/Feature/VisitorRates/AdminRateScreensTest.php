@@ -504,17 +504,41 @@ class AdminRateScreensTest extends TestCase
         $this->assertSame('QT-2026-0001', $q->quotation_no);
         $this->assertSame([2, 1], [$q->nights, $q->guides]);
         $this->assertSame(
-            ['990.00', '90.00', '45.00', '945.00', '75.60', '100.00', '1120.60', '1020.60'],
+            // Tourism tax per room: 5 international guests, blank rooms = 3 (two to a room) x 2 nights x RM10.
+            ['990.00', '90.00', '45.00', '945.00', '75.60', '60.00', '1080.60', '980.60'],
             [$q->subtotal, $q->discount_amount, $q->admin_charge, $q->total_before_sst, $q->sst_amount, $q->ttx_amount, $q->total, $q->balance],
         );
         $this->assertSame(['270.00', '540.00'], [$q->lines[0]->rate, $q->lines[0]->amount]);
 
-        $this->get(route('admin.rates.quotations.show', $q))->assertOk()->assertSee('1,120.60');
+        $this->assertSame(3, $q->ttx_rooms);
+        $this->get(route('admin.rates.quotations.show', $q))->assertOk()->assertSee('1,080.60')->assertSee('3 rooms × 2 nights');
         $this->get(route('admin.rates.quotations.show', [$q, 'print' => 1]))->assertOk()->assertSee('Balance payable');
 
         // A later rate change does not alter the saved quotation.
         CustomisedItemRate::where('customised_item_id', $item('Superior Deluxe'))->update(['rate' => 999]);
-        $this->assertSame('1120.60', $q->fresh()->total);
+        $this->assertSame('1080.60', $q->fresh()->total);
+    }
+
+    public function test_quotation_tourism_tax_uses_the_rooms_entered(): void
+    {
+        $catD = VisitorCategory::where('code', 'CAT_D')->value('id');
+        $item = CustomisedItem::where('rate_card_id', $this->active->id)->where('name', 'Breakfast')->value('id');
+        $post = fn (array $extra) => $this->actingAs($this->admin)->post(route('admin.rates.quotations.store'), $extra + [
+            'card' => $this->active->id, 'area' => $this->danum->id, 'client_name' => 'Rooms test',
+            'arrival_date' => '2026-03-01', 'departure_date' => '2026-03-04',
+            'visitor_category_id' => $catD, 'adults' => 4, 'children' => 0,
+            'lines' => [['customised_item_id' => $item, 'qty' => 1]],
+        ]);
+
+        // 4 guests in 4 rooms x 3 nights x RM10.
+        $post(['ttx_rooms' => 4])->assertRedirect();
+        $this->assertSame(['120.00', 4], [Quotation::latest('id')->first()->ttx_amount, Quotation::latest('id')->first()->ttx_rooms]);
+        // Never more rooms than international guests.
+        $post(['ttx_rooms' => 9])->assertRedirect();
+        $this->assertSame('120.00', Quotation::latest('id')->first()->ttx_amount);
+        // No international guests: no tourism tax.
+        $post(['ttx_rooms' => 2, 'intl_pax' => 0])->assertRedirect();
+        $this->assertSame(['0.00', null], [Quotation::latest('id')->first()->ttx_amount, Quotation::latest('id')->first()->ttx_rooms]);
     }
 
     public function test_quotation_validation(): void

@@ -12,7 +12,7 @@ class Quotation extends Model
         'quotation_no', 'rate_card_id', 'conservation_area_id', 'booking_id',
         'client_name', 'contact_name', 'contact_phone', 'contact_email',
         'arrival_date', 'departure_date', 'nights', 'visitor_type', 'visitor_category_id',
-        'adults', 'children', 'intl_pax', 'guides', 'subtotal', 'discount_amount', 'discount_reference',
+        'adults', 'children', 'intl_pax', 'ttx_rooms', 'guides', 'subtotal', 'discount_amount', 'discount_reference',
         'admin_charge_pct', 'admin_charge', 'total_before_sst', 'sst_pct', 'sst_amount',
         'ttx_amount', 'total', 'deposit', 'balance', 'notes', 'created_by',
     ];

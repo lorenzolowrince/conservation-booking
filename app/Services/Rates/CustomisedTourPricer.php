@@ -264,11 +264,20 @@ class CustomisedTourPricer
             $this->fail('tour', 'Choose at least one item for your tour.');
         }
 
-        // Tourism tax: international guests only.
+        // Tourism tax: international guests only, per room per night, when the
+        // tour includes accommodation. Rooms default to two guests to a room.
         $intl = $summary['international'];
+        $rooms = 0;
+        if ($lodging && $intl > 0) {
+            $rooms = ($tour['rooms'] ?? '') === '' || $tour['rooms'] === null ? (int) ceil($intl / 2) : (int) $tour['rooms'];
+            if ($rooms < 1 || $rooms > $intl) {
+                $this->fail('tour.rooms', 'Enter how many rooms your international guests need: 1 to '.$intl.'.');
+            }
+            $config['rooms'] = $rooms;
+        }
         $totals = $this->calculator->calculate(
             array_map(fn ($l) => ['qty' => $l['qty'], 'rate' => $l['rate']], $lines),
-            0, $card->admin_charge_pct, $card->sst_pct, $card->ttx_per_night_intl, $nights, $intl, $intl > 0, 0,
+            0, $card->admin_charge_pct, $card->sst_pct, $card->ttx_per_night_intl, $nights, $rooms, $rooms > 0, 0,
         );
 
         // The quotation's main category: the group's highest (foreign adults before local, adults before children).
@@ -336,6 +345,7 @@ class CustomisedTourPricer
             'adults' => $priced['summary']['adults'],
             'children' => $priced['summary']['children'],
             'intl_pax' => $priced['summary']['international'],
+            'ttx_rooms' => $priced['config']['rooms'] ?? null,
             'guides' => $priced['guides'],
             'subtotal' => $t['subtotal'],
             'discount_amount' => '0.00',

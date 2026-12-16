@@ -43,6 +43,17 @@
                 </div>
             </div>
             <p x-show="lodging() && lodging().basis === 'PER_PERSON_NIGHT'" class="text-sm text-gray-600 self-center">Charged per guest, per night.</p>
+            <div x-show="taxRoomsShown()" class="flex items-center justify-between rounded-2xl border border-gray-200 px-4 py-3">
+                <div>
+                    <label for="tour_rooms" class="font-semibold text-gray-900 text-sm">Rooms for international guests</label>
+                    <div class="text-xs text-gray-500">For tourism tax, charged per room per night. Leave blank for two to a room.</div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" @click="bumpTaxRooms(-1)" class="{{ $btn }}" aria-label="Fewer rooms"><x-icon name="minus" class="w-4 h-4" /></button>
+                    <input type="number" id="tour_rooms" name="tour[rooms]" x-model="tour.rooms" :placeholder="autoTaxRooms()" min="1" :max="guestSummary().international" inputmode="numeric" class="{{ $num }}" :disabled="!taxRoomsShown()">
+                    <button type="button" @click="bumpTaxRooms(1)" class="{{ $btn }}" aria-label="More rooms"><x-icon name="plus" class="w-4 h-4" /></button>
+                </div>
+            </div>
         </div>
         <template x-for="i in (lodging() ? tourItems('ACCOMMODATION_EXTRA') : [])" :key="i.id">
             <div class="mt-3 flex items-center justify-between rounded-2xl border border-gray-200 px-4 py-3">

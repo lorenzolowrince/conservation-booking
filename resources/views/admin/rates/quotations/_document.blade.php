@@ -58,7 +58,7 @@
         <div class="flex justify-between py-1 border-t border-gray-200 font-medium"><dt>Total before SST</dt><dd class="tabular-nums">{{ number_format($q->total_before_sst, 2) }}</dd></div>
         <div class="flex justify-between py-1"><dt>SST ({{ rtrim(rtrim($q->sst_pct, '0'), '.') }}%)</dt><dd class="tabular-nums">{{ number_format($q->sst_amount, 2) }}</dd></div>
         @if((float) $q->ttx_amount > 0)
-        <div class="flex justify-between py-1"><dt>Tourism tax</dt><dd class="tabular-nums">{{ number_format($q->ttx_amount, 2) }}</dd></div>
+        <div class="flex justify-between py-1"><dt>Tourism tax @if($q->ttx_rooms)<span class="block text-xs text-gray-500">{{ $q->ttx_rooms }} {{ Str::plural('room', $q->ttx_rooms) }} × {{ $q->nights }} {{ Str::plural('night', $q->nights) }}</span>@endif</dt><dd class="tabular-nums">{{ number_format($q->ttx_amount, 2) }}</dd></div>
         @endif
         <div class="flex justify-between py-2 border-t-2 border-gray-300 text-base font-semibold"><dt>Total</dt><dd class="tabular-nums">RM {{ number_format($q->total, 2) }}</dd></div>
         @if((float) $q->deposit > 0)

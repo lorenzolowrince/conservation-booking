@@ -226,6 +226,23 @@ class CustomisedTourTest extends TestCase
         $this->assertSame('112.00', $booking->priceLines->firstWhere('description', 'Bench Fee (Cat C: 8 guests × 2 nights)')?->amount);
     }
 
+    public function test_international_guests_choose_their_rooms_for_tourism_tax(): void
+    {
+        $guests = [$this->foreigner('1980-07-07', 'RESEARCHER', 'F'), $this->foreigner('1979-08-08', 'RESEARCHER', 'M', 'Japan')];
+        $quote = fn (array $tour) => $this->getJson(route('booking.quote', $this->tour($tour, [], $guests)));
+        $tax = Money::cents($this->card->ttx_per_night_intl) * 2; // per room, 2 nights
+
+        // Blank is two to a room (one room); a second room adds one room's tax.
+        $one = $quote([])->assertOk()->json('tax');
+        $two = $quote(['rooms' => 2])->assertOk()->json('tax');
+        $this->assertSame($tax, (int) round(($two - $one) * 100));
+        $this->assertSame($one, $quote(['rooms' => 1])->json('tax'));
+        $quote(['rooms' => 3])->assertJsonValidationErrors('tour.rooms');
+        // The booking's quotation records the rooms.
+        $this->post(route('booking.store'), $this->tour(['rooms' => 2], [], $guests))->assertSessionHasNoErrors();
+        $this->assertSame([2, Money::format($tax * 2)], [Quotation::sole()->ttx_rooms, Quotation::sole()->ttx_amount]);
+    }
+
     public function test_a_mixed_group_is_priced_guest_by_guest(): void
     {
         $guests = [
@@ -256,9 +273,10 @@ class CustomisedTourTest extends TestCase
         $this->assertSame($this->rate('Deluxe', 'CAT_F'), $line('Deluxe')->unit_price);
         $this->assertSame($this->rate('Ranger', 'CAT_F'), $line('Ranger')->unit_price);
 
-        // Tourism tax for the 2 international guests only, on the quotation.
+        // Tourism tax per room for the 2 international guests only: one room (two to a room) x 2 nights.
         $quotation = Quotation::with('lines')->sole();
-        $this->assertSame(Money::format(Money::cents($this->card->ttx_per_night_intl) * 2 * 2), $quotation->ttx_amount);
+        $this->assertSame(Money::format(Money::cents($this->card->ttx_per_night_intl) * 1 * 2), $quotation->ttx_amount);
+        $this->assertSame(1, $quotation->ttx_rooms);
         $this->assertSame([5, 3, 2], [$quotation->adults, $quotation->children, $quotation->intl_pax]);
         $this->assertSame($this->category('CAT_F'), $quotation->visitor_category_id);
         $this->assertTrue($quotation->lines->contains(fn ($l) => $l->visitor_category_id === $this->category('CAT_A')));
