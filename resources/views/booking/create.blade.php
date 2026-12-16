@@ -289,7 +289,7 @@
                                 @endforeach
                             @endforeach
                             <div x-show="areaId && !areaHas('packages')" x-cloak class="rounded-xl border border-dashed border-gray-300 p-5 text-center text-sm text-gray-500">
-                                No packages are currently offered here. Try <button type="button" class="text-forest-700 font-medium underline" @click="type = 'accommodation_only'; onTypeChange()">accommodation only</button> or a day trip.
+                                No packages are currently offered here. Try a day visit, or contact us to plan your stay.
                             </div>
                         </div>
                         @error('package_id')<p class="form-error">{{ $message }}</p>@enderror

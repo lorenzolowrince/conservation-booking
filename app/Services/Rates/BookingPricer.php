@@ -110,8 +110,9 @@ class BookingPricer
         $codes = $area->bookingTypes->filter(fn ($t) => $t->pivot->is_active)->pluck('code')->all();
 
         // No booking types set up for this area yet: keep the existing choices.
+        $roomsOnly = config('booking.accommodation_only') && $area->accommodationTypes->isNotEmpty();
         if ($codes === []) {
-            return ['package', 'accommodation_only', 'day_trip'];
+            return $roomsOnly ? ['package', 'accommodation_only', 'day_trip'] : ['package', 'day_trip'];
         }
 
         $types = [];
@@ -120,7 +121,7 @@ class BookingPricer
                 $types[] = $type;
             }
         }
-        if ($area->accommodationTypes->isNotEmpty()) {
+        if ($roomsOnly) {
             array_splice($types, in_array('package', $types, true) ? 1 : 0, 0, ['accommodation_only']);
         }
 

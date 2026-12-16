@@ -25,4 +25,11 @@ return [
     /** How long the "view your booking" link in guest emails keeps working. */
     'email_link_days' => (int) env('BOOKING_EMAIL_LINK_DAYS', 365),
 
+    /*
+    | "Accommodation only" bookings (a room without a package). Switched off
+    | on 16 Dec 2026: rooms are booked as part of a package. Existing
+    | bookings of this type are kept and still shown to staff.
+    */
+    'accommodation_only' => (bool) env('BOOKING_ACCOMMODATION_ONLY', false),
+
 ];

@@ -30,6 +30,7 @@ class PaymentReceiptTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['booking.accommodation_only' => true]); // these tests book rooms directly (switched off by default)
         Storage::fake(ReceiptStore::DISK);
         config([
             'payment.bank_name' => 'Test Bank Berhad',

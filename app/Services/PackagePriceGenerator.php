@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\DB;
  *                Child:  per child_room_rules                         x (1 + admin%)
  *   subtotal   = compulsory + experience + room, rounded UP to the nearest round_up_to
  *   sst        = rounded subtotal x sst%
- *   ttx        = INTL only: ttx_per_night_intl x nights
+ *   ttx        = INTL only: ttx_per_night_intl x nights, per room: a single
+ *                guest pays it all, twin sharers half each, a child sharing none
  *   final      = rounded subtotal + sst + ttx
  *
  * Every rounding is half-up to 2 decimals, as Excel does. The arithmetic is
@@ -125,7 +126,8 @@ class PackagePriceGenerator
                         $stepC = intdiv($step, 100);
                         $rounded = $stepC > 0 ? intdiv($sub + $stepC - 1, $stepC) * $stepC : $sub;
                         $sst = $this->roundHalfUp($rounded * $sstPct, 100 * self::SCALE);
-                        $ttx = $market === 'INTL' ? intdiv($ttxPerNight, 100) * $n : 0;
+                        $kidShare = match ($kidRules[$market][$room->id] ?? 'MATTRESS') { 'KID_OWN' => 'SINGLE', 'KID_SHARED' => 'TWIN', default => 'KID' };
+                        $ttx = $market === 'INTL' ? self::roomTaxShare(intdiv($ttxPerNight, 100) * $n, $occ === 'KID' ? $kidShare : $occ) : 0;
 
                         $rows[] = [
                             'rate_card_id' => $rateCardId,
@@ -189,7 +191,8 @@ class PackagePriceGenerator
 
     /**
      * Rows for an area priced from published per-person prices: price before
-     * tax + SST, + tourism tax per night for international guests where it applies.
+     * tax + SST, + the guest's share of the per-room tourism tax for international
+     * guests where it applies.
      */
     private function publishedRows(int $rateCardId, int $areaId, $published, $rooms, $durations, int $sstPct, int $ttxPerNight, $now): array
     {
@@ -202,7 +205,8 @@ class PackagePriceGenerator
             }
             $price = $this->toCents($this->units($p->price), self::SCALE);
             $sst = $this->roundHalfUp($price * $sstPct, 100 * self::SCALE);
-            $ttx = $p->market === 'INTL' && $p->add_tourism_tax ? intdiv($ttxPerNight, 100) * $nights[$p->stay_duration_id] : 0;
+            $ttx = $p->market === 'INTL' && $p->add_tourism_tax
+                ? self::roomTaxShare(intdiv($ttxPerNight, 100) * $nights[$p->stay_duration_id], $p->occupancy) : 0;
             $rows[] = [
                 'rate_card_id' => $rateCardId,
                 'conservation_area_id' => $areaId,
@@ -223,6 +227,20 @@ class PackagePriceGenerator
         }
 
         return $rows;
+    }
+
+    /**
+     * One guest's share of the tourism tax, which is charged per room per
+     * night (cents): a guest alone pays the room's tax, two sharing a room pay
+     * half each, and a child sharing the adults' room pays none.
+     */
+    public static function roomTaxShare(int $roomTax, string $occupancy): int
+    {
+        return match ($occupancy) {
+            'SINGLE' => $roomTax,
+            'TWIN' => intdiv($roomTax + 1, 2),
+            default => 0,
+        };
     }
 
     /** Areas of a card whose package prices are generated: formula components or published prices. */

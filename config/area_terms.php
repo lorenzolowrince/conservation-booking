@@ -20,6 +20,8 @@ $na = null;
 return [
     'policies' => [
         'MBCA' => ['payment', 'booking', 'insurance'],
+        'ICCA' => ['payment'],
+        'DVCA' => ['payment'],
     ],
 
     'payment' => [

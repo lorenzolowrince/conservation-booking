@@ -74,9 +74,12 @@ class PublishedRatesTest extends TestCase
         // Maliau Master Room 3D2N single, Malaysian: 2,050 + 8% SST.
         $p = $price($this->maliau, 'LOCAL', 'MASTER', 'SINGLE');
         $this->assertEquals([2050, 164, 0, 2214], [(float) $p->subtotal, (float) $p->sst_amount, (float) $p->ttx_amount, (float) $p->final_total]);
-        // Non-Malaysian adds tourism tax RM10 x 2 nights at Maliau.
+        // Non-Malaysian alone in the room adds tourism tax RM10 x 2 nights at Maliau.
         $p = $price($this->maliau, 'INTL', 'MASTER', 'SINGLE');
         $this->assertEquals([2450, 196, 20, 2666], [(float) $p->subtotal, (float) $p->sst_amount, (float) $p->ttx_amount, (float) $p->final_total]);
+        // Tourism tax is per room: two sharing pay half each, a child sharing pays none.
+        $this->assertEquals(10, (float) $price($this->maliau, 'INTL', 'MASTER', 'TWIN')->ttx_amount);
+        $this->assertEquals(0, (float) $price($this->maliau, 'INTL', 'MASTER', 'KID')->ttx_amount);
         // The Imbak card has no tourism tax.
         $p = $price($this->imbak, 'INTL', 'CAMP', 'SINGLE');
         $this->assertEquals([1082, 86.56, 0, 1168.56], [(float) $p->subtotal, (float) $p->sst_amount, (float) $p->ttx_amount, (float) $p->final_total]);

@@ -31,7 +31,7 @@
                 <div>
                     <label class="form-label">Booking Type <span class="text-red-500">*</span></label>
                     <select name="booking_type" x-model="bookingType" class="form-input" required>
-                        @foreach(['package' => 'Package Tour', 'accommodation_only' => 'Accommodation Only', 'day_trip' => 'Day Visit', 'customised' => 'Customised Tour (quotation)'] as $value => $label)
+                        @foreach(['package' => 'Package Tour', 'day_trip' => 'Day Visit', 'customised' => 'Customised Tour (quotation)'] as $value => $label)
                         <option value="{{ $value }}" x-show="offers('{{ $value }}')" :disabled="!offers('{{ $value }}')">{{ $label }}</option>
                         @endforeach
                     </select>

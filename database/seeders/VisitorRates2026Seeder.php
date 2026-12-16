@@ -170,6 +170,12 @@ class VisitorRates2026Seeder extends Seeder
             'compulsory_fee', 'experience_amount', 'room_amount', 'subtotal', 'subtotal_rounded',
             'sst_amount', 'ttx_amount', 'final_total',
         ])));
+
+        // The workbook charged tourism tax per guest; it is per room (16 Dec 2026),
+        // so the prices are worked out again with the generator.
+        foreach (DB::table('package_prices')->distinct()->get(['rate_card_id', 'conservation_area_id']) as $p) {
+            app(\App\Services\PackagePriceGenerator::class)->generate((int) $p->rate_card_id, (int) $p->conservation_area_id);
+        }
     }
 
     private function insert(string $table, callable $toRow): void

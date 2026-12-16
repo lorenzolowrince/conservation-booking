@@ -52,7 +52,11 @@ class PackagePriceGeneratorTest extends TestCase
             ->sole();
     }
 
-    /** E1: compulsory, experience, room, pre-tax rounded, SST, TTX, final. */
+    /**
+     * E1: compulsory, experience, room, pre-tax rounded, SST, TTX, final. Tourism
+     * tax is per room (the workbook charged it per guest): twin sharers pay half,
+     * a child on a mattress in the adults' room none.
+     */
     public static function excelRows(): array
     {
         return [
@@ -62,8 +66,8 @@ class PackagePriceGeneratorTest extends TestCase
             ['LOCAL', 'HOSTEL', '3D2N', 'SINGLE', '35.00', '1184.40', '197.40', '1420.00', '113.60', '0.00', '1533.60'],
             ['LOCAL', 'TENT', '4D3N', 'KID', '15.00', '1061.55', '37.80', '1120.00', '89.60', '0.00', '1209.60'],
             ['INTL', 'SUPDLX', '3D2N', 'SINGLE', '60.00', '1967.70', '1400.70', '3430.00', '274.40', '20.00', '3724.40'],
-            ['INTL', 'DLX', '4D3N', 'TWIN', '60.00', '2741.55', '782.78', '3590.00', '287.20', '30.00', '3907.20'],
-            ['INTL', 'STD', '5D4N', 'KID', '60.00', '2310.00', '520.80', '2900.00', '232.00', '40.00', '3172.00'],
+            ['INTL', 'DLX', '4D3N', 'TWIN', '60.00', '2741.55', '782.78', '3590.00', '287.20', '15.00', '3892.20'],
+            ['INTL', 'STD', '5D4N', 'KID', '60.00', '2310.00', '520.80', '2900.00', '232.00', '0.00', '3132.00'],
             ['INTL', 'HOSTEL', '3D2N', 'SINGLE', '60.00', '1857.45', '287.70', '2210.00', '176.80', '20.00', '2406.80'],
             ['INTL', 'TENT', '4D3N', 'KID', '60.00', '1778.70', '132.30', '1980.00', '158.40', '30.00', '2168.40'],
         ];

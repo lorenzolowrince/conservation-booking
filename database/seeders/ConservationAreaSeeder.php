@@ -230,6 +230,7 @@ class ConservationAreaSeeder extends Seeder
                     'inclusions' => ['6 nights camp/lodge', 'All meals', 'Expert guides', 'Full trekking kit', 'All park fees', 'Emergency support'],
                     'exclusions' => ['Flights', 'Travel insurance', 'Personal gear', 'Tips'],
                     'sort_order' => 2,
+                    'is_active' => false, // no price on the Maliau rate card
                 ],
             ],
             'ICCA' => [
@@ -310,9 +311,10 @@ class ConservationAreaSeeder extends Seeder
         ];
 
         foreach ($packages[$area->code] ?? [] as $pkg) {
-            Package::create(array_merge($pkg, [
-                'conservation_area_id' => $area->id,
+            Package::create(array_merge([
                 'is_active' => true,
+            ], $pkg, [
+                'conservation_area_id' => $area->id,
             ]));
         }
     }

@@ -86,7 +86,7 @@ bookings for that year.
 | Screen | What it holds |
 |--------|---------------|
 | Rate Cards | List of cards: create, clone, activate, delete drafts. Shows the change log. |
-| Booking Types | Which booking types each area offers: Package Tour, Day Visit, Customised. The booking forms show only these, plus Accommodation Only where the area has accommodation. The homepage "Begin Your Borneo Journey" panel (`resources/views/partials/plan-visit.blade.php`) uses the same list: the visitor picks a destination photo, then one of its booking types, and the booking form opens on the next question (Day Visit and Customised go straight to the dates). |
+| Booking Types | Which booking types each area offers: Package Tour, Day Visit, Customised. The booking forms show only these. Accommodation Only (a room without a package) was switched off on 16 Dec 2026; `BOOKING_ACCOMMODATION_ONLY=true` brings it back, and existing bookings of that type are kept. The homepage "Begin Your Borneo Journey" panel (`resources/views/partials/plan-visit.blade.php`) uses the same list: the visitor picks a destination photo, then one of its booking types, and the booking form opens on the next question (Day Visit and Customised go straight to the dates). |
 | Charges & Tax | Per card: admin charge %, SST %, tourism tax per night for international guests, rounding step, and the transfer schedule note. |
 | Day Visit Rates | Entry rates per area and visitor group: 0–6, 7–12, 13–17, adult 18–59, senior 60+, and Person with Accessibility Needs. Malaysian and non-Malaysian rates. 0.00 means free. You can copy one area's rates to another. |
 | Package Item Rates | The building blocks of package prices: room rates per room type and stay, activity and meal items, and the child room rule. You can raise selected rates by a percentage. |
@@ -108,14 +108,18 @@ room       = single: room rate × nights
              child:  per the child room rule                   × (1 + admin %)
 subtotal   = compulsory + experience + room, rounded UP to the card's rounding step (e.g. RM 10)
 SST        = rounded subtotal × SST %
-tourism    = international guests only: tourism tax per night × nights
+tourism    = international guests only: tourism tax per night × nights, per room:
+             single pays it all, twin sharers half each, a child sharing the
+             room none (a child in their own room pays it all)
 final      = rounded subtotal + SST + tourism tax
 ```
 
 All money is stored as DECIMAL(10,2). Every rounding step is half-up to
 2 decimals, done in whole numbers so the results match Excel exactly. All 78
 package prices in the 2026 workbook are reproduced to the cent (automated
-test).
+test), except that the workbook charged tourism tax per guest: since
+16 Dec 2026 it is per room, so twin and child prices for international guests
+are lower than in the workbook.
 
 ### Published prices (Maliau Basin, Imbak Canyon)
 
@@ -127,7 +131,8 @@ of the formula:
 ```
 subtotal = published price (before tax)
 SST      = subtotal × card SST %
-tourism  = international guests, where the card says so: tourism tax per night × nights
+tourism  = international guests, where the card says so: tourism tax per night × nights,
+           per room (single all, twin half each, child none)
 final    = subtotal + SST + tourism tax
 ```
 
@@ -135,8 +140,7 @@ final    = subtotal + SST + tourism tax
   `App\Services\Rates\PublishedRates` (Maliau Basin and Imbak Canyon 2026
   cards, valid until 31 March 2027, on the 2026 and 2027 cards). Maliau adds
   tourism tax for non-Malaysians; Imbak's card does not mention it.
-- Tourism tax is charged per guest per night, the same rule as Danum Valley,
-  although the cards word it "per room per night".
+- Tourism tax is charged per room per night, as the cards say, for every area.
 - Dormitory and camping prices are per person: sold as single only, with no
   twin or child price.
 - Cloning a card copies the published prices (with the percentage, if any).
@@ -145,7 +149,8 @@ final    = subtotal + SST + tourism tax
 - Maliau's *Lost World of Sabah* trekking packages are priced by group size,
   so they are not bookable online: they are shown on the Maliau page and
   booked by enquiry (`config/area_terms.php`, which also holds the payment and
-  cancellation policy, booking rules, insurance and filming fees).
+  cancellation policy (shown for Maliau, Imbak and Danum), Maliau's booking
+  rules and insurance, and the filming fees).
 
 ### Add-on units
 

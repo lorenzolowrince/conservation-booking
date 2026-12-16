@@ -89,10 +89,10 @@ class BookingRatesTest extends TestCase
             ->assertJsonPath('lines.1.unit_price', 1090.8)
             ->assertJsonPath('lines.2.amount', 180);
 
-        // Non-Malaysian: INTL prices (twin 2968.40, kid 1758.80).
+        // Non-Malaysian: INTL prices, tourism tax per room (twin 2958.40, kid 1738.80).
         $this->getJson(route('booking.quote', ['contact_nationality' => 'British'] + $data))->assertOk()
-            ->assertJsonPath('lines.0.unit_price', 2968.4)
-            ->assertJsonPath('lines.1.unit_price', 1758.8);
+            ->assertJsonPath('lines.0.unit_price', 2958.4)
+            ->assertJsonPath('lines.1.unit_price', 1738.8);
     }
 
     public function test_manual_override_is_the_price_charged(): void
@@ -219,8 +219,18 @@ class BookingRatesTest extends TestCase
 
     public function test_only_booking_types_the_area_offers_are_accepted(): void
     {
-        $this->assertSame(['package', 'accommodation_only', 'customised'],
+        $this->assertSame(['package', 'customised'],
             BookingPricer::offeredTypes($this->danum->load('bookingTypes', 'accommodationTypes')));
+
+        // "Accommodation only" is switched off: rooms are booked as part of a package.
+        $this->post(route('booking.store'), [
+            'conservation_area_id' => $this->danum->id, 'booking_type' => 'accommodation_only',
+            'check_in_date' => '2026-07-10', 'check_out_date' => '2026-07-12', 'num_adults' => 2, 'num_children' => 0,
+            'contact_nationality' => 'Malaysian',
+        ] + $this->contact())->assertSessionHasErrors('booking_type');
+        config(['booking.accommodation_only' => true]);
+        $this->assertSame(['package', 'accommodation_only', 'customised'],
+            BookingPricer::offeredTypes($this->danum->fresh()->load('bookingTypes', 'accommodationTypes')));
 
         $this->post(route('booking.store'), [
             'conservation_area_id' => $this->danum->id, 'booking_type' => 'day_trip',
@@ -264,7 +274,7 @@ class BookingRatesTest extends TestCase
             ->viewData('bookingChoices');
 
         $danum = $choices->firstWhere('slug', $this->danum->slug);
-        $this->assertSame(['package', 'accommodation_only', 'customised'], $danum['types']);
+        $this->assertSame(['package', 'customised'], $danum['types']);
         $this->assertSame($this->danum->location, $danum['location']);
         // The browser gets only what the picker needs, not the area model.
         $this->get(route('home'))->assertDontSee('"area":{', false);

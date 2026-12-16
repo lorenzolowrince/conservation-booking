@@ -12,6 +12,12 @@ class BookingStoreAvailabilityTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['booking.accommodation_only' => true]); // these tests book rooms directly (switched off by default)
+    }
+
     public function test_store_rejects_when_accommodation_over_capacity(): void
     {
         $area = ConservationArea::factory()->create();

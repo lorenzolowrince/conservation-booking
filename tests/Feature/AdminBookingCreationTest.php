@@ -14,6 +14,12 @@ class AdminBookingCreationTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['booking.accommodation_only' => true]); // these tests book rooms directly (switched off by default)
+    }
+
     private function fullUnitAccommodation(): AccommodationType
     {
         $area = ConservationArea::factory()->create();

@@ -25,6 +25,7 @@ class BookingChannelsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['booking.accommodation_only' => true]); // these tests book rooms directly (switched off by default)
         Carbon::setTestNow('2026-06-01 10:00:00');
 
         $this->area = ConservationArea::factory()->create();

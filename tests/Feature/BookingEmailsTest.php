@@ -29,6 +29,7 @@ class BookingEmailsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['booking.accommodation_only' => true]); // these tests book rooms directly (switched off by default)
         $this->area = ConservationArea::factory()->create(['contact_email' => 'danum@example.com']);
         $this->other = ConservationArea::factory()->create();
         $this->acc = AccommodationType::factory()->create([
