@@ -3,9 +3,18 @@
 // Public contact details, shown on the contact page and in the footer.
 return [
     'contact' => [
-        'phone' => '+60 87-870 000',
-        'email' => 'conservation@yayasansabah.org',
-        'address' => 'Wisma Yayasan Sabah, Kota Kinabalu, Sabah, Malaysia',
+        // Main line: the Lahad Datu regional office, which runs reservations.
+        'phone' => '+60 89-880 441',
+        'whatsapp' => '+60 12-348 8437',
+        'email' => 'reservations@borneorefugia.com.my',
+        'address' => 'Level 12, Tun Mustapha Tower, 88400 Kota Kinabalu, Sabah, Malaysia',
+        // Reservation lines by area. The area codes also fill each area's
+        // contact phone (Admin > Areas) when it has none.
+        'reservations' => [
+            ['areas' => 'Danum Valley, INFAPRO & Langom', 'codes' => ['DVCA', 'INFAPRO', 'LANGOM'], 'phone' => '+60 12-348 8437'],
+            ['areas' => 'Maliau Basin & INIKEA', 'codes' => ['MBCA', 'INIKEA'], 'phone' => '+60 17-348 8435'],
+            ['areas' => 'Imbak Canyon, Taliwas River & Silam Coast', 'codes' => ['ICCA', 'TRCA', 'SCCA'], 'phone' => '+60 17-348 8433'],
+        ],
     ],
 
     // Homepage hero. `photo` is the default background, shipped in
@@ -50,6 +59,7 @@ return [
     'company' => [
         'name' => 'Borneo Refugia Adventure Sdn. Bhd.',
         'short' => 'NeoGia',
+        'registration' => '1127621-T',
         // Website content brief (2026-12-15): footer description and focus areas.
         'description' => 'NeoGia is a conservation-driven company dedicated to safeguarding Sabah’s natural heritage through biodiversity conservation, forest restoration and sustainable nature-based experiences.',
         'focus_areas' => [
@@ -65,14 +75,21 @@ return [
                 'text' => 'A Sabah-based tourism operator with experience in eco-tourism and conservation-related activities.'],
             ['icon' => 'shield', 'value' => '100%', 'label' => 'Owned by Yayasan Sabah',
                 'text' => 'A wholly-owned company of Yayasan Sabah.'],
-            ['icon' => 'location', 'value' => '2', 'label' => 'Operating offices',
-                'text' => 'Headquarters in Kota Kinabalu and a branch office in Lahad Datu, Sabah.'],
+            ['icon' => 'location', 'value' => '3', 'label' => 'Operating offices',
+                'text' => 'Headquarters in Kota Kinabalu and regional offices in Lahad Datu and Tawau, Sabah.'],
             ['icon' => 'globe', 'value' => 'Sabah', 'label' => 'Inbound tour operator',
                 'text' => 'Specialising in eco-tourism, rainforest adventures and conservation-related tourism.'],
         ],
+        // `lines` is the full postal address (Contact page); tel/whatsapp optional.
         'offices' => [
-            ['label' => 'Headquarters', 'city' => 'Kota Kinabalu, Sabah'],
-            ['label' => 'Branch office', 'city' => 'Lahad Datu, Sabah'],
+            ['label' => 'Headquarters', 'city' => 'Kota Kinabalu, Sabah',
+                'lines' => ['Borneo Refugia Adventure Sdn Bhd', 'Level 12, Tun Mustapha Tower', '88400 Kota Kinabalu, Sabah, Malaysia']],
+            ['label' => 'Regional office', 'city' => 'Lahad Datu, Sabah',
+                'lines' => ['Conservation & Environmental Management Division, Yayasan Sabah / Borneo Refugia Adventure Sdn Bhd', 'Block 3, MDLD 3286, Ground Floor, Fajar Centre', 'Lahad Datu, Sabah, Malaysia'],
+                'tel' => '+60 89-880 441', 'whatsapp' => '+60 12-348 8437'],
+            ['label' => 'Regional office', 'city' => 'Tawau, Sabah',
+                'lines' => ['Conservation & Environmental Management Division, Yayasan Sabah / Borneo Refugia Adventure Sdn Bhd', 'TB1882B, Jalan Haji Karim', '91000 Tawau, Sabah, Malaysia'],
+                'tel' => '+60 89-704 214', 'whatsapp' => '+60 14-218 4844'],
         ],
     ],
 

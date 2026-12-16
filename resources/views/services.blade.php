@@ -20,7 +20,7 @@
             <h2 id="partners-heading" class="section-title mt-4">For corporate &amp; institutional partners</h2>
             <div class="mt-5 space-y-4 text-gray-700 leading-relaxed max-w-2xl">
                 <p>{{ $company['short'] }} was established in 2015 and is wholly owned by Yayasan Sabah, whose Conservation Division manages Danum Valley, Maliau Basin, Imbak Canyon and Sabah's other conservation areas.</p>
-                <p>We organise programmes for corporate groups, schools and universities, and research teams, and arrange transport and logistics from our branch office in Lahad Datu.</p>
+                <p>We organise programmes for corporate groups, schools and universities, and research teams, and arrange transport and logistics from our regional office in Lahad Datu.</p>
             </div>
         </div>
         <div class="lg:col-span-5 rounded-2xl bg-white ring-1 ring-gray-200 p-6 sm:p-7">

@@ -55,7 +55,7 @@ class EnquiryTest extends TestCase
         $this->get(route('destinations.show', 'community-based-tourism'))->assertOk()->assertSee('Village life and crafts')->assertSee('Plan Your Journey');
         $this->get(route('services'))->assertOk()->assertSee('Transportation Services')->assertSee('Semporna')->assertSee('Contact Our Team');
         $this->get(route('about'))->assertOk()->assertSee('wholly-owned company of Yayasan Sabah')->assertSee('Lahad Datu');
-        $this->get(route('contact'))->assertOk()->assertSee('Kota Kinabalu')->assertSee(route('enquiry.create'));
+        $this->get(route('contact'))->assertOk()->assertSee('Kota Kinabalu')->assertSee('Tawau')->assertSee('+60 17-348 8435')->assertSee('reservations@borneorefugia.com.my')->assertSee('1127621-T')->assertSee(route('enquiry.create'));
         $this->get(route('areas.show', 'danum-valley'))->assertOk()->assertSee(route('enquiry.create', ['destination' => 'danum-valley']), false);
     }
 
