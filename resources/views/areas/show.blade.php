@@ -139,7 +139,7 @@
             @if($area->accommodationTypes->isNotEmpty())
             <section id="stay" class="scroll-mt-24" aria-labelledby="stay-heading">
                 <h2 id="stay-heading" class="text-2xl font-display font-semibold text-gray-900">Where to stay</h2>
-                <p class="text-gray-600 text-sm mt-2">Room types at {{ $area->short_name }}. Prices are per unit per night.</p>
+                <p class="text-gray-600 text-sm mt-2">Room types at {{ $area->short_name }}. {{ config('booking.accommodation_only') ? 'Prices are per unit per night.' : 'Stays are booked as part of a package or a customised tour.' }}</p>
                 <div class="mt-5 grid sm:grid-cols-2 gap-4">
                     @foreach($area->accommodationTypes as $acc)
                     <article class="card overflow-hidden flex flex-col">
@@ -162,10 +162,14 @@
                             </ul>
                             @endif
                             <div class="mt-auto pt-4 flex items-end justify-between gap-3">
+                                @if(config('booking.accommodation_only'))
                                 <div>
                                     <div class="font-display font-semibold text-2xl text-forest-900 leading-none">RM {{ number_format($acc->price_per_night, 0) }}</div>
                                     <div class="text-gray-500 text-xs mt-1">per night (Malaysian)@if($acc->price_per_night_foreigner) · RM {{ number_format($acc->price_per_night_foreigner, 0) }} non-Malaysian @endif</div>
                                 </div>
+                                @else
+                                <p class="text-sm text-gray-600">{{ $acc->total_units }} {{ \Illuminate\Support\Str::plural(match ($acc->type) { 'hostel', 'dormitory' => 'bed', 'camp', 'camping' => 'place', default => 'room' }, $acc->total_units) }}</p>
+                                @endif
                                 <a href="{{ route('booking.create', ['area' => $area->slug]) }}" class="btn-secondary text-sm px-4 py-2 shrink-0">Book a stay</a>
                             </div>
                         </div>

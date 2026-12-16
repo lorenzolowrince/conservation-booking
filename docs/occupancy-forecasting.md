@@ -22,6 +22,11 @@ Code: `app/Services/Occupancy/` (`RoomNights`, `Forecaster`,
   `single guests + ceil(twin-share guests / 2)`, at least 1
   (`App\Services\Rates\PackageRooms`). Once linked, availability is enforced:
   a full room type refuses new bookings like any other.
+- **Danum Valley** (set up 17 Dec 2026 from the team's list): Superior Deluxe
+  (2 rooms), Deluxe Resthouse (7), Standard Resthouse (11), Hostel (80 beds:
+  Female bed 1-40, Male bed 1-40) and Manggaris Tented Camp (20 hammocks),
+  each linked to its package room type. Tambun Chalet waits for the team to
+  confirm its rooms. Maliau and Imbak package room types are not linked yet.
 
 ## Statuses
 
