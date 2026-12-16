@@ -7,11 +7,15 @@ use App\Services\Rates\BookingPricer;
 use Illuminate\Support\Collection;
 
 /**
- * "Explore Our Destinations" (config/site.php `destinations`), ready for the
- * cards. A destination linked to a conservation area takes its photo, colours
- * and description from the area and opens the area's page; one whose area is
- * inactive or missing is left out. Destinations with no area have their own
- * page at /destinations/{key}.
+ * "Explore Our Destinations", ready for the story layout. In order:
+ *  1. the destinations in config/site.php `destinations` that are linked to a
+ *     conservation area (one whose area is inactive or missing is left out),
+ *  2. every other active conservation area or restoration project, in the
+ *     areas' sort order, so a newly added area shows without editing config,
+ *  3. the destinations with no area (they have their own page at
+ *     /destinations/{key}).
+ * An area destination takes its photo, colours, description, location and
+ * highlights from the area (config values win) and opens the area's page.
  */
 final class Destinations
 {
@@ -24,11 +28,21 @@ final class Destinations
     public static function all(): Collection
     {
         $config = collect(config('site.destinations', []));
-        $areas = ConservationArea::active()->whereIn('slug', $config->pluck('area')->filter())
+        $areas = ConservationArea::active()
             ->with(['bookingTypes', 'accommodationTypes' => fn ($q) => $q->where('is_active', true)])
             ->get()->keyBy('slug');
 
-        return $config->map(function (array $d, string $key) use ($areas) {
+        // Active areas with no config entry: shown as destinations in their own right.
+        $listed = $config->pluck('area')->filter();
+        $extra = $areas->reject(fn ($a) => $listed->contains($a->slug))
+            ->mapWithKeys(fn ($a) => [$a->slug => ['name' => $a->short_name ?: $a->name, 'area' => $a->slug, 'enquiry' => 'conservation_trip']]);
+
+        $ordered = $config->filter(fn ($d) => ! empty($d['area']))
+            ->merge($extra)
+            ->merge($config->filter(fn ($d) => empty($d['area'])));
+
+        return $ordered->map(function (array $d, string $key) use ($areas) {
+            $d += ['area' => null];
             $area = $d['area'] ? $areas->get($d['area']) : null;
             if ($d['area'] && ! $area) {
                 return null;

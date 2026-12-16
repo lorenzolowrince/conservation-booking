@@ -139,7 +139,7 @@
 @include('partials.brasb.glance', ['sectionClass' => 'pt-14 sm:pt-16 bg-canvas'])
 
 {{-- ====================== Explore Our Destinations ====================== --}}
-@include('partials.brasb.destinations', ['destinations' => $destinations, 'moreAreas' => $moreAreas])
+@include('partials.brasb.destinations', ['destinations' => $destinations])
 
 {{-- ============================ Intro + figures ============================ --}}
 <section class="section bg-canvas pt-0 sm:pt-0 lg:pt-0" aria-labelledby="intro-heading">

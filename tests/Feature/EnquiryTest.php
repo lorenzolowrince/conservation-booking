@@ -76,6 +76,29 @@ class EnquiryTest extends TestCase
             ->assertSee('data-story-section', false);
     }
 
+    public function test_every_active_area_is_a_destination_story(): void
+    {
+        $keys = \App\Support\Destinations::all()->pluck('key');
+        $active = ConservationArea::active()->pluck('slug');
+
+        // Listed areas keep their order, the other active areas follow, and places with no area come last.
+        $this->assertSame(['danum-valley', 'maliau-basin', 'imbak-canyon'], $keys->take(3)->all());
+        $this->assertSame('community-based-tourism', $keys->last());
+        $this->assertEmpty($active->diff($keys), 'every active area should be a destination');
+
+        $silam = \App\Support\Destinations::all()->firstWhere('key', 'silam-coast');
+        $this->assertSame(route('areas.show', 'silam-coast'), $silam['href']);
+        $this->assertSame('conservation_trip', $silam['enquiry']);
+
+        $this->get(route('home'))->assertOk()
+            ->assertSee('Discover more<span class="sr-only"> about '.e($silam['name']).'</span>', false)
+            ->assertDontSee('More conservation areas');
+
+        // An area switched off disappears from the stories.
+        ConservationArea::where('slug', 'silam-coast')->update(['is_active' => false]);
+        $this->assertNotContains('silam-coast', \App\Support\Destinations::all()->pluck('key'));
+    }
+
     public function test_kawag_danum_is_no_longer_offered(): void
     {
         // Kawag Danum Rainforest Lodge is no longer operated by NeoGia.

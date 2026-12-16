@@ -92,18 +92,13 @@ class EnquiryController extends Controller
     }
 
     /**
-     * "Preferred destination" choices: the destinations in config/site.php
-     * (those whose area is switched off are left out), then any other active
-     * conservation area, then "not sure yet".
+     * "Preferred destination" choices: every destination (each active
+     * conservation area, then those with no area), then "not sure yet".
      *
      * @return array<int, string>
      */
     public static function destinationOptions(): array
     {
-        $fromConfig = Destinations::all()->pluck('name');
-        $areaSlugs = collect(config('site.destinations'))->pluck('area')->filter();
-        $others = ConservationArea::active()->whereNotIn('slug', $areaSlugs)->pluck('short_name');
-
-        return $fromConfig->concat($others)->push(self::ANY_DESTINATION)->unique()->values()->all();
+        return Destinations::all()->pluck('name')->push(self::ANY_DESTINATION)->unique()->values()->all();
     }
 }

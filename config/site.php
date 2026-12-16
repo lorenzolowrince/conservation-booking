@@ -78,7 +78,10 @@ return [
 
     /*
     | "Explore Our Destinations". The first gets the wide feature row; set
-    | 'flagship' => true on one to give it the Flagship badge.
+    | 'flagship' => true on one to give it the Flagship badge. Every other
+    | active conservation area or restoration project is added automatically
+    | after the ones listed here (in the areas' sort order), and destinations
+    | with no area come last. List an area here only to set its order or text.
     | area      Slug of a conservation area: "Discover More" opens its page
     |           and its cover photo is used.
     | page      Destinations with no area get their own page at
@@ -153,7 +156,7 @@ return [
     /* The enquiry form's "Type of Enquiry" options: key => label. */
     'enquiry_types' => [
         'tour_package' => 'Tourism package',
-        'conservation_trip' => 'Danum Valley, Maliau Basin or Imbak Canyon trip',
+        'conservation_trip' => 'Conservation area or restoration project trip',
         'community' => 'Community-based tourism experience',
         'transport' => 'Transportation arrangement',
         'collaboration' => 'Corporate or research collaboration',
