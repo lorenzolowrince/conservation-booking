@@ -68,7 +68,86 @@ class HomeController extends Controller
             'packages' => $packages,
             'photos' => $this->photos($areas),
             'hero' => $this->heroImage($featured),
+            'chapters' => $this->conservationChapters($areas, $featured, $destinations),
         ]);
+    }
+
+    /**
+     * "Protecting Borneo's natural heritage": the conservation story in
+     * chapters. Every figure is computed from the areas' own records (sizes,
+     * wildlife lists, active packages); nothing is typed in by hand. Each
+     * chapter's photo is an area cover, so a new upload in admin shows here.
+     *
+     * @return list<array{key: string, eyebrow: string, title: string, text: string,
+     *     stat: ?array{value: string, label: string}, area: ?ConservationArea, link: ?array{label: string, href: string}}>
+     */
+    private function conservationChapters(Collection $areas, Collection $featured, Collection $destinations): array
+    {
+        $bySlug = $areas->keyBy('slug');
+        $named = fn (array $slugs) => collect($slugs)->map(fn ($s) => $bySlug->get($s))->filter();
+        $list = fn (Collection $items) => $items->count() > 1
+            ? $items->slice(0, -1)->implode(', ') . ' and ' . $items->last()
+            : (string) $items->first();
+        $restoring = $areas->filter(fn ($a) => preg_match('/restor|rehabilit/i', $a->identity['theme'] ?? ''));
+        $species = $this->wildlife($featured)->count();
+        $protected = (int) $featured->sum('area_hectares');
+        $restored = (int) $restoring->sum('area_hectares');
+        $packages = (int) $areas->sum('packages_count');
+        $community = $destinations->firstWhere('key', 'community-based-tourism');
+        $research = $areas->filter(fn ($a) => collect($a->highlights ?? [])->contains(fn ($h) => str_contains(strtolower($h), 'research')));
+        $photo = fn (string ...$slugs) => $named($slugs)->first(fn ($a) => $a->cover());
+
+        $chapters = [
+            [
+                'key' => 'biodiversity',
+                'eyebrow' => 'Biodiversity',
+                'title' => 'Home to some of Borneo’s rarest wildlife',
+                'text' => 'Pygmy elephants, orangutans, clouded leopards and hornbills share these forests. Our guides know where to look; sightings are never guaranteed, because wildlife is wild.',
+                'stat' => $species ? ['value' => (string) $species, 'label' => 'species recorded across our conservation areas'] : null,
+                'area' => $photo('maliau-basin', 'danum-valley'),
+                'link' => ['label' => 'Meet the wildlife', 'href' => '#wildlife'],
+            ],
+            [
+                'key' => 'conservation',
+                'eyebrow' => 'Forest conservation',
+                'title' => 'Ancient rainforest, kept standing',
+                'text' => 'From the lowland dipterocarp forest of Danum Valley to the sunken plateau of Maliau Basin and the Imbak Canyon, Yayasan Sabah’s Conservation Division keeps these places as forest, river and coast.',
+                'stat' => $protected ? ['value' => number_format($protected), 'label' => 'hectares protected across ' . $featured->count() . ' conservation areas'] : null,
+                'area' => $photo('danum-valley'),
+                'link' => ['label' => 'All conservation areas', 'href' => route('areas.index')],
+            ],
+            [
+                'key' => 'restoration',
+                'eyebrow' => 'Environmental protection',
+                'title' => 'Restoring what was lost',
+                'text' => ($restoring->isNotEmpty() ? $list($restoring->pluck('short_name')) . ' replant' . ($restoring->count() === 1 ? 's' : '') : 'Our rehabilitation projects replant')
+                    . ' logged-over rainforest with native tree species, and welcome visitors to plant trees, visit the nurseries and see the forest return.',
+                'stat' => $restored ? ['value' => number_format($restored), 'label' => 'hectares under rehabilitation'] : null,
+                'area' => $photo('infapro', 'inikea'),
+                'link' => ($first = $restoring->first()) ? ['label' => 'Visit ' . $first->short_name, 'href' => route('areas.show', $first->slug)] : null,
+            ],
+            [
+                'key' => 'community',
+                'eyebrow' => 'Community engagement',
+                'title' => 'Alongside the people who live here',
+                'text' => 'Sabah’s communities live alongside its forests, rivers and coast. Community-based tourism shares their food, traditions and crafts, so that your visit also benefits the communities you meet.',
+                'stat' => null,
+                'area' => $photo('silam-coast'),
+                'link' => $community ? ['label' => 'Community-Based Tourism', 'href' => $community['href']] : null,
+            ],
+            [
+                'key' => 'tourism',
+                'eyebrow' => 'Sustainable tourism',
+                'title' => 'Travel that gives back',
+                'text' => 'Visits are guided and limited in size' . ($research->isNotEmpty() ? ', with research and education programmes at ' . $list($research->pluck('short_name')) : '')
+                    . '. Every booking contributes to protecting these wild places.',
+                'stat' => $packages ? ['value' => (string) $packages, 'label' => 'programmes you can book online'] : null,
+                'area' => $photo('inikea', 'silam-coast', 'danum-valley'),
+                'link' => ['label' => 'Book a visit', 'href' => route('booking.create')],
+            ],
+        ];
+
+        return $chapters;
     }
 
     public function about()

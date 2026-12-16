@@ -6,7 +6,6 @@
 @php
     $maxHectares = max(1, (int) $areas->max('area_hectares'));
     $compact = fn(int $n) => $n >= 1000 ? rtrim(rtrim(number_format($n / 1000, 1), '0'), '.') . 'K' : (string) $n;
-    $research = $areas->filter(fn ($a) => collect($a->highlights ?? [])->contains(fn ($h) => str_contains(strtolower($h), 'research')));
 @endphp
 
 @if($hero)
@@ -178,7 +177,7 @@
     $lead = $wildlife->take(6);
     $rest = $wildlife->slice(6);
 @endphp
-<section class="defer-render relative isolate overflow-hidden bg-forest-950 text-white" aria-labelledby="wildlife-heading">
+<section id="wildlife" class="defer-render relative isolate overflow-hidden bg-forest-950 text-white scroll-mt-20" aria-labelledby="wildlife-heading">
     <div class="absolute inset-0 -z-10 bg-[radial-gradient(50%_70%_at_100%_0%,rgb(100_141_145/0.18),transparent_65%),radial-gradient(45%_60%_at_0%_100%,rgb(192_117_57/0.12),transparent_65%)]" aria-hidden="true"></div>
     <div class="container-page section">
         <div class="grid lg:grid-cols-12 gap-8 lg:gap-16 items-end">
@@ -224,79 +223,7 @@
 @endif
 
 {{-- ===================== Conservation & sustainability ===================== --}}
-<section class="defer-render section bg-canvas" aria-labelledby="impact-heading">
-    <div class="container-page">
-        <div class="max-w-3xl" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-            <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>Conservation</p>
-            <h2 id="impact-heading" class="section-title mt-4">Protecting Borneo's natural heritage</h2>
-            <p class="lead mt-5">
-                Yayasan Sabah's Conservation Division manages some of the most biodiverse habitats on Earth. Your visit directly supports conservation, local communities and the long-term protection of these places.
-            </p>
-        </div>
-
-        <div class="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-            <ul class="lg:col-span-5 divide-y divide-gray-300 border-y border-gray-300">
-                <li class="py-6" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-                    <h3 class="font-sans font-semibold text-gray-900 text-lg">Protect</h3>
-                    <p class="text-gray-600 mt-1.5 leading-relaxed">
-                        {{ number_format($stats['hectares']) }} hectares across {{ $stats['areas'] }} areas, kept as forest, river and coast.
-                    </p>
-                </li>
-                @if($others->isNotEmpty())
-                <li class="py-6" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-                    <h3 class="font-sans font-semibold text-gray-900 text-lg">Restore</h3>
-                    <p class="text-gray-600 mt-1.5 leading-relaxed">
-                        Rehabilitation projects replant logged-over forest with native trees —
-                        @foreach($others as $a)<a href="{{ route('areas.show', $a->slug) }}" class="font-medium text-forest-800 underline decoration-forest-300 underline-offset-4 hover:decoration-forest-700">{{ $a->short_name }}</a>{{ $loop->last ? '' : ($loop->remaining === 1 ? ' and ' : ', ') }}@endforeach
-                        welcome visitors.
-                    </p>
-                </li>
-                @endif
-                @if($research->isNotEmpty())
-                <li class="py-6" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-                    <h3 class="font-sans font-semibold text-gray-900 text-lg">Research &amp; learn</h3>
-                    <p class="text-gray-600 mt-1.5 leading-relaxed">
-                        Research and education programmes run at
-                        @foreach($research as $a)<a href="{{ route('areas.show', $a->slug) }}" class="font-medium text-forest-800 underline decoration-forest-300 underline-offset-4 hover:decoration-forest-700">{{ $a->short_name }}</a>{{ $loop->last ? '.' : ($loop->remaining === 1 ? ' and ' : ', ') }}@endforeach
-                    </p>
-                </li>
-                @endif
-                <li class="py-6" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-                    <h3 class="font-sans font-semibold text-gray-900 text-lg">Visit responsibly</h3>
-                    <p class="text-gray-600 mt-1.5 leading-relaxed">Guided, limited-capacity visits. Every booking contributes to protecting these wild places.</p>
-                </li>
-            </ul>
-
-            {{-- Area sizes, from live data --}}
-            <figure class="lg:col-span-7 panel p-6 sm:p-8" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-                <figcaption class="flex flex-wrap items-baseline justify-between gap-2 mb-7">
-                    <span class="font-display font-semibold text-xl text-gray-900">Protected land by area</span>
-                    <span class="text-sm text-gray-500 tabular-nums">{{ number_format($stats['hectares']) }} ha in total</span>
-                </figcaption>
-                <ul class="space-y-4">
-                    @foreach($areas->sortByDesc('area_hectares') as $area)
-                        @continue(! $area->area_hectares)
-                        <li>
-                            <div class="flex justify-between gap-3 text-sm mb-1.5">
-                                <a href="{{ route('areas.show', $area->slug) }}" class="font-medium text-gray-800 hover:text-forest-700 truncate">{{ $area->short_name }}</a>
-                                <span class="text-gray-500 tabular-nums shrink-0">{{ number_format($area->area_hectares) }} ha</span>
-                            </div>
-                            <div class="h-2 rounded-full bg-gray-100 overflow-hidden">
-                                <div class="h-full rounded-full {{ $area->is_featured ? 'bg-forest-600' : 'bg-moss-500' }}" style="width: {{ round($area->area_hectares / $maxHectares * 100, 1) }}%"></div>
-                            </div>
-                        </li>
-                    @endforeach
-                </ul>
-                @if($others->isNotEmpty())
-                <p class="mt-6 flex items-center gap-4 text-xs text-gray-600">
-                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2 rounded-full bg-forest-600" aria-hidden="true"></span>Conservation area</span>
-                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2 rounded-full bg-moss-500" aria-hidden="true"></span>Rehabilitation project</span>
-                </p>
-                @endif
-            </figure>
-        </div>
-    </div>
-</section>
+@include('partials.conservation-story')
 
 {{-- ============================== Experiences ============================== --}}
 @if($packages->isNotEmpty())
