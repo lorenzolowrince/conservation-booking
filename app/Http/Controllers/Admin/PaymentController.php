@@ -34,7 +34,7 @@ class PaymentController extends Controller
         $records = $query->paginate(30)->withQueryString();
 
         // Bookings not cancelled whose received money does not cover the total.
-        $due = $scope(Booking::query())->whereIn('status', ['pending', 'confirmed', 'completed'])->where('total_amount', '>', 0)
+        $due = $scope(Booking::query())->whereIn('status', ['pending', 'confirmed', 'checked_in', 'completed'])->where('total_amount', '>', 0)
             ->where('payment_status', '!=', 'paid')->with('conservationArea:id,short_name')
             ->orderBy('check_in_date')->limit(50)->get()
             ->map(fn (Booking $b) => ['booking' => $b] + $service->summary($b))

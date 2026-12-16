@@ -55,7 +55,7 @@ class Metrics
             financeAreaIds: $financeIds,
             from: $from,
             to: $to,
-            status: in_array($input['status'] ?? null, ['pending', 'confirmed', 'completed', 'cancelled'], true) ? $input['status'] : null,
+            status: array_key_exists((string) ($input['status'] ?? ''), Booking::STATUSES) ? $input['status'] : null,
             packageId: ! empty($input['package']) ? (int) $input['package'] : null,
             accommodationTypeId: ! empty($input['accommodation']) ? (int) $input['accommodation'] : null,
             period: $input['period'] ?? ($from || $to ? 'custom' : 'all'),
@@ -231,7 +231,7 @@ class Metrics
 
         $bookings = Booking::activeOverlap($night->toDateString(), $next->toDateString())
             ->whereIn('accommodation_type_id', $ids ?: [0])
-            ->get(['accommodation_type_id', 'num_adults', 'num_children']);
+            ->get(['accommodation_type_id', 'num_adults', 'num_children', 'room_count']);
         $blocked = AvailabilityBlock::whereIn('accommodation_type_id', $ids ?: [0])
             ->whereDate('start_date', '<=', $night)->whereDate('end_date', '>=', $night)
             ->pluck('accommodation_type_id')->map(fn ($id) => (int) $id)->all();
@@ -241,7 +241,7 @@ class Metrics
         foreach ($types as $type) {
             $total = (int) $type->total_units;
             $used = $bookings->where('accommodation_type_id', $type->id)
-                ->sum(fn ($b) => AvailabilityService::unitsRequiredFor($b->num_adults + $b->num_children, max(1, (int) $type->capacity)));
+                ->sum(fn ($b) => Booking::roomsTaken($b, (int) $type->capacity));
             $isBlocked = in_array((int) $type->id, $blocked, true);
             $occupied = min($total, $used);
             $unavailable = $isBlocked ? $total - $occupied : 0;
@@ -269,7 +269,7 @@ class Metrics
     {
         $by = $this->bookings($f, withStatus: false)->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
 
-        return collect(['pending' => 'Pending', 'confirmed' => 'Confirmed', 'completed' => 'Completed', 'cancelled' => 'Cancelled'])
+        return collect(Booking::STATUSES)
             ->map(fn ($label, $key) => ['label' => $label, 'value' => (int) ($by[$key] ?? 0)])->values();
     }
 
@@ -387,9 +387,9 @@ class Metrics
             ->where('is_active', true)->orderBy('conservation_area_id')->orderBy('name')->get();
 
         $bookings = Booking::whereIn('accommodation_type_id', $types->pluck('id')->all() ?: [0])
-            ->whereIn('status', ['pending', 'confirmed', 'completed'])
+            ->whereIn('status', ['pending', 'confirmed', 'checked_in', 'completed'])
             ->whereDate('check_in_date', '<', $to)->whereDate('check_out_date', '>', $from)
-            ->get(['accommodation_type_id', 'check_in_date', 'check_out_date', 'num_adults', 'num_children']);
+            ->get(['accommodation_type_id', 'check_in_date', 'check_out_date', 'num_adults', 'num_children', 'room_count']);
 
         return $types->map(function (AccommodationType $t) use ($bookings, $from, $to, $nights) {
             $perUnit = max(1, (int) $t->capacity);
@@ -398,7 +398,7 @@ class Metrics
                 $end = $b->check_out_date->min($to);
                 $n = max(0, $start->diffInDays($end));
 
-                return $n * AvailabilityService::unitsRequiredFor($b->num_adults + $b->num_children, $perUnit);
+                return $n * Booking::roomsTaken($b, $perUnit);
             });
             $offered = max(0, (int) $t->total_units) * $nights;
 

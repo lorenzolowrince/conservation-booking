@@ -15,7 +15,7 @@
             <div class="flex items-center justify-between mb-5">
                 <h2 class="font-display font-bold text-gray-900">Booking Details</h2>
                 <div class="flex items-center gap-2">
-                    <span class="status-{{ $booking->status }} text-sm px-3 py-1">{{ ucfirst($booking->status) }}</span>
+                    <span class="status-{{ $booking->status }} text-sm px-3 py-1">{{ $booking->statusLabel() }}</span>
                     @if(auth()->user()->can('bookings.edit', $booking) && in_array($booking->status, ['pending', 'confirmed']))
                     <a href="{{ route('admin.bookings.reschedule.edit', $booking) }}" class="btn-secondary py-1.5 px-3 text-xs">Reschedule</a>
                     @endif
@@ -230,13 +230,13 @@
                     <span>Email the guest when confirmed or cancelled</span>
                 </label>
                 <div class="grid grid-cols-2 gap-2">
-                    @foreach(['pending', 'confirmed', 'completed'] as $s)
+                    @foreach(['pending', 'confirmed', 'checked_in', 'completed', 'no_show'] as $s)
                     <button type="submit" name="status" value="{{ $s }}"
                             class="py-2 px-3 rounded-lg text-sm font-medium border transition-colors
                                    {{ $booking->status === $s
                                       ? 'bg-forest-700 text-white border-forest-700'
                                       : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100' }}">
-                        {{ ucfirst($s) }}
+                        {{ \App\Models\Booking::STATUSES[$s] }}
                     </button>
                     @endforeach
                     <button type="button" @click="showCancelReason = true"
@@ -254,7 +254,7 @@
                 </div>
             </form>
             @else
-            <span class="status-{{ $booking->status }}">{{ ucfirst($booking->status) }}</span>
+            <span class="status-{{ $booking->status }}">{{ $booking->statusLabel() }}</span>
             <p class="text-xs text-gray-400 mt-2">You don't have permission to change the status in this area.</p>
             @endif
             @if($booking->confirmed_at)

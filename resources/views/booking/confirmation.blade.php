@@ -11,8 +11,8 @@
     $timeline = [
         ['label' => 'Request submitted', 'desc' => $booking->created_at->format('d M Y, H:i'), 'done' => true],
         ['label' => 'Pay and upload your receipt', 'desc' => $booking->payableAmount() > 0 ? 'Bank transfer or DuitNow QR, then upload proof of payment' : 'Our team confirms the price and sends you the amount to pay', 'done' => $paid || $receiptIn],
-        ['label' => 'Payment checked, booking confirmed', 'desc' => 'Usually within 1–2 business days of your upload', 'done' => in_array($status, ['confirmed', 'completed']) && ($paid || $booking->payableAmount() == 0)],
-        ['label' => 'Your visit', 'desc' => $booking->check_in_date->format('d M Y'), 'done' => $status === 'completed'],
+        ['label' => 'Payment checked, booking confirmed', 'desc' => 'Usually within 1–2 business days of your upload', 'done' => in_array($status, ['confirmed', 'checked_in', 'completed']) && ($paid || $booking->payableAmount() == 0)],
+        ['label' => 'Your visit', 'desc' => $booking->check_in_date->format('d M Y'), 'done' => in_array($status, ['checked_in', 'completed'])],
     ];
     $current = collect($timeline)->search(fn($s) => ! $s['done']);
 @endphp

@@ -53,7 +53,7 @@ class BookingController extends Controller
         $byStatus = (clone $statsQuery)->selectRaw('status, COUNT(*) as n, SUM(' . Booking::PAYABLE_COLUMN . ') as amount')
             ->groupBy('status')->get()->keyBy('status');
         $stats = ['total' => (int) $byStatus->sum('n'), 'total_amount' => round((float) $byStatus->sum('amount'), 2)];
-        foreach (['pending', 'confirmed', 'cancelled', 'completed'] as $status) {
+        foreach (array_keys(Booking::STATUSES) as $status) {
             $stats[$status] = (int) ($byStatus[$status]->n ?? 0);
             $stats[$status . '_amount'] = round((float) ($byStatus[$status]->amount ?? 0), 2);
         }
@@ -507,9 +507,16 @@ class BookingController extends Controller
         $validated['num_children'] = $validated['num_children'] ?? 0;
         $this->assertInArea((int) $booking->conservation_area_id, $validated['package_id'] ?? null, $validated['accommodation_type_id'] ?? null);
 
+        // A package booking that takes rooms through its room type keeps them;
+        // its rooms follow the room type, not the accommodation picked here.
+        if ($booking->room_count && $booking->booking_type === 'package') {
+            $validated['accommodation_type_id'] = $booking->accommodation_type_id;
+        }
+
         $availabilityParams = [
             'package_id' => $validated['package_id'] ?? null,
             'accommodation_type_id' => $validated['accommodation_type_id'] ?? null,
+            'room_count' => $booking->booking_type === 'package' ? $booking->room_count : null,
             'check_in_date' => $validated['check_in_date'],
             'check_out_date' => $validated['check_out_date'],
             'num_adults' => $validated['num_adults'],
@@ -573,14 +580,14 @@ class BookingController extends Controller
     public function updateStatus(Request $request, Booking $booking)
     {
         $request->validate([
-            'status' => 'required|in:pending,confirmed,cancelled,completed',
+            'status' => 'required|in:' . implode(',', array_keys(Booking::STATUSES)),
             'reason' => 'required_if:status,cancelled|nullable|string|max:500',
         ]);
 
         $newStatus = $request->status;
         $oldStatus = $booking->status;
 
-        $wasInactive = in_array($oldStatus, ['cancelled', 'completed']);
+        $wasInactive = ! in_array($oldStatus, Booking::ACTIVE_STATUSES, true);
         $becomingActive = in_array($newStatus, Booking::ACTIVE_STATUSES);
 
         if ($wasInactive && $becomingActive) {
@@ -594,6 +601,7 @@ class BookingController extends Controller
                 'check_out_date' => $booking->check_out_date->format('Y-m-d'),
                 'num_adults' => $booking->num_adults,
                 'num_children' => $booking->num_children,
+                'room_count' => $booking->room_count,
                 'exclude_booking_id' => $booking->id,
             ]);
 
@@ -616,6 +624,12 @@ class BookingController extends Controller
         }
 
         $booking->status = $newStatus;
+        if ($newStatus === 'checked_in' && ! $booking->checked_in_at) {
+            $booking->checked_in_at = now();
+        }
+        if ($newStatus === 'no_show') {
+            $booking->no_show_at = now();
+        }
         if ($newStatus === 'cancelled') {
             $booking->cancelled_at = now();
             $booking->cancellation_reason = $request->reason;

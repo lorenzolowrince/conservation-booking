@@ -50,7 +50,7 @@
                     <div class="text-forest-300 text-xs uppercase tracking-wider">Booking reference</div>
                     <div class="text-white text-xl font-bold font-mono tracking-wide">{{ $booking->booking_ref }}</div>
                 </div>
-                <span class="status-{{ $booking->status }} text-sm px-3 py-1">{{ ucfirst($booking->status) }}</span>
+                <span class="status-{{ $booking->status }} text-sm px-3 py-1">{{ $booking->statusLabel() }}</span>
             </div>
             <dl class="grid grid-cols-2 gap-x-6 gap-y-4 p-6 text-sm">
                 <div><dt class="text-xs text-gray-500 uppercase tracking-wide">Name</dt><dd class="font-semibold text-gray-900 mt-0.5">{{ $booking->maskedName() }}</dd></div>

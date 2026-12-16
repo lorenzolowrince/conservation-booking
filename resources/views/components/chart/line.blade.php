@@ -1,13 +1,15 @@
 {{--
-    Lines over months, one unit, one axis. series: [['name' =>, 'values' => [...], 'color' => css]].
+    Lines over months (or any labels), one unit, one axis. series: [['name' =>, 'values' => [...], 'color' => css, 'dash' => optional]].
+    format: count | rm | pct (pct runs the axis 0-100%). A null value is a gap ("—" in the table).
     A crosshair snaps to the nearest month and lists every series; arrow keys move it.
 --}}
-@props(['labels', 'series', 'title', 'format' => 'count', 'empty' => 'Nothing to show for this selection.'])
+@props(['labels', 'series', 'title', 'format' => 'count', 'empty' => 'Nothing to show for this selection.', 'unit' => 'Month'])
 @php
     $labels = array_values($labels);
     $n = count($labels);
-    $fmt = fn ($v) => $format === 'rm' ? 'RM ' . number_format((float) $v, 0) : number_format((float) $v);
+    $fmt = fn ($v) => $v === null ? '—' : match ($format) { 'rm' => 'RM ' . number_format((float) $v, 0), 'pct' => number_format((float) $v, 1) . '%', default => number_format((float) $v) };
     $tick = function ($v) use ($format) {
+        if ($format === 'pct') { return round($v) . '%'; }
         $prefix = $format === 'rm' ? 'RM ' : '';
         return $v >= 10000 ? $prefix . rtrim(rtrim(number_format($v / 1000, 1), '0'), '.') . 'K' : $prefix . number_format($v);
     };
@@ -18,13 +20,14 @@
     $mag = 10 ** floor(log10($raw));
     $niceMax = collect([1, 2, 2.5, 5, 10])->map(fn ($m) => $m * $mag)->first(fn ($c) => $c >= $raw) ?? 10 * $mag;
     if ($format === 'count' && $niceMax < 4) { $niceMax = 4; }
+    if ($format === 'pct') { $niceMax = 100; }
     $minVal = min(0, (float) $all->min());
     [$W, $H, $pl, $pr, $pt, $pb] = [640, 220, 56, 64, 12, 28];
     $step = $n > 1 ? ($W - $pl - $pr) / ($n - 1) : 0;
     $x = fn ($i) => $pl + $i * $step;
     $y = fn ($v) => $pt + (1 - (((float) $v - $minVal) / max(1e-9, $niceMax - $minVal))) * ($H - $pt - $pb);
-    $every = $n > 12 ? 2 : 1;
-    $ends = collect($series)->map(fn ($s) => $y(end($s['values']) ?: 0))->all();
+    $every = max(1, (int) ceil($n / 12));
+    $ends = collect($series)->map(fn ($s) => $y((float) (end($s['values']) ?: 0)))->all();
     $endLabels = count($ends) < 2 || abs($ends[0] - $ends[1]) >= 14;
     $points = collect(range(0, max(0, $n - 1)))->map(fn ($i) => [
         'label' => $labels[$i] ?? '',
@@ -42,7 +45,7 @@
     @else
     @if(count($series) > 1)
     <div class="flex gap-4 text-xs mb-2" style="color: var(--viz-text)">
-        @foreach($series as $s)<span><span class="viz-key mr-1" style="background: {{ $s['color'] }}"></span>{{ $s['name'] }}</span>@endforeach
+        @foreach($series as $s)<span><span class="viz-key mr-1" style="{{ ! empty($s['dash']) ? 'background: repeating-linear-gradient(90deg, ' . $s['color'] . ' 0 4px, transparent 4px 6px)' : 'background: ' . $s['color'] }}"></span>{{ $s['name'] }}</span>@endforeach
     </div>
     @endif
     <svg x-ref="svg" viewBox="0 0 {{ $W }} {{ $H }}" class="w-full h-auto" role="img" aria-label="{{ $title }}">
@@ -57,11 +60,20 @@
             @endif
         @endforeach
         @foreach($series as $si => $s)
-            @php $d = collect($s['values'])->map(fn ($v, $i) => ($i ? 'L' : 'M') . round($x($i), 2) . ' ' . round($y($v), 2))->join(' '); @endphp
-            <path d="{{ $d }}" fill="none" stroke="{{ $s['color'] }}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-            <circle cx="{{ round($x($n - 1), 2) }}" cy="{{ round($y(end($s['values'])), 2) }}" r="4" fill="{{ $s['color'] }}" stroke="var(--viz-surface)" stroke-width="2" />
+            @php
+                $d = ''; $pen = 'M';
+                foreach (array_values($s['values']) as $i => $v) {
+                    if ($v === null) { $pen = 'M'; continue; }
+                    $d .= $pen . round($x($i), 2) . ' ' . round($y($v), 2) . ' '; $pen = 'L';
+                }
+                $last = collect($s['values'])->filter(fn ($v) => $v !== null)->keys()->last();
+            @endphp
+            <path d="{{ trim($d) }}" fill="none" stroke="{{ $s['color'] }}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" @if(! empty($s['dash'])) stroke-dasharray="6 4" @endif />
+            @if($last !== null)
+            <circle cx="{{ round($x($last), 2) }}" cy="{{ round($y($s['values'][$last]), 2) }}" r="4" fill="{{ $s['color'] }}" stroke="var(--viz-surface)" stroke-width="2" />
             @if($endLabels)
-            <text x="{{ round($x($n - 1), 2) + 8 }}" y="{{ round($y(end($s['values'])), 2) + 4 }}" font-size="11" fill="var(--viz-text)" style="font-variant-numeric: tabular-nums">{{ $tick(end($s['values'])) }}</text>
+            <text x="{{ round($x($last), 2) + 8 }}" y="{{ round($y($s['values'][$last]), 2) + 4 }}" font-size="11" fill="var(--viz-text)" style="font-variant-numeric: tabular-nums">{{ $tick($s['values'][$last]) }}</text>
+            @endif
             @endif
         @endforeach
         {{-- Crosshair --}}
@@ -69,7 +81,7 @@
             <line :x1="i !== null ? pts[i].x : 0" :x2="i !== null ? pts[i].x : 0" y1="{{ $pt }}" y2="{{ $H - $pb }}" stroke="var(--viz-muted)" stroke-width="1" />
         </g>
         <rect x="{{ $pl - $step / 2 }}" y="0" width="{{ $W - $pl - $pr + $step }}" height="{{ $H - $pb }}" fill="transparent" tabindex="0"
-              aria-label="{{ $title }}: use the arrow keys to read each month"
+              aria-label="{{ $title }}: use the arrow keys to read each {{ strtolower($unit) }}"
               @pointermove="at($event)" @pointerleave="i = null" @focus="i = i ?? pts.length - 1" @blur="i = null"
               @keydown.arrow-right.prevent="i = Math.min(pts.length - 1, (i ?? -1) + 1)" @keydown.arrow-left.prevent="i = Math.max(0, (i ?? 1) - 1)"
               style="outline: none" />
@@ -83,7 +95,7 @@
     <details class="mt-2 text-xs" style="color: var(--viz-muted)">
         <summary class="cursor-pointer select-none">Show as table</summary>
         <table class="w-full mt-2">
-            <thead><tr class="text-left"><th class="py-1 pr-2 font-semibold">Month</th>@foreach($series as $s)<th class="py-1 text-right font-semibold">{{ $s['name'] }}</th>@endforeach</tr></thead>
+            <thead><tr class="text-left"><th class="py-1 pr-2 font-semibold">{{ $unit }}</th>@foreach($series as $s)<th class="py-1 text-right font-semibold">{{ $s['name'] }}</th>@endforeach</tr></thead>
             <tbody>
                 @foreach($labels as $i => $label)
                 <tr class="border-t" style="border-color: var(--viz-grid); color: var(--viz-text)">

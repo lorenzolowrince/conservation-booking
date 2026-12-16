@@ -22,6 +22,13 @@ Schedule::command('bookings:expire-stale')
     ->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/bookings-expire.log'));
 
+// Store the day's occupancy forecast so its accuracy can be measured later
+// (Admin > Occupancy & Forecasting, docs/occupancy-forecasting.md).
+Schedule::command('occupancy:snapshot')
+    ->dailyAt('01:15')
+    ->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/occupancy.log'));
+
 // Send booking emails that could not go out straight away (mail server
 // unreachable). Hostinger has no long-running worker, so drain the queue
 // once a minute and stop.

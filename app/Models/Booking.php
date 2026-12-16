@@ -13,7 +13,24 @@ class Booking extends Model
     use HasFactory;
 
     /** Statuses that consume package/accommodation inventory. */
-    public const ACTIVE_STATUSES = ['pending', 'confirmed'];
+    public const ACTIVE_STATUSES = ['pending', 'confirmed', 'checked_in'];
+
+    /** Every status, in the order a stay moves through them, with its label. */
+    public const STATUSES = [
+        'pending' => 'Pending',
+        'confirmed' => 'Confirmed',
+        'checked_in' => 'Checked in',
+        'completed' => 'Completed',
+        'no_show' => 'No-show',
+        'cancelled' => 'Cancelled',
+    ];
+
+    /**
+     * Statuses whose nights count as occupied in Occupancy & Forecasting:
+     * confirmed stays, guests on site and finished stays. Pending is shown
+     * separately; cancelled and no-show free the room.
+     */
+    public const OCCUPYING_STATUSES = ['confirmed', 'checked_in', 'completed'];
 
     /** Where the booking came from. */
     public const SOURCE_PUBLIC = 'public';
@@ -38,10 +55,10 @@ class Booking extends Model
         'booking_ref', 'user_id', 'assigned_to', 'created_by', 'source', 'channel', 'conservation_area_id', 'package_id',
         'accommodation_type_id', 'contact_name', 'contact_email',
         'contact_phone', 'contact_nationality', 'booking_type',
-        'check_in_date', 'check_out_date', 'num_adults', 'num_children',
+        'check_in_date', 'check_out_date', 'num_adults', 'num_children', 'room_count',
         'subtotal', 'tax', 'total_amount', 'status', 'payment_status',
         'payment_method', 'special_requests', 'admin_notes',
-        'confirmed_at', 'cancelled_at', 'cancellation_reason',
+        'confirmed_at', 'checked_in_at', 'no_show_at', 'cancelled_at', 'cancellation_reason',
         'receipt_file', 'receipt_uploaded_at', 'receipt_checked_at',
         'visit_profile',
         'tour_config',
@@ -51,7 +68,10 @@ class Booking extends Model
         'check_in_date' => 'date',
         'check_out_date' => 'date',
         'confirmed_at' => 'datetime',
+        'checked_in_at' => 'datetime',
+        'no_show_at' => 'datetime',
         'cancelled_at' => 'datetime',
+        'room_count' => 'integer',
         'receipt_uploaded_at' => 'datetime',
         'receipt_checked_at' => 'datetime',
         'visit_profile' => 'array',
@@ -120,10 +140,24 @@ class Booking extends Model
             return 0;
         }
 
-        return \App\Services\AvailabilityService::unitsRequiredFor(
-            $this->num_adults + $this->num_children,
-            max(1, (int) ($this->accommodationType?->capacity ?? 1)),
-        );
+        return self::roomsTaken($this, (int) ($this->accommodationType?->capacity ?? 1));
+    }
+
+    /**
+     * Rooms a booking takes of its accommodation type: its room_count when
+     * set (a package booking: one room per single adult, one per two twin-
+     * sharing adults), otherwise guests divided by the room's capacity.
+     * Every inventory and occupancy figure counts rooms through here.
+     */
+    public static function roomsTaken(Booking $booking, int $capacity): int
+    {
+        return $booking->room_count
+            ?: \App\Services\AvailabilityService::unitsRequiredFor($booking->num_adults + $booking->num_children, max(1, $capacity));
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUSES[$this->status] ?? ucfirst((string) $this->status);
     }
 
     public function guests(): HasMany
@@ -228,6 +262,8 @@ class Booking extends Model
             'pending'   => 'yellow',
             'cancelled' => 'red',
             'completed' => 'blue',
+            'checked_in' => 'teal',
+            'no_show' => 'gray',
             default     => 'gray',
         };
     }

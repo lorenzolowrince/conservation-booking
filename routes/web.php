@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\AreaController as AdminAreaController;
 use App\Http\Controllers\Admin\AreaDashboardController as AdminAreaDashboardController;
 use App\Http\Controllers\Admin\AreaPhotoController as AdminAreaPhotoController;
 use App\Http\Controllers\Admin\DestinationPhotoController as AdminDestinationPhotoController;
+use App\Http\Controllers\Admin\OccupancyController as AdminOccupancyController;
 use App\Http\Controllers\Admin\AvailabilityBlockController as AdminAvailabilityBlockController;
 use App\Http\Controllers\Admin\AvailabilityCalendarController as AdminAvailabilityCalendarController;
 use App\Http\Controllers\Admin\BackupController as AdminBackupController;
@@ -204,6 +205,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
     // Reports
     Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index')->middleware('can:reports.view');
     Route::get('/reports/export', [AdminReportController::class, 'export'])->name('reports.export')->middleware('can:reports.export');
+    // Occupancy & Forecasting (docs/occupancy-forecasting.md): figures limited to the user's areas.
+    Route::get('/occupancy', [AdminOccupancyController::class, 'index'])->name('occupancy.index')->middleware('can:reports.view');
+    Route::get('/occupancy/export', [AdminOccupancyController::class, 'export'])->name('occupancy.export')->middleware('can:reports.export');
+    Route::post('/occupancy/settings', [AdminOccupancyController::class, 'updateSettings'])->name('occupancy.settings')->middleware('can:settings.edit');
 
     // Activity log (audit trail)
     // System Changelog

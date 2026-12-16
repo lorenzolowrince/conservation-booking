@@ -77,8 +77,8 @@
             <select id="f-status" name="status" class="form-input py-2 text-sm">
                 <option value="">All statuses</option>
                 <option value="{{ \App\Http\Controllers\Admin\BookingController::FILTER_TO_CHECK }}" @selected(request('status') === \App\Http\Controllers\Admin\BookingController::FILTER_TO_CHECK)>Pending + receipt uploaded</option>
-                @foreach(['pending', 'confirmed', 'cancelled', 'completed'] as $s)
-                <option value="{{ $s }}" @selected(request('status') === $s)>{{ ucfirst($s) }}</option>
+                @foreach(\App\Models\Booking::STATUSES as $s => $label)
+                <option value="{{ $s }}" @selected(request('status') === $s)>{{ $label }}</option>
                 @endforeach
             </select>
         </div>
@@ -223,7 +223,7 @@
                         to {{ $booking->check_out_date->format('d M Y') }}
                     </td>
                     <td class="px-4 py-3 font-semibold text-gray-900 whitespace-nowrap tabular-nums">{{ \App\Support\Money::rm($booking->payableAmount()) }}</td>
-                    <td class="px-4 py-3"><span class="status-{{ $booking->status }}">{{ ucfirst($booking->status) }}</span></td>
+                    <td class="px-4 py-3"><span class="status-{{ $booking->status }}">{{ $booking->statusLabel() }}</span></td>
                     <td class="px-4 py-3">
                         <span class="badge {{ $booking->payment_status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600' }}">
                             {{ ucfirst($booking->payment_status) }}

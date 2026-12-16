@@ -254,7 +254,7 @@
     <ul class="divide-y divide-gray-50">
         @forelse($recent as $b)
         <li><a href="{{ route('admin.bookings.show', $b) }}" class="flex items-center justify-between gap-3 px-5 py-3 hover:bg-gray-50 text-sm">
-            <span class="min-w-0"><span class="font-semibold text-gray-900">{{ $b->booking_ref }}</span> <span class="status-{{ $b->status }} text-xs ml-1">{{ ucfirst($b->status) }}</span>
+            <span class="min-w-0"><span class="font-semibold text-gray-900">{{ $b->booking_ref }}</span> <span class="status-{{ $b->status }} text-xs ml-1">{{ $b->statusLabel() }}</span>
                 <span class="block text-xs text-gray-500">{{ $b->contact_name }} · {{ $b->check_in_date->format('d M Y') }}</span></span>
             @if($kpis['finance'])<span class="font-semibold text-gray-900 shrink-0">RM {{ number_format($b->total_amount, 0) }}</span>@endif
         </a></li>

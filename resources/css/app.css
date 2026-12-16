@@ -470,6 +470,12 @@
     .status-confirmed {
         @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-forest-100 text-forest-800;
     }
+    .status-checked_in {
+        @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-900;
+    }
+    .status-no_show {
+        @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-200 text-gray-800;
+    }
     .status-cancelled {
         @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800;
     }

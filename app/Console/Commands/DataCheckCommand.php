@@ -26,7 +26,7 @@ class DataCheckCommand extends Command
         $checks = [
             'Booking references unique' => DB::table('bookings')->select('booking_ref')->groupBy('booking_ref')->havingRaw('COUNT(*) > 1')->pluck('booking_ref'),
             'Check-out not before check-in' => Booking::whereColumn('check_out_date', '<', 'check_in_date')->pluck('booking_ref'),
-            'Booking status is a known one' => Booking::whereNotIn('status', ['pending', 'confirmed', 'completed', 'cancelled'])->pluck('booking_ref'),
+            'Booking status is a known one' => Booking::whereNotIn('status', array_keys(Booking::STATUSES))->pluck('booking_ref'),
             'Payment status is a known one' => Booking::whereNotIn('payment_status', ['unpaid', 'paid', 'refunded'])->pluck('booking_ref'),
             'Accommodation belongs to the booking\'s area' => Booking::join('accommodation_types as t', 't.id', '=', 'bookings.accommodation_type_id')
                 ->whereColumn('t.conservation_area_id', '!=', 'bookings.conservation_area_id')->pluck('bookings.booking_ref'),

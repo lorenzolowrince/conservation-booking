@@ -154,7 +154,7 @@
                     <span class="block text-sm font-semibold text-gray-900">{{ $b->check_in_date->format('D d M') }} · {{ $b->contact_name }}</span>
                     <span class="block text-xs text-gray-500 truncate">{{ $b->booking_ref }} · {{ $b->conservationArea?->short_name }} · {{ $b->package?->name ?? $b->accommodationType?->name }}</span>
                 </span>
-                <span class="status-{{ $b->status }} text-xs shrink-0">{{ ucfirst($b->status) }}</span>
+                <span class="status-{{ $b->status }} text-xs shrink-0">{{ $b->statusLabel() }}</span>
             </a></li>
             @empty
             <li class="p-4 text-sm text-gray-500">No arrivals booked from today.</li>
@@ -170,7 +170,7 @@
             @forelse($recent as $b)
             <li><a href="{{ route('admin.bookings.show', $b) }}" class="flex items-center justify-between gap-3 p-4 hover:bg-gray-50">
                 <span class="min-w-0">
-                    <span class="block text-sm font-semibold text-gray-900">{{ $b->booking_ref }} <span class="status-{{ $b->status }} text-xs ml-1">{{ ucfirst($b->status) }}</span></span>
+                    <span class="block text-sm font-semibold text-gray-900">{{ $b->booking_ref }} <span class="status-{{ $b->status }} text-xs ml-1">{{ $b->statusLabel() }}</span></span>
                     <span class="block text-xs text-gray-500 truncate">{{ $b->contact_name }} · {{ $b->conservationArea?->short_name }}</span>
                 </span>
                 <span class="text-right shrink-0">

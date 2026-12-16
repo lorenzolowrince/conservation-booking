@@ -25,7 +25,7 @@
                 <div class="flex-1">
                     <div class="flex items-center gap-3 mb-2">
                         <span class="font-bold text-gray-900 font-display">{{ $booking->booking_ref }}</span>
-                        <span class="status-{{ $booking->status }}">{{ ucfirst($booking->status) }}</span>
+                        <span class="status-{{ $booking->status }}">{{ $booking->statusLabel() }}</span>
                         <span class="badge {{ $booking->payment_status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600' }}">
                             {{ ucfirst($booking->payment_status) }}
                         </span>

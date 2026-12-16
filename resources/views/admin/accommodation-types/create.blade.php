@@ -40,6 +40,7 @@
                     @endforeach
                 </select>
             </div>
+            @include('admin.accommodation-types._package-room', ['current' => null, 'currentType' => null])
             <div>
                 <label class="form-label">Description</label>
                 <textarea name="description" rows="3" class="form-input">{{ old('description') }}</textarea>

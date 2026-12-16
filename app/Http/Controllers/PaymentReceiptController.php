@@ -70,7 +70,7 @@ class PaymentReceiptController extends Controller
     /** Paid and confirmed: nothing more to upload. */
     public static function alreadyConfirmed(Booking $booking): bool
     {
-        return in_array($booking->status, ['confirmed', 'completed'], true) && $booking->payment_status === 'paid';
+        return in_array($booking->status, ['confirmed', 'checked_in', 'completed'], true) && $booking->payment_status === 'paid';
     }
 
     private function find(string $ref): ?Booking

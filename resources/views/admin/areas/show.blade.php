@@ -106,7 +106,7 @@
         <a href="{{ route('admin.bookings.show', $b) }}" class="block py-3 border-b border-gray-50 hover:bg-gray-50 -mx-2 px-2 rounded transition-colors last:border-0">
             <div class="font-semibold text-sm text-gray-900">{{ $b->booking_ref }}</div>
             <div class="text-xs text-gray-400">{{ $b->contact_name }} · {{ $b->created_at->diffForHumans() }}</div>
-            <span class="status-{{ $b->status }} text-xs mt-1 inline-block">{{ ucfirst($b->status) }}</span>
+            <span class="status-{{ $b->status }} text-xs mt-1 inline-block">{{ $b->statusLabel() }}</span>
         </a>
         @empty
         <p class="text-gray-400 text-sm">No bookings yet.</p>

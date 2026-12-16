@@ -89,7 +89,7 @@ class AvailabilityService
         }
 
         if ($accommodationTypeId) {
-            $accommodationBreakdown = $this->accommodationCapacity($accommodationTypeId, $checkIn, $checkOut, $requestedPax, $excludeBookingId);
+            $accommodationBreakdown = $this->accommodationCapacity($accommodationTypeId, $checkIn, $checkOut, $requestedPax, $excludeBookingId, $params);
         }
 
         $available = ($packageBreakdown === null || $packageBreakdown['available'])
@@ -147,7 +147,7 @@ class AvailabilityService
         // The busiest night of the stay, not every booking that touches the stay added up.
         $used = self::peakNightlyUse(
             Booking::query()->activeOverlap($checkIn, $checkOut, $excludeBookingId)->where('package_id', $packageId)
-                ->get(['check_in_date', 'check_out_date', 'num_adults', 'num_children']),
+                ->get(['check_in_date', 'check_out_date', 'num_adults', 'num_children', 'room_count']),
             $checkIn, $checkOut,
             fn (Booking $b) => $b->num_adults + $b->num_children,
         );
@@ -162,18 +162,19 @@ class AvailabilityService
         ];
     }
 
-    private function accommodationCapacity(int $accommodationTypeId, $checkIn, $checkOut, int $requestedPax, ?int $excludeBookingId = null): array
+    private function accommodationCapacity(int $accommodationTypeId, $checkIn, $checkOut, int $requestedPax, ?int $excludeBookingId = null, array $params = []): array
     {
         $accommodationType = AccommodationType::findOrFail($accommodationTypeId);
         $perUnitCapacity = max(1, $accommodationType->capacity);
 
-        $unitsRequired = self::unitsRequiredFor($requestedPax, $perUnitCapacity);
+        // A package booking says how many rooms it takes (one per single adult, one per two twin-sharing).
+        $unitsRequired = (int) ($params['room_count'] ?? 0) ?: self::unitsRequiredFor($requestedPax, $perUnitCapacity);
 
         $usedUnits = self::peakNightlyUse(
             Booking::query()->activeOverlap($checkIn, $checkOut, $excludeBookingId)->where('accommodation_type_id', $accommodationTypeId)
-                ->get(['check_in_date', 'check_out_date', 'num_adults', 'num_children']),
+                ->get(['check_in_date', 'check_out_date', 'num_adults', 'num_children', 'room_count']),
             $checkIn, $checkOut,
-            fn (Booking $b) => self::unitsRequiredFor($b->num_adults + $b->num_children, $perUnitCapacity),
+            fn (Booking $b) => Booking::roomsTaken($b, $perUnitCapacity),
         );
 
         $remainingUnits = max(0, $accommodationType->total_units - $usedUnits);
@@ -218,7 +219,7 @@ class AvailabilityService
         $bookingsFor = fn (string $column, int $id) => Booking::query()
             ->activeOverlap($from->toDateString(), $to->toDateString())
             ->where($column, $id)
-            ->get(['check_in_date', 'check_out_date', 'num_adults', 'num_children']);
+            ->get(['check_in_date', 'check_out_date', 'num_adults', 'num_children', 'room_count']);
 
         $packageBookings = $package && $package->daily_capacity !== null ? $bookingsFor('package_id', $package->id) : collect();
         $accommodationBookings = $accommodationType ? $bookingsFor('accommodation_type_id', $accommodationType->id) : collect();
@@ -255,7 +256,7 @@ class AvailabilityService
             if ($accommodationType) {
                 $perUnitCapacity = max(1, $accommodationType->capacity);
                 $usedUnits = $accommodationBookings->filter($onNight)
-                    ->sum(fn (Booking $b) => self::unitsRequiredFor($b->num_adults + $b->num_children, $perUnitCapacity));
+                    ->sum(fn (Booking $b) => Booking::roomsTaken($b, $perUnitCapacity));
                 $unitsRequired = self::unitsRequiredFor($requestedPax, $perUnitCapacity);
                 $accommodationBreakdown = [
                     'total_units' => $accommodationType->total_units,

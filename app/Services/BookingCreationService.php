@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Models\ConservationArea;
 use App\Services\Rates\BookingPricer;
 use App\Services\Rates\CustomisedTourPricer;
+use App\Services\Rates\PackageRooms;
 use App\Support\DayVisitProfile;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,7 @@ class BookingCreationService
      */
     public function create(array $data): Booking
     {
+        $data = PackageRooms::apply($data);
         $availabilityParams = $this->availabilityParams($data);
 
         $precheck = $this->availability->checkAvailability($availabilityParams);
@@ -52,6 +54,7 @@ class BookingCreationService
      */
     public function createWithOverride(array $data, string $overrideReason): Booking
     {
+        $data = PackageRooms::apply($data);
         $availabilityParams = $this->availabilityParams($data);
         $precheck = $this->availability->checkAvailability($availabilityParams);
         $duplicate = $this->findDuplicate($data);
@@ -124,6 +127,7 @@ class BookingCreationService
                 'check_out_date' => $data['check_out_date'],
                 'num_adults' => $data['num_adults'],
                 'num_children' => $data['num_children'],
+                'room_count' => $data['room_count'] ?? null,
                 'subtotal' => $price['subtotal'],
                 'tax' => $price['tax'],
                 'total_amount' => $price['total'],
@@ -238,6 +242,7 @@ class BookingCreationService
             'check_out_date' => $data['check_out_date'],
             'num_adults' => $data['num_adults'],
             'num_children' => $data['num_children'],
+            'room_count' => $data['room_count'] ?? null,
         ];
     }
 }

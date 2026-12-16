@@ -67,7 +67,7 @@ class AvailabilityMatrix
             ->whereIn('status', Booking::ACTIVE_STATUSES)
             ->whereDate('check_out_date', '>', $start)
             ->whereDate('check_in_date', '<', $end)
-            ->get(['id', $column, 'status', 'check_in_date', 'check_out_date', 'num_adults', 'num_children'])
+            ->get(['id', $column, 'status', 'check_in_date', 'check_out_date', 'num_adults', 'num_children', 'room_count'])
             ->groupBy($column);
 
         $blocks = AvailabilityBlock::whereIn($column, $ids)
@@ -83,7 +83,7 @@ class AvailabilityMatrix
             $perUnit = $isPackage ? 1 : max(1, (int) $r->capacity);
             $units = fn (Booking $b) => $isPackage
                 ? $b->num_adults + $b->num_children
-                : AvailabilityService::unitsRequiredFor($b->num_adults + $b->num_children, $perUnit);
+                : Booking::roomsTaken($b, $perUnit);
             $total = $isPackage ? $r->daily_capacity : (int) $r->total_units;
             $mine = $bookings->get($r->id, collect());
             $myBlocks = $blocks->get($r->id, collect());

@@ -21,5 +21,5 @@
 | **Departure** | {{ $b->check_out_date->format('l, j F Y') }} ({{ $nights }} {{ \Illuminate\Support\Str::plural('night', $nights) }}) |
 @endif
 | **Guests** | {{ $b->num_adults }} {{ \Illuminate\Support\Str::plural('adult', $b->num_adults) }}@if($b->num_children), {{ $b->num_children }} {{ \Illuminate\Support\Str::plural('child', $b->num_children) }}@endif |
-| **Status** | {{ ucfirst($b->status) }} |
+| **Status** | {{ $b->statusLabel() }} |
 </x-mail::table>

@@ -41,7 +41,7 @@
         <label class="form-label text-xs" for="f-status">Status</label>
         <select id="f-status" name="status" class="form-input py-2 text-sm">
             <option value="">Any status</option>
-            @foreach(['pending' => 'Pending', 'confirmed' => 'Confirmed', 'completed' => 'Completed', 'cancelled' => 'Cancelled'] as $k => $l)
+            @foreach(\App\Models\Booking::STATUSES as $k => $l)
             <option value="{{ $k }}" @selected(request('status') === $k)>{{ $l }}</option>
             @endforeach
         </select>

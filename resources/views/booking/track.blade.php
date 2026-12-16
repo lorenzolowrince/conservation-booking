@@ -48,7 +48,7 @@
                         <div class="text-forest-300 text-xs uppercase tracking-wider">Booking Reference</div>
                         <div class="text-white text-xl font-bold font-display">{{ $booking->booking_ref }}</div>
                     </div>
-                    <span class="status-{{ $booking->status }} text-sm px-3 py-1">{{ ucfirst($booking->status) }}</span>
+                    <span class="status-{{ $booking->status }} text-sm px-3 py-1">{{ $booking->statusLabel() }}</span>
                 </div>
             </div>
 
@@ -106,10 +106,11 @@
                         @foreach(['pending', 'confirmed', 'completed'] as $s)
                         @php
                             $statuses = ['pending', 'confirmed', 'completed'];
-                            $currentIdx = array_search($booking->status, $statuses);
+                            // Checked in sits between confirmed and completed; a no-show reads as cancelled.
+                            $currentIdx = ['pending' => 0, 'confirmed' => 1, 'checked_in' => 1, 'completed' => 2][$booking->status] ?? -1;
                             $sIdx = array_search($s, $statuses);
-                            $isActive = $sIdx <= $currentIdx && $booking->status !== 'cancelled';
-                            $isCancelled = $booking->status === 'cancelled';
+                            $isCancelled = in_array($booking->status, ['cancelled', 'no_show'], true);
+                            $isActive = $sIdx <= $currentIdx && ! $isCancelled;
                         @endphp
                         <div class="flex items-center flex-1 {{ !$loop->last ? '' : '' }}">
                             <div class="flex flex-col items-center flex-1">
