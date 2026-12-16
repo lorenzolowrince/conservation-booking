@@ -25,7 +25,7 @@
                 return "{$g['total']} guests: {$g['adults']} adults, {$g['children']} children · {$g['male']} male, {$g['female']} female · {$g['local']} local, {$g['international']} international";
             })($t['guests_summary']) : null,
             'Nights / days' => isset($t['nights']) ? $t['nights'].' / '.$t['days'] : null,
-            'Accommodation' => isset($t['accommodation']) ? $t['accommodation'].(isset($t['units']) ? ' × '.$t['units'] : '') : 'None',
+            'Accommodation' => isset($t['accommodation']) ? $t['accommodation'].(isset($t['units']) && ! isset($t['stays']) ? ' × '.$t['units'] : '') : 'None',
             'Guides' => isset($t['guide']) ? ($t['guides'] ?? '').' × '.$t['guide'] : null,
         ] as $label => $value)
             @continue($value === null || $value === '')
@@ -72,6 +72,7 @@
                     <th class="text-left py-2 pr-3 font-semibold">Gender</th>
                     <th class="text-left py-2 pr-3 font-semibold">Category</th>
                     <th class="text-left py-2 pr-3 font-semibold">Visitor type</th>
+                    <th class="text-left py-2 pr-3 font-semibold">Accommodation</th>
                     <th class="text-left py-2 font-semibold">Copy</th>
                 </tr>
             </thead>
@@ -85,6 +86,7 @@
                     <td class="py-2 pr-3">{{ ['M' => 'Male', 'F' => 'Female'][$g->gender] ?? '' }}</td>
                     <td class="py-2 pr-3 whitespace-nowrap">{{ str_replace('_', ' ', $g->visitorCategory?->code ?? '') }}</td>
                     <td class="py-2 pr-3">{{ $g->visitorType?->name }}</td>
+                    <td class="py-2 pr-3">{{ $g->accommodation ?? '—' }}</td>
                     <td class="py-2">@if($g->document_file)<a href="{{ route('admin.bookings.guests.document', [$booking, $g]) }}" target="_blank" rel="noopener" class="text-forest-700 font-medium hover:underline">View</a>@else<span class="text-gray-400">—</span>@endif</td>
                 </tr>
                 @endforeach

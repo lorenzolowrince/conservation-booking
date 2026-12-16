@@ -45,13 +45,13 @@ category and per type. Adults and children on the booking come from it.
 | Part | How it works |
 |---|---|
 | Dates | Arrival and departure. A one-day tour (same day) is allowed when no accommodation is chosen. Nights and days are worked out automatically. |
-| Accommodation (optional) | A room or bed type and the number of rooms. Priced per room per night, or per person per night for the hostel and tented camp. |
+| Accommodation (optional) | **Each guest chooses** where they stay on their guest card (a room type, the hostel, the tented camp, or none for a day visit); "Same for everyone" sets all guests at once. Each room type chosen asks for the number of rooms (default two guests to a room; a house is one), priced per room per night at the highest rate among the guests staying there. The hostel and tented camp are priced per guest, per night, at each guest's rate. The admin guest list shows each guest's accommodation. |
 | Extras | Extra beds and similar items, by quantity. |
-| Meal plan | A table with one row per day: Breakfast, Lunch, Dinner, Tea break. Breakfast, lunch and dinner on the same day are charged as "Whole Day Full Meals". **Own food** can be ticked only for the hostel or tented camp. Buttons fill "Full meals every day" or "No meals". |
+| Meal plan | A table with one row per day: Breakfast, Lunch, Dinner, Tea break. Breakfast, lunch and dinner on the same day are charged as "Whole Day Full Meals". **Own food** can be ticked only when everyone staying is in the hostel or tented camp. Buttons fill "Full meals every day" or "No meals". |
 | Guides | The guide type (for example Ranger). The number of guides is automatic: **1 guide for every 6 guests**, charged per guide per day. |
-| Transport, activities, camera fee | Quantities. |
+| Transport, activities, camera fee | Quantities. Optional activities are recorded for planning and paid at the destination. The camera fee is for DSLR cameras (non-commercial). |
 | Other services and facilities | Quantities (in a section that opens on click). |
-| Charged automatically | Compulsory fees (conservation fee; bench fee per night for researchers only) and the user charge for the chosen hostel or tented camp. |
+| Charged automatically | Compulsory fees (conservation fee; bench fee per night for researchers only) and the user charge: the hostel & tented camp rate for guests staying there, the other rate for everyone else. |
 
 The **Estimated quotation** box updates as the guest changes anything. The
 review step lists every line.

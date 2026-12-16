@@ -77,6 +77,17 @@
                             <p class="form-error" x-show="guestError(g, i, 'type')" x-text="guestError(g, i, 'type')"></p>
                         </div>
 
+                        <div class="sm:col-span-2" x-show="hasLodging()">
+                            <label :for="`g${g.key}_stay`" class="form-label text-xs">Accommodation</label>
+                            <select :id="`g${g.key}_stay`" :name="`tour[guests][${i}][stay]`" x-model="g.stay" @change="onGuestChange(g)" class="{{ $field }}" :disabled="!hasLodging()">
+                                <option value="">No accommodation (day visit)</option>
+                                <template x-for="s in guestStays(g)" :key="s.id">
+                                    <option :value="String(s.id)" x-text="s.name" :selected="String(s.id) === String(g.stay)"></option>
+                                </template>
+                            </select>
+                            <p class="form-error" x-show="guestError(g, i, 'stay')" x-text="guestError(g, i, 'stay')"></p>
+                        </div>
+
                         <template x-if="g.origin === 'INTL'">
                             <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div>

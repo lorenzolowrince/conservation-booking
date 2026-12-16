@@ -106,6 +106,7 @@ class GuestDocuments
                 'customised_visitor_type_id' => $g['type']->id,
                 'document_file' => $file,
                 'sort_order' => $n,
+                'accommodation' => $g['stay_name'] ?? null,
             ]);
         }
         DB::afterCommit(function () use ($moved, $disk) {

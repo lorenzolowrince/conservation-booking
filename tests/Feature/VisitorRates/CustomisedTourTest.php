@@ -229,6 +229,40 @@ class CustomisedTourTest extends TestCase
         $this->assertSame('112.00', $booking->priceLines->firstWhere('description', 'Bench Fee (Cat C: 8 guests × 2 nights)')?->amount);
     }
 
+    public function test_each_guest_chooses_their_own_accommodation(): void
+    {
+        $guests = array_map(fn ($i) => $this->local('0'.$i.'0315', 'GOVERNMENT', $i + 200), range(1, 6));
+        foreach ([0, 1, 2, 3] as $i) {
+            $guests[$i]['stay'] = (string) $this->item('Deluxe');
+        }
+        $guests[4]['stay'] = (string) $this->item('Hostel');
+        $guests[5]['stay'] = ''; // day visit
+        $tour = ['accommodation_item_id' => null, 'units' => [$this->item('Deluxe') => 2]];
+
+        $this->post(route('booking.store'), $this->tour($tour, [], $guests))->assertSessionHasNoErrors()->assertRedirect();
+        $booking = Booking::with('priceLines', 'guests')->latest('id')->firstOrFail();
+        $line = fn (string $text) => $booking->priceLines->first(fn ($l) => str_contains($l->description, $text));
+
+        // Deluxe by the room for the four sharing it; the hostel per guest, per night.
+        $this->assertSame('Deluxe (2 rooms × 2 nights)', $line('Deluxe')->description);
+        $this->assertEquals(4, $line('Deluxe')->qty);
+        $this->assertSame('Hostel (Cat C: 1 guest × 2 nights)', $line('Hostel (')->description);
+        // User charges: the hostel rate for the hostel guest, the other rate for everyone else.
+        $this->assertSame('User Charges (Hostel & Tented Camp) (Cat C: 1 guest × 3 days)', $line('User Charges (Hostel')->description);
+        $this->assertSame('User Charges (Cat C: 5 guests × 3 days)', $line('User Charges (Cat C')->description);
+        $this->assertSame('Deluxe (4 guests, 2 rooms); Hostel (1 guest)', $booking->tour_config['accommodation']);
+        $this->assertSame(['Deluxe', 'Deluxe', 'Deluxe', 'Deluxe', 'Hostel', null], $booking->guests->pluck('accommodation')->all());
+
+        $quote = fn (array $t, array $g) => $this->getJson(route('booking.quote', $this->tour($t, [], $g)));
+        // Own food only when everyone staying is in the hostel or tented camp.
+        $quote(['meals' => [0 => ['OWN']]] + $tour, $guests)->assertJsonValidationErrors('tour.meals.0');
+        // A room type needs its number of rooms.
+        $quote(['units' => []] + $tour, $guests)->assertJsonValidationErrors('tour.units.'.$this->item('Deluxe'));
+        // A guest can only choose what is offered to them.
+        $guests[5]['stay'] = (string) $this->item('Tambun Chalet (Visitor Type 1)', 'room-night');
+        $quote($tour, $guests)->assertJsonValidationErrors('tour.guests.5.stay');
+    }
+
     public function test_guests_say_how_many_dslr_cameras_they_bring(): void
     {
         $camera = $this->item(\App\Support\CustomisedTour::DSLR_CAMERA_FEE);

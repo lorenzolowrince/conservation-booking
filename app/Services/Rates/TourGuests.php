@@ -132,6 +132,8 @@ class TourGuests
                 'adult' => $age >= CustomisedTour::ADULT_AGE, 'international' => $international,
                 'category' => $category, 'type' => $type,
                 'document' => is_string($row['document'] ?? null) && $row['document'] !== '' ? $row['document'] : null,
+                // Accommodation item id ('' = none); null when the form did not send one.
+                'stay' => array_key_exists('stay', $row) && is_scalar($row['stay']) ? (string) $row['stay'] : null,
             ]);
         }
 

@@ -15,7 +15,7 @@ class BookingGuest extends Model
     protected $fillable = [
         'booking_id', 'full_name', 'origin', 'id_type', 'ic_passport',
         'nationality', 'date_of_birth', 'gender', 'age', 'type',
-        'visitor_category_id', 'customised_visitor_type_id', 'document_file', 'sort_order',
+        'visitor_category_id', 'customised_visitor_type_id', 'document_file', 'sort_order', 'accommodation',
     ];
 
     protected $casts = [

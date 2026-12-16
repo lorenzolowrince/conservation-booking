@@ -20,29 +20,33 @@
     {{-- Accommodation --}}
     <section aria-labelledby="tour-acc-title">
         <h3 id="tour-acc-title" class="form-label">Accommodation <span class="font-normal text-gray-500">(optional)</span></h3>
+        <p class="form-hint -mt-1 mb-3">Each guest chooses where they stay in the guest list above. To put everyone in the same place, choose it here.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-                <label for="tour_accommodation" class="sr-only">Accommodation type</label>
-                <select id="tour_accommodation" name="tour[accommodation_item_id]" x-model="tour.accommodation_item_id" @change="onLodgingChange()" class="form-input">
+                <label for="tour_accommodation" class="sr-only">Same accommodation for everyone</label>
+                <select id="tour_accommodation" @change="stayEveryone($event.target.value); $event.target.value = 'keep'" class="form-input">
+                    <option value="keep" selected>Same for everyone…</option>
                     <option value="">No accommodation (day tour)</option>
                     <template x-for="i in tourItems('ACCOMMODATION')" :key="i.id">
-                        <option :value="i.id" x-text="i.name" :selected="String(i.id) === String(tour.accommodation_item_id)"></option>
+                        <option :value="String(i.id)" x-text="i.name"></option>
                     </template>
                 </select>
-                <p class="form-hint" x-show="tour.accommodation_item_id && nights() < 1">Accommodation needs at least one night: choose a check-out date after your arrival date.</p>
+                <p class="form-hint" x-show="stays().length && nights() < 1">Accommodation needs at least one night: choose a check-out date after your arrival date.</p>
             </div>
-            <div x-show="lodging() && lodging().basis !== 'PER_PERSON_NIGHT'" class="flex items-center justify-between rounded-2xl border border-gray-200 px-4 py-3">
-                <div>
-                    <label for="tour_units" class="font-semibold text-gray-900 text-sm" x-text="lodgingUnitLabel()"></label>
-                    <div class="text-xs text-gray-500">For each night of your stay</div>
+            <p x-show="!stays().length" class="text-sm text-gray-600 self-center">No accommodation chosen: a day tour.</p>
+            <template x-for="s in stays()" :key="s.item.id">
+                <div class="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 px-4 py-3">
+                    <div class="min-w-0">
+                        <label :for="`tour_units_${s.item.id}`" class="font-semibold text-gray-900 text-sm" x-text="s.item.name"></label>
+                        <div class="text-xs text-gray-500" x-text="`${s.guests} ${s.guests === 1 ? 'guest' : 'guests'} · ` + (perUnit(s.item) ? `${unitLabel(s.item).toLowerCase()} needed each night` : 'charged per guest, per night')"></div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0" x-show="perUnit(s.item)">
+                        <button type="button" @click="bumpUnits(s.item.id, -1)" :disabled="!(tour.units[s.item.id] > 1)" class="{{ $btn }}" :aria-label="`Fewer ${unitLabel(s.item).toLowerCase()}: ${s.item.name}`"><x-icon name="minus" class="w-4 h-4" /></button>
+                        <input type="number" :id="`tour_units_${s.item.id}`" :name="`tour[units][${s.item.id}]`" x-model.number="tour.units[s.item.id]" min="1" max="200" inputmode="numeric" class="{{ $num }}" :disabled="!perUnit(s.item)">
+                        <button type="button" @click="bumpUnits(s.item.id, 1)" class="{{ $btn }}" :aria-label="`More ${unitLabel(s.item).toLowerCase()}: ${s.item.name}`"><x-icon name="plus" class="w-4 h-4" /></button>
+                    </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" @click="bumpTour('units', -1, 1)" :disabled="tour.units <= 1" class="{{ $btn }}" aria-label="Fewer"><x-icon name="minus" class="w-4 h-4" /></button>
-                    <input type="number" id="tour_units" name="tour[units]" x-model.number="tour.units" min="1" max="200" inputmode="numeric" class="{{ $num }}" :disabled="!lodging() || lodging().basis === 'PER_PERSON_NIGHT'">
-                    <button type="button" @click="bumpTour('units', 1, 1)" :disabled="tour.units >= 200" class="{{ $btn }}" aria-label="More"><x-icon name="plus" class="w-4 h-4" /></button>
-                </div>
-            </div>
-            <p x-show="lodging() && lodging().basis === 'PER_PERSON_NIGHT'" class="text-sm text-gray-600 self-center">Charged per guest, per night.</p>
+            </template>
             <div x-show="taxRoomsShown()" class="flex items-center justify-between rounded-2xl border border-gray-200 px-4 py-3">
                 <div>
                     <label for="tour_rooms" class="font-semibold text-gray-900 text-sm">Rooms for international guests</label>
@@ -55,7 +59,7 @@
                 </div>
             </div>
         </div>
-        <template x-for="i in (lodging() ? tourItems('ACCOMMODATION_EXTRA') : [])" :key="i.id">
+        <template x-for="i in (stays().length ? tourItems('ACCOMMODATION_EXTRA') : [])" :key="i.id">
             <div class="mt-3 flex items-center justify-between rounded-2xl border border-gray-200 px-4 py-3">
                 <div class="min-w-0">
                     <label :for="`tour_extra_${i.id}`" class="font-semibold text-gray-900 text-sm" x-text="i.name"></label>

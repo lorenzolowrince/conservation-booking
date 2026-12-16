@@ -30,7 +30,11 @@ use Illuminate\Validation\ValidationException;
  *
  * The tour, as sent by the form (all ids are customised_items ids):
  *   guests (see TourGuests), group_name,
- *   accommodation_item_id + units (rooms or houses), extras[id] = units a night,
+ *   guests[i][stay] = each guest's accommodation item ('' = none; a guest
+ *   without it takes accommodation_item_id, the whole group's), units[id] =
+ *   rooms or houses of each room-type stay (a single number when there is
+ *   one), rooms = rooms of the international guests (tourism tax),
+ *   extras[id] = units a night,
  *   meals[day] = [B, L, D, TEA] or [OWN], guide_item_id, items[id] = quantity.
  */
 class CustomisedTourPricer
@@ -74,9 +78,10 @@ class CustomisedTourPricer
             ? $guests : $guests->filter(fn ($g) => $g['type']->id === (int) $i->customised_visitor_type_id);
         $rateFor = fn (CustomisedItem $i, VisitorCategory $c) => $i->rates->firstWhere('visitor_category_id', $c->id)?->rate;
         // Shared items (rooms, guides, transport, activities...): the highest rate among the group's categories.
-        $shared = function (CustomisedItem $i) use ($guestsFor, $rateFor) {
+        // $who: only these guests (e.g. those staying in a room type).
+        $shared = function (CustomisedItem $i, ?Collection $who = null) use ($guestsFor, $rateFor) {
             $best = null;
-            foreach ($guestsFor($i)->pluck('category')->unique('id') as $c) {
+            foreach (($who ?? $guestsFor($i))->pluck('category')->unique('id') as $c) {
                 $r = $rateFor($i, $c);
                 if ($r !== null && ($best === null || Money::cents($r) > Money::cents($best[1]))) {
                     $best = [$c, $r];
@@ -103,16 +108,20 @@ class CustomisedTourPricer
         $plural = fn (int $n, string $word) => $n.' '.($n === 1 ? $word : $word.'s');
         $short = fn (VisitorCategory $c) => ucwords(strtolower(str_replace('_', ' ', $c->code)));
         $lines = [];
-        $addShared = function (CustomisedItem $item, int $qty, string $detail = '') use (&$lines, $shared) {
+        $addShared = function (CustomisedItem $item, int $qty, string $detail = '', ?Collection $who = null) use (&$lines, $shared) {
             if ($qty > 0) {
-                [$category, $rate] = $shared($item);
+                [$category, $rate] = $shared($item, $who);
                 $lines[] = ['item' => $item, 'qty' => $qty, 'rate' => $rate, 'category' => $category, 'detail' => $detail];
             }
         };
         // Per-guest items: one line for each visitor category, at that category's rate.
         // $required: the guest chose it, so every category must have a rate.
-        $addPerGuest = function (CustomisedItem $item, int $times, string $per, string $field, bool $required) use (&$lines, $guestsFor, $rateFor, $plural, $short) {
-            foreach ($guestsFor($item)->groupBy(fn ($g) => $g['category']->id) as $group) {
+        $addPerGuest = function (CustomisedItem $item, int $times, string $per, string $field, bool $required, ?Collection $who = null) use (&$lines, $guestsFor, $rateFor, $plural, $short) {
+            $pool = $guestsFor($item);
+            if ($who !== null) {
+                $pool = $pool->filter(fn ($g) => $who->contains('index', $g['index']));
+            }
+            foreach ($pool->groupBy(fn ($g) => $g['category']->id) as $group) {
                 $category = $group->first()['category'];
                 $rate = $rateFor($item, $category);
                 if ($rate === null) {
@@ -139,25 +148,55 @@ class CustomisedTourPricer
             'nights' => $nights, 'days' => $days, 'guides' => $guides,
         ];
 
-        // Accommodation: one type, by room / house (shared) or by bed (per guest).
-        $lodging = null;
-        if (! empty($tour['accommodation_item_id'])) {
-            $lodging = $pick($tour['accommodation_item_id'], 'tour.accommodation_item_id', ['ACCOMMODATION']);
-            if ($nights < 1) {
-                $this->fail('tour.accommodation_item_id', 'Accommodation needs at least one night. Choose a check-out date after the arrival date, or no accommodation.');
+        // Accommodation, guest by guest: each guest stays in one type (a resthouse
+        // room, a hostel bed...) or none. Room types are charged by the rooms or
+        // houses booked, at the highest rate among the guests staying there;
+        // beds are charged per guest, per night, at each guest's rate.
+        $groupStay = (string) ($tour['accommodation_item_id'] ?? '');
+        $byItem = [];
+        foreach ($guests as $g) {
+            $id = $g['stay'] ?? $groupStay;
+            if ($id === '' || $id === '0') {
+                continue;
             }
-            $units = (int) ($tour['units'] ?? 0);
+            $field = $g['stay'] === null ? 'tour.accommodation_item_id' : "tour.guests.{$g['index']}.stay";
+            $item = $pick($id, $field, ['ACCOMMODATION']);
+            if ($rateFor($item, $g['category']) === null || ($item->customised_visitor_type_id !== null && $item->customised_visitor_type_id !== $g['type']->id)) {
+                $this->fail($field, "{$item->name} is not offered to {$g['name']} ({$g['category']->name}).");
+            }
+            $byItem[$item->id] ??= ['item' => $item, 'guests' => collect()];
+            $byItem[$item->id]['guests']->push($g);
+        }
+        if ($byItem !== [] && $nights < 1) {
+            $this->fail($groupStay !== '' ? 'tour.accommodation_item_id' : 'tour.guests', 'Accommodation needs at least one night. Choose a check-out date after the arrival date, or no accommodation.');
+        }
+        $units = $tour['units'] ?? null;
+        $stays = [];
+        $stayOf = [];
+        foreach ($byItem as $id => ['item' => $lodging, 'guests' => $staying]) {
+            $n = $staying->count();
+            foreach ($staying as $g) {
+                $stayOf[$g['index']] = $lodging;
+            }
             if (in_array($lodging->charge_basis, ['PER_UNIT_NIGHT', 'QUANTITY'], true)) {
-                if ($units < 1 || $units > 200) {
-                    $this->fail('tour.units', "Enter how many {$this->unitWord($lodging)}s you need (1 to 200).");
+                $count = is_array($units) ? (int) ($units[$id] ?? 0) : (count($byItem) === 1 ? (int) $units : 0);
+                if ($count < 1 || $count > 200) {
+                    $this->fail(is_array($units) || count($byItem) > 1 ? "tour.units.$id" : 'tour.units', "Enter how many {$this->unitWord($lodging)}s you need for {$lodging->name} (1 to 200).");
                 }
-                $addShared($lodging, $lodging->charge_basis === 'PER_UNIT_NIGHT' ? $units * $nights : $units, $plural($units, $this->unitWord($lodging)).' × '.$plural($nights, 'night'));
-                $config['units'] = $units;
+                $addShared($lodging, $lodging->charge_basis === 'PER_UNIT_NIGHT' ? $count * $nights : $count, $plural($count, $this->unitWord($lodging)).' × '.$plural($nights, 'night'), $staying);
+                $stays[] = ['name' => $lodging->name, 'guests' => $n, 'units' => $count, 'unit' => $this->unitWord($lodging)];
             } else {
-                $addPerGuest($lodging, $nights, $plural($nights, 'night'), 'tour.accommodation_item_id', true);
+                $addPerGuest($lodging, $nights, $plural($nights, 'night'), 'tour.guests', true, $staying);
+                $stays[] = ['name' => $lodging->name, 'guests' => $n];
             }
-            $config['accommodation_item_id'] = $lodging->id;
-            $config['accommodation'] = $lodging->name;
+        }
+        if ($stays !== []) {
+            $config['stays'] = $stays;
+            $config['accommodation'] = collect($stays)->map(fn ($s) => $s['name'].' ('.$plural($s['guests'], 'guest')
+                .(isset($s['units']) ? ', '.$plural($s['units'], $s['unit']) : '').')')->join('; ');
+            if (count($byItem) === 1) {
+                $config['accommodation_item_id'] = array_key_first($byItem);
+            }
 
             foreach ((array) ($tour['extras'] ?? []) as $id => $qty) {
                 if ((int) $qty < 1) {
@@ -171,7 +210,10 @@ class CustomisedTourPricer
                 $config['extras'][$extra->name] = (int) $qty;
             }
         }
-        $basic = (bool) $lodging?->basic_lodging;
+        $guests = $guests->map(fn ($g) => $g + ['stay_name' => ($stayOf[$g['index']] ?? null)?->name]);
+
+        // Own food: only when everyone staying is in the hostel or tented camp.
+        $basic = $stayOf !== [] && collect($stayOf)->every(fn ($i) => (bool) $i->basic_lodging);
         $times = fn (CustomisedItem $i) => match ($i->charge_basis) {
             'PER_PERSON_NIGHT' => [$nights, $plural($nights, 'night')],
             'PER_PERSON_DAY' => [$days, $plural($days, 'day')],
@@ -188,12 +230,15 @@ class CustomisedTourPricer
             }
         }
 
-        // User charges: the hostel & tented camp rate when staying there.
-        $userCharge = $offered->where('category', 'USER_CHARGE')->first(fn ($i) => $i->basic_lodging === $basic)
-            ?? $offered->where('category', 'USER_CHARGE')->first();
-        if ($userCharge) {
-            [$n, $per] = $times($userCharge);
-            $addPerGuest($userCharge, $n, $per, 'tour', false);
+        // User charges: the hostel & tented camp rate for guests staying there,
+        // the other rate for everyone else.
+        $charges = $offered->where('category', 'USER_CHARGE');
+        foreach ($guests->groupBy(fn ($g) => (bool) ($stayOf[$g['index']] ?? null)?->basic_lodging ? 'basic' : 'other') as $kind => $who) {
+            $userCharge = $charges->first(fn ($i) => $i->basic_lodging === ($kind === 'basic')) ?? $charges->first();
+            if ($userCharge) {
+                [$n, $per] = $times($userCharge);
+                $addPerGuest($userCharge, $n, $per, 'tour', false, $who);
+            }
         }
 
         // Meal plan, day by day. Breakfast, lunch and dinner on the same day are
@@ -271,11 +316,11 @@ class CustomisedTourPricer
             $this->fail('tour', 'Choose at least one item for your tour.');
         }
 
-        // Tourism tax: international guests only, per room per night, when the
-        // tour includes accommodation. Rooms default to two guests to a room.
-        $intl = $summary['international'];
+        // Tourism tax: international guests staying overnight, per room per
+        // night. Rooms default to two guests to a room.
+        $intl = $guests->filter(fn ($g) => $g['international'] && isset($stayOf[$g['index']]))->count();
         $rooms = 0;
-        if ($lodging && $intl > 0) {
+        if ($intl > 0) {
             $rooms = ($tour['rooms'] ?? '') === '' || $tour['rooms'] === null ? (int) ceil($intl / 2) : (int) $tour['rooms'];
             if ($rooms < 1 || $rooms > $intl) {
                 $this->fail('tour.rooms', 'Enter how many rooms your international guests need: 1 to '.$intl.'.');

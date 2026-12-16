@@ -40,11 +40,11 @@
                     'name' => (string) ($g['name'] ?? ''), 'origin' => ($g['origin'] ?? '') === 'INTL' ? 'INTL' : 'LOCAL',
                     'id_no' => (string) ($g['id_no'] ?? ''), 'nationality' => (string) ($g['nationality'] ?? ''),
                     'dob' => $isDate($g['dob'] ?? ''), 'gender' => in_array($g['gender'] ?? '', ['M', 'F'], true) ? $g['gender'] : '',
-                    'type' => (string) ($g['type'] ?? ''),
+                    'type' => (string) ($g['type'] ?? ''), 'stay' => (string) ($g['stay'] ?? ''),
                     'document' => (string) ($g['document'] ?? ''), 'doc_name' => (string) ($g['doc_name'] ?? ''),
                 ])->all(),
             'accommodation_item_id' => (string) old('tour.accommodation_item_id', ''),
-            'units' => max(1, min(200, (int) old('tour.units', 1))),
+            'units' => (object) collect(is_array(old('tour.units')) ? old('tour.units') : [])->map(fn($v) => max(1, min(200, (int) $v)))->all(),
             'rooms' => old('tour.rooms') === null || old('tour.rooms') === '' ? '' : max(1, min(200, (int) old('tour.rooms'))),
             'extras' => (object) collect(old('tour.extras', []))->map(fn($v) => $count($v, 200))->all(),
             'meals' => (object) collect(old('tour.meals', []))->map(fn($v) => array_values(array_intersect(['B', 'L', 'D', 'TEA', 'OWN'], (array) $v)))->all(),
@@ -1168,7 +1168,7 @@ function bookingWizard(initial, catalog, startStep, rates) {
         },
         newGuest(from = null) {
             return { key: ++this.guestKey, name: '', origin: from?.origin || 'LOCAL', id_no: '', nationality: from?.origin === 'INTL' ? from.nationality : '',
-                dob: '', gender: '', type: from?.type || '', document: '', doc_name: '', uploading: false, uploadError: '', touched: false, changed: true };
+                dob: '', gender: '', type: from?.type || '', stay: from?.stay || '', document: '', doc_name: '', uploading: false, uploadError: '', touched: false, changed: true };
         },
         addGuest() {
             if (this.tour.guests.length >= this.rates.maxGuests) return;
@@ -1238,11 +1238,13 @@ function bookingWizard(initial, catalog, startStep, rates) {
                 && (!ready || this.offeredToGroup(i)));
         },
         quantityItems(category) { return this.tourItems(category).filter((i) => i.basis === 'QUANTITY'); },
+        // Whether a guest stays in the hostel or tented camp (their user charge has its own rate).
+        inBasic(g) { return !!(g.stay && this.item(g.stay)?.basic); },
+        userChargeFor(basic) { const charges = this.tourItems('USER_CHARGE'); return charges.find((i) => !!i.basic === basic) || charges[0] || null; },
         autoItems() {
-            const lodgingBasic = !!this.lodging()?.basic;
-            const charges = this.tourItems('USER_CHARGE');
-            const userCharge = charges.find((i) => !!i.basic === lodgingBasic) || charges[0];
-            return [...this.tourItems('COMPULSORY').filter((i) => i.basis !== 'QUANTITY'), ...(userCharge ? [userCharge] : [])];
+            const kinds = new Set(this.tour.guests.length ? this.tour.guests.map((g) => this.inBasic(g)) : [false]);
+            const userCharges = [...new Set([...kinds].map((k) => this.userChargeFor(k)).filter(Boolean))];
+            return [...this.tourItems('COMPULSORY').filter((i) => i.basis !== 'QUANTITY'), ...userCharges];
         },
         // "Charged automatically": who each compulsory charge applies to and how often, from the guest
         // list and dates. Counts only: the rates are for the admin team and never reach the page.
@@ -1254,7 +1256,8 @@ function bookingWizard(initial, catalog, startStep, rates) {
             const rows = [], skipped = [];
             for (const i of this.autoItems()) {
                 const typeName = i.type === null ? '' : (this.rates.visitorTypes.find((t) => String(t.id) === String(i.type)) || {});
-                const guests = ready.filter((g) => (i.type === null || String(g.type) === String(i.type)) && i.cats.includes(g.cat.id)).length;
+                const guests = ready.filter((g) => (i.type === null || String(g.type) === String(i.type)) && i.cats.includes(g.cat.id)
+                    && (i.category !== 'USER_CHARGE' || this.userChargeFor(this.inBasic(g)) === i)).length;
                 let who = i.type === null && guests === this.tour.guests.length && guests > 1 ? `all ${guests} guests`
                     : typeName.code === 'RESEARCHER' ? plural(guests, 'researcher', 'researchers')
                     : plural(guests, 'guest', 'guests') + (typeName.name ? ` (${typeName.name})` : '');
@@ -1285,27 +1288,65 @@ function bookingWizard(initial, catalog, startStep, rates) {
             return { PER_PERSON: 'per guest', PER_PERSON_NIGHT: 'per guest, per night', PER_PERSON_DAY: 'per guest, per day',
                 PER_UNIT_NIGHT: 'a night', PER_GUIDE_DAY: 'per guide, per day' }[i.basis] || (i.unit ? `per ${i.unit.replace(/^per-/, '').replace('-', ' ')}` : '');
         },
-        lodging() { return this.allTourItems().find((i) => String(i.id) === String(this.tour.accommodation_item_id)) || null; },
-        lodgingUnitLabel() { return (this.lodging()?.unit || '').startsWith('house') ? 'Houses' : 'Rooms'; },
+        // ---------- Accommodation, guest by guest ----------
+        hasLodging() { return this.allTourItems().some((i) => i.category === 'ACCOMMODATION'); },
+        // The types offered to one guest: their visitor type and, once their age is known, their category.
+        guestStays(g) {
+            const cat = this.guestCat(g);
+            return this.allTourItems().filter((i) => i.category === 'ACCOMMODATION'
+                && (i.type === null || String(i.type) === String(g.type)) && (!cat || i.cats.includes(cat.id)));
+        },
+        item(id) { return this.allTourItems().find((i) => String(i.id) === String(id)) || null; },
+        perUnit(i) { return i && i.basis !== 'PER_PERSON_NIGHT'; },
+        unitLabel(i) { return (i?.unit || '').startsWith('house') ? 'Houses' : 'Rooms'; },
+        // Each chosen type with its guests: [{ item, guests: n, intl: n }].
+        stays() {
+            const by = {};
+            for (const g of this.tour.guests) {
+                const i = g.stay ? this.item(g.stay) : null;
+                if (!i) continue;
+                by[i.id] ??= { item: i, guests: 0, intl: 0 };
+                by[i.id].guests++;
+                if (g.origin === 'INTL') by[i.id].intl++;
+            }
+            return Object.values(by);
+        },
+        lodging() { return this.stays()[0]?.item || null; },
+        allBasic() { const s = this.stays(); return s.length > 0 && s.every((x) => !!x.item.basic); },
+        lodgedIntl() { return this.stays().reduce((n, s) => n + s.intl, 0); },
+        // Rooms default to two guests to a room; a house is one.
+        defaultUnits(s) { return (s.item.unit || '').startsWith('house') ? 1 : Math.max(1, Math.ceil(s.guests / 2)); },
+        bumpUnits(id, delta) { this.tour.units = { ...this.tour.units, [id]: Math.min(200, Math.max(1, (parseInt(this.tour.units[id]) || 0) + delta)) }; },
+        stayEveryone(id) {
+            for (const g of this.tour.guests) {
+                if (!id || this.guestStays(g).some((i) => String(i.id) === String(id))) { g.stay = id; g.changed = true; }
+            }
+            this.onTourChange();
+        },
         onLodgingChange() {
-            if (!this.lodging()?.basic) {
+            if (!this.allBasic()) {
                 for (const d of Object.keys(this.tour.meals)) this.tour.meals[d] = (this.tour.meals[d] || []).filter((c) => c !== 'OWN');
             }
-            if (!this.lodging()) this.tour.extras = {};
-            this.onTourChange();
+            if (!this.stays().length) this.tour.extras = {};
+            for (const s of this.stays()) {
+                if (this.perUnit(s.item) && !(this.tour.units[s.item.id] >= 1)) this.tour.units = { ...this.tour.units, [s.item.id]: this.defaultUnits(s) };
+            }
         },
         onTourChange() {
             this.stepError = null;
             // Drop choices the new visitor type or category doesn't offer.
             const ok = (id, cat) => !id || this.tourItems(cat).some((i) => String(i.id) === String(id));
-            if (!ok(this.tour.accommodation_item_id, 'ACCOMMODATION')) this.tour.accommodation_item_id = '';
+            for (const g of this.tour.guests) {
+                if (g.stay && !this.guestStays(g).some((i) => String(i.id) === String(g.stay))) g.stay = '';
+            }
+            this.onLodgingChange();
             if (!ok(this.tour.guide_item_id, 'GUIDE')) this.tour.guide_item_id = '';
             if (!this.tour.guide_item_id && this.readyGuests().length) this.tour.guide_item_id = String(this.tourItems('GUIDE')[0]?.id || '');
         },
-        taxRoomsShown() { return !!this.lodging() && this.guestSummary().international > 0; },
-        autoTaxRooms() { return Math.ceil(this.guestSummary().international / 2); },
+        taxRoomsShown() { return this.lodgedIntl() > 0; },
+        autoTaxRooms() { return Math.ceil(this.lodgedIntl() / 2); },
         bumpTaxRooms(delta) {
-            const most = this.guestSummary().international;
+            const most = this.lodgedIntl();
             const now = this.tour.rooms === '' ? this.autoTaxRooms() : (parseInt(this.tour.rooms) || 0);
             this.tour.rooms = Math.min(most, Math.max(1, now + delta));
         },
@@ -1324,7 +1365,7 @@ function bookingWizard(initial, catalog, startStep, rates) {
             const codes = new Set(this.tourItems('MEAL').map((i) => i.meal));
             const choices = [['B', 'Breakfast'], ['L', 'Lunch'], ['D', 'Dinner'], ['TEA', 'Tea break']]
                 .filter(([code]) => codes.has(code) || (codes.has('FULL') && code !== 'TEA'));
-            if (this.lodging()?.basic) choices.push(['OWN', 'Own food']);
+            if (this.allBasic()) choices.push(['OWN', 'Own food']);
             return choices.map(([code, label]) => ({ code, label }));
         },
         toggleMeal(day, code, on) {
@@ -1341,7 +1382,7 @@ function bookingWizard(initial, catalog, startStep, rates) {
             const full = this.tourItems('MEAL').find((i) => i.meal === 'FULL');
             const parts = [];
             if (full && (!this.readyGuests().length || this.offeredToGroup(full))) parts.push('Breakfast, lunch and dinner on the same day are charged as one full-meals day.');
-            parts.push(this.lodging()?.basic ? 'Staying in the hostel or tented camp, you may bring your own food.' : 'Own food arrangement is only for the hostel and tented camp.');
+            parts.push(this.allBasic() ? 'Staying in the hostel or tented camp, you may bring your own food.' : 'Own food arrangement is only when everyone staying is in the hostel or tented camp.');
             return parts.join(' ');
         },
         tourProblem(withDocuments = true) {
@@ -1353,16 +1394,17 @@ function bookingWizard(initial, catalog, startStep, rates) {
                     return `Guest ${i + 1}: ${problem}`;
                 }
             }
-            if (this.tour.accommodation_item_id && this.nights() < 1) return 'Accommodation needs at least one night. Choose a later departure date, or no accommodation.';
-            if (this.lodging() && this.lodging().basis !== 'PER_PERSON_NIGHT' && !(this.tour.units >= 1)) return 'Enter how many rooms you need.';
-            if (this.taxRoomsShown() && this.tour.rooms !== '' && !(this.tour.rooms >= 1 && this.tour.rooms <= this.guestSummary().international)) return `Enter how many rooms your international guests need: 1 to ${this.guestSummary().international}.`;
+            if (this.stays().length && this.nights() < 1) return 'Accommodation needs at least one night. Choose a later departure date, or no accommodation.';
+            for (const s of this.stays()) {
+                if (this.perUnit(s.item) && !(this.tour.units[s.item.id] >= 1)) return `Enter how many ${this.unitLabel(s.item).toLowerCase()} you need for ${s.item.name}.`;
+            }
+            if (this.taxRoomsShown() && this.tour.rooms !== '' && !(this.tour.rooms >= 1 && this.tour.rooms <= this.lodgedIntl())) return `Enter how many rooms your international guests need: 1 to ${this.lodgedIntl()}.`;
             if (this.tourItems('GUIDE').length && !this.tour.guide_item_id) return 'Please choose the type of guide.';
             return '';
         },
         tourSummary() {
             const name = (id) => this.allTourItems().find((i) => String(i.id) === String(id))?.name;
             const s = this.guestSummary();
-            const lodging = this.lodging();
             const days = this.tourDays();
             const meals = days.map((d) => {
                 const m = this.tour.meals[d.index] || [];
@@ -1371,7 +1413,8 @@ function bookingWizard(initial, catalog, startStep, rates) {
             const chosen = (map) => Object.entries(this.tour[map]).filter(([, n]) => n > 0).map(([id, n]) => `${n} × ${name(id)}`);
             return {
                 group: [this.tour.group_name, s.types.map(([n, c]) => `${c} × ${n}`).join(', ')].filter(Boolean).join(' · '),
-                stay: lodging ? `${lodging.name}${lodging.basis !== 'PER_PERSON_NIGHT' ? ` · ${this.tour.units} ${this.lodgingUnitLabel().toLowerCase()}` : ''}${chosen('extras').length ? ` · ${chosen('extras').join(', ')}` : ''}` : 'No accommodation',
+                stay: this.stays().length ? this.stays().map((s) => `${s.item.name}: ${s.guests} ${s.guests === 1 ? 'guest' : 'guests'}${this.perUnit(s.item) ? `, ${this.tour.units[s.item.id] || 0} ${this.unitLabel(s.item).toLowerCase().replace(/s$/, this.tour.units[s.item.id] === 1 ? '' : 's')}` : ''}`).join(' · ')
+                    + (chosen('extras').length ? ` · ${chosen('extras').join(', ')}` : '') : 'No accommodation',
                 meals: meals || 'No meals',
                 guides: this.tour.guide_item_id ? `${this.guidesNeeded()} × ${name(this.tour.guide_item_id)}` : '',
                 extras: chosen('items').join(', '),
