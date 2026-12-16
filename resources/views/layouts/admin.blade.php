@@ -25,7 +25,8 @@
           },
       }" @keydown.escape.window="sidebarOpen = false">
 
-    <div class="flex h-full">
+    {{-- min-h-full, not h-full: a wrapper fixed at one screen high would let the sticky header scroll away on long pages. --}}
+    <div class="flex min-h-full">
         {{-- Sidebar --}}
         <aside id="admin-sidebar" class="w-64 lg:collapsed:w-[4.5rem] bg-forest-950 text-white flex flex-col fixed inset-y-0 left-0 z-50 -translate-x-full lg:translate-x-0 transition-[transform,width] duration-200 motion-reduce:transition-none"
                :class="{ 'translate-x-0!': sidebarOpen }">
@@ -138,7 +139,7 @@
         {{-- Main content --}}
         <div class="flex-1 min-w-0 lg:ml-64 lg:collapsed:ml-[4.5rem] transition-[margin] duration-200 motion-reduce:transition-none flex flex-col min-h-screen">
             {{-- Top bar --}}
-            <header class="h-16 min-h-[4rem] max-h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-40">
+            <header id="admin-top" tabindex="-1" class="h-16 min-h-[4rem] max-h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-40 focus:outline-none">
                 <div class="flex items-center gap-3 min-w-0 flex-1 mr-4">
                     <button type="button" @click="sidebarOpen = !sidebarOpen" :aria-expanded="sidebarOpen.toString()" aria-controls="admin-sidebar" aria-label="Toggle navigation menu" class="lg:hidden text-gray-500 hover:text-gray-700 shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -230,6 +231,15 @@
             </main>
         </div>
     </div>
+
+    {{-- Back to top: appears once the page has been scrolled down --}}
+    <button type="button" x-data="{ show: false }" x-show="show" x-cloak x-transition.opacity
+            @scroll.window.passive="show = window.scrollY > 400"
+            @click="window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); document.getElementById('admin-top')?.focus({ preventScroll: true })"
+            aria-label="Back to top" title="Back to top"
+            class="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-30 w-11 h-11 rounded-full bg-forest-700 text-white shadow-lg ring-1 ring-black/5 flex items-center justify-center hover:bg-forest-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-600">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m-7 7l7-7 7 7"/></svg>
+    </button>
 
     {{-- Mobile sidebar overlay --}}
     <div x-show="sidebarOpen" x-cloak x-transition.opacity @click="sidebarOpen = false"
