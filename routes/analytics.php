@@ -29,6 +29,13 @@ Route::prefix('admin/websites')->name('admin.websites.')
         Route::get('/create', [$c, 'create'])->name('create')->middleware('can:analytics-website.register');
         Route::post('/', [$c, 'store'])->name('store')->middleware('can:analytics-website.register');
         Route::get('/{website}', [$c, 'show'])->name('show')->middleware('can:analytics-website.view,website');
+
+        $d = \App\Analytics\Http\Admin\DashboardController::class;
+        Route::get('/{website}/live.json', [$d, 'live'])->name('live')->middleware(['can:analytics-website.view,website', 'throttle:30,1']);
+        Route::get('/{website}/analytics/{tab?}', [$d, 'show'])->name('analytics')
+            ->whereIn('tab', array_keys(\App\Analytics\Http\Admin\DashboardController::TABS))
+            ->middleware('can:analytics-website.view,website');
+
         Route::get('/{website}/edit', [$c, 'edit'])->name('edit')->middleware('can:analytics-website.edit,website');
         Route::put('/{website}', [$c, 'update'])->name('update')->middleware('can:analytics-website.edit,website');
         Route::patch('/{website}/toggle', [$c, 'toggle'])->name('toggle')->middleware('can:analytics-website.edit,website');

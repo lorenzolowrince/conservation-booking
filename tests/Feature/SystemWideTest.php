@@ -61,6 +61,7 @@ class SystemWideTest extends TestCase
         $this->records['payment'] = Payment::create(['booking_id' => $this->records['booking']->id, 'conservation_area_id' => $area->id,
             'type' => 'payment', 'amount' => 10, 'method' => 'cash', 'paid_on' => '2030-05-01']);
         $this->records['website'] = \App\Analytics\Models\Website::query()->firstOrFail(); // this site (registered by its migration)
+        $this->records['tab'] = 'countries'; // a dashboard tab
         $this->records['format'] = 'xlsx';
         $this->records['destination'] = 'community-based-tourism';
         $this->records['entry'] = \App\Models\ChangelogEntry::create(['source' => 'manual', 'committed_at' => '2030-05-01 01:00:00',

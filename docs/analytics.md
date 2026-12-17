@@ -9,7 +9,7 @@ grows with each one.
 |---|---|---|
 | 1 | Tables, tracking script, receiving endpoint, bot filtering, country lookup, consent notice on this site | Live |
 | 2 | Admin › Websites: register sites, tracking IDs, allowed domains, install check, user assignments | Live |
-| 3 | Dashboard per website: overview, visitors, countries + map, pages, devices, sources, live view | Planned |
+| 3 | Dashboard per website: overview, visitors, countries + map, pages, devices, sources, live view | Live |
 | 4 | Public visitor counter | Planned |
 | 5 | Combined dashboard across websites, comparison | Planned |
 | 6 | Conversions: goals, events, funnels | Planned |
@@ -68,6 +68,53 @@ An assignment does nothing without the role's **View** permission (Staff
 have none by default), and the permission shows nothing without an
 assignment. Role defaults: Administrator view / edit / export; Management /
 Viewer view; Staff none. Any other website answers 403, whatever its ID.
+
+## Dashboard per website (phase 3)
+
+`App\Analytics\Http\Admin\DashboardController`, `App\Analytics\Reports\`
+(`Period`, `Report`, `Places`), views in
+`resources/views/admin/analytics/dashboard/`. Route
+`admin/websites/{website}/analytics/{tab?}` (gate `analytics-website.view`)
+plus `admin/websites/{website}/live.json` for the Live tab (30 a minute).
+Opened from the website list ("Analytics") or a website's page.
+
+- **Tabs:** Overview, Visitors, Countries, Pages, Devices, Traffic sources,
+  Live. A website switcher lists only the websites the person may see.
+- **Dates:** today, yesterday, last 7 / 30 / 90 days, this month, last month,
+  last 12 months, or chosen dates (up to about 3 years), in the website's
+  own time zone. Every figure is compared with the same length of time just
+  before; when the range runs up to now, the comparison stops at the same
+  point (today until 12:00 is compared with yesterday until 12:00). The
+  trend is split by hour (1–2 days), day (up to 92 days) or month; hours
+  and days still to come are gaps, not zeros.
+- **Filters:** country, device, browser, operating system and traffic
+  source (`?country=MY` etc., only known values accepted). Selecting a row
+  in the country, device or source tables applies it; a country filter adds
+  that country's trend to the Countries tab.
+- **Definitions:** visits are sessions that *started* in the range; visitors
+  are distinct visitor IDs among them (without consent the ID changes daily,
+  so over several days one person can count more than once, which the
+  dashboard says); page views are pages opened in the range; bounce is a
+  visit with one page view and nothing else; new visitors had their first
+  visit in the range, the rest are returning; time on page averages only
+  the views where it was measured; exit rate is exits out of all views of
+  the page. "Where visitors go next" counts moves between two different
+  pages within a visit (SQL `LAG`, MariaDB 10.2+ / SQLite 3.25+).
+- **Live:** visits with activity in the last 5 minutes, page views per
+  minute over 30 minutes, and the pages open now. The page asks the server
+  every 15 seconds while it is visible (no WebSockets). Filters do not apply.
+- **Map and flags:** `public/analytics/world-map.svg` (based on SVG Maps:
+  World by Victor Cazanave, CC BY 4.0, simplified to about 220 KB, 84 KB
+  compressed, loaded only on the Countries tab) and
+  `public/analytics/flags/*.svg` (flag-icons, MIT). Credits are under the
+  map and in `public/analytics/README.txt`. One shade of green in up to
+  five steps; the table under the map has every figure.
+- **Speed:** every query starts from `website_id` and a time index, read
+  straight from the visit tables. Fine for this site's traffic; daily
+  summary tables come with the performance pass (phase 9). Hours and days
+  use the website's UTC offset at the start of the range, so in time zones
+  with daylight saving the buckets can be an hour out around the change.
+  Bots filtered out are counted per UTC day.
 
 ## How it fits together
 
@@ -238,7 +285,9 @@ queue the writes.
 
 ## Tests
 
-`tests/Feature/Analytics/WebsiteManagementTest.php` (who sees and changes
+`tests/Feature/Analytics/DashboardTest.php` (exact figures from known
+visits, comparison periods, filters, trend gaps, live view, no data or
+access across websites), `tests/Feature/Analytics/WebsiteManagementTest.php` (who sees and changes
 which website, registering, pausing, regenerating, archiving, deleting,
 installation check), `tests/Feature/Analytics/CollectEndpointTest.php` (endpoint, isolation
 between websites, consent, bots, privacy, rate limits, this site's script

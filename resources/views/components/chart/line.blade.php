@@ -55,7 +55,7 @@
         <text x="{{ $pl - 8 }}" y="{{ $yy + 4 }}" text-anchor="end" font-size="11" fill="var(--viz-muted)" style="font-variant-numeric: tabular-nums">{{ $tick($v) }}</text>
         @endforeach
         @foreach($labels as $i => $label)
-            @if($i % $every === 0 || $i === $n - 1)
+            @if(($i % $every === 0 && $n - 1 - $i >= $every) || $i === $n - 1)
             <text x="{{ round($x($i), 2) }}" y="{{ $H - 8 }}" text-anchor="middle" font-size="11" fill="var(--viz-muted)">{{ $label }}</text>
             @endif
         @endforeach

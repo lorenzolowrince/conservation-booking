@@ -43,6 +43,7 @@
                     <th class="text-right px-4 py-2 font-semibold">Page views, last 7 days</th>
                     <th class="text-left px-4 py-2 font-semibold">Last visit received</th>
                     @unless($seesAll)<th class="text-left px-4 py-2 font-semibold">Your access</th>@endunless
+                    <th class="px-4 py-2"><span class="sr-only">Analytics</span></th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
@@ -66,10 +67,11 @@
                     <td class="px-4 py-3 text-right tabular-nums">{{ number_format($w->views_7d) }}</td>
                     <td class="px-4 py-3 text-gray-600 whitespace-nowrap">{{ $w->last_event_at ? $w->last_event_at->diffForHumans() : 'Never' }}</td>
                     @unless($seesAll)<td class="px-4 py-3 text-gray-600 whitespace-nowrap">{{ \App\Analytics\Access\WebsiteAccess::ROLES[$roles[$w->id] ?? ''] ?? '—' }}</td>@endunless
+                    <td class="px-4 py-3 text-right whitespace-nowrap"><a href="{{ route('admin.websites.analytics', $w) }}" class="text-sm font-medium text-forest-700 hover:underline">Analytics<span class="sr-only"> for {{ $w->name }}</span></a></td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="6" class="px-4 py-10 text-center text-gray-500">
+                    <td colspan="7" class="px-4 py-10 text-center text-gray-500">
                         @if($search !== '' || $status !== 'current')
                             No websites match.
                         @elseif($seesAll)

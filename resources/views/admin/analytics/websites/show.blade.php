@@ -69,7 +69,10 @@
     </div>
     @endforeach
 </div>
-<p class="-mt-3 mb-6 text-xs text-gray-500">Full reports (visitors, countries, pages, devices and traffic sources) come with the analytics dashboard in the next update.</p>
+<div class="-mt-2 mb-6">
+    <a href="{{ route('admin.websites.analytics', $website) }}" class="btn-primary py-2 px-4 text-sm">Open analytics dashboard</a>
+    <span class="ml-2 text-xs text-gray-500">Visitors, countries, pages, devices, traffic sources and who is on the website now.</span>
+</div>
 
 <div class="grid lg:grid-cols-5 gap-6">
     <div class="lg:col-span-3 space-y-6 min-w-0">
