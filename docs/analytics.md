@@ -8,7 +8,7 @@ grows with each one.
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Tables, tracking script, receiving endpoint, bot filtering, country lookup, consent notice on this site | Live |
-| 2 | Admin › Websites: register sites, tracking IDs, allowed domains, install check, user assignments | Planned |
+| 2 | Admin › Websites: register sites, tracking IDs, allowed domains, install check, user assignments | Live |
 | 3 | Dashboard per website: overview, visitors, countries + map, pages, devices, sources, live view | Planned |
 | 4 | Public visitor counter | Planned |
 | 5 | Combined dashboard across websites, comparison | Planned |
@@ -17,6 +17,57 @@ grows with each one.
 | 8 | CSV / Excel / PDF reports, scheduled report emails | Planned |
 | 9 | Security, privacy and performance pass; data retention clean-up job | Planned |
 | 10 | Install guides for Laravel, PHP, HTML, WordPress, React, Vue, Next.js | Planned |
+
+## Admin › Websites & Analytics (phase 2)
+
+`App\Analytics\Http\Admin\WebsiteController`, views in
+`resources/views/admin/analytics/websites/`, routes in `routes/analytics.php`.
+
+- **List:** the websites the person may see, with tracking ID, status
+  (Receiving data / Nothing for N days / Waiting for first visit / Paused /
+  Archived), page views in the last 7 days and the last visit received.
+- **Register / Settings:** name, address, description, category, owner,
+  optional logo (PNG/JPG/WebP, 1 MB, public disk `analytics/logos`), allowed
+  domains (the address's own domain is always added), time zone, how long
+  detailed records are kept (1–60 months, stored in `settings.retention_months`)
+  and visitor consent (`settings.consent`: ask / granted / none, which sets
+  `data-consent` in the snippet). A new website gets a tracking ID at once.
+- **Website page:** last-7-day counts (page views, visits, bots filtered),
+  the snippet with a Copy button and where to paste it, **Check
+  installation**, the 10 latest page views, details, who can see it, and
+  regenerate / archive / restore / delete.
+- **Check installation** (`InstallChecker`) opens the website's address and
+  looks for the script with this tracking ID. It refuses private-network
+  addresses (also after redirects) and connects to the address it checked.
+  Limited to 10 checks a minute. Pages built by JavaScript need the
+  `data-debug` console check instead.
+- **Pause** stops counting (the endpoint answers 404); **Regenerate** makes
+  a new tracking ID and the old one stops working at once (this site switches
+  automatically). **Archive** stops tracking and hides the website, keeping
+  its data; **Delete** (archived websites only, typing the name to confirm)
+  removes the website and all its data. This site can be paused but not
+  archived or deleted. Everything is written to the audit log.
+
+### Who sees what
+
+Permission module **Website analytics** (`analytics.*`, not tied to
+conservation areas) plus a per-website assignment
+(`analytics_website_user`, role `admin` or `viewer`), checked by
+`App\Analytics\Access\WebsiteAccess` through the gates
+`analytics-website.register | view | edit | export | access | archive`
+(`AnalyticsServiceProvider`) on every route, and by
+`WebsiteAccess::websites()` on every list.
+
+| Who | Sees | Can |
+|---|---|---|
+| Super Admin, or anyone with **Create** (central administrator) | Every website | Register websites; change any website's settings (with Edit); decide who sees each website (with Edit); archive and delete (with Delete) |
+| Website administrator (assignment `admin`, role has **Edit**) | Websites assigned to them | Change settings, pause, regenerate the ID, check installation. Not the owner, access, archive or delete |
+| Analytics viewer (assignment `viewer`, or a role without Edit) | Websites assigned to them | Look only |
+
+An assignment does nothing without the role's **View** permission (Staff
+have none by default), and the permission shows nothing without an
+assignment. Role defaults: Administrator view / edit / export; Management /
+Viewer view; Staff none. Any other website answers 403, whatever its ID.
 
 ## How it fits together
 
@@ -187,7 +238,9 @@ queue the writes.
 
 ## Tests
 
-`tests/Feature/Analytics/CollectEndpointTest.php` (endpoint, isolation
+`tests/Feature/Analytics/WebsiteManagementTest.php` (who sees and changes
+which website, registering, pausing, regenerating, archiving, deleting,
+installation check), `tests/Feature/Analytics/CollectEndpointTest.php` (endpoint, isolation
 between websites, consent, bots, privacy, rate limits, this site's script
 and notice) and `tests/Unit/Analytics/TrackingHelpersTest.php` (browsers,
 sources, property cleaning).

@@ -46,6 +46,7 @@ final class Catalogue
         'rates' => ['Visitor rates', false, ['view', 'edit', 'approve'], 'Rate cards are shared by all areas. Edit = draft cards and activating them; Approve = change prices on the active (live) card directly.'],
         'users' => ['Users and access', false, ['view', 'create', 'edit', 'delete'], 'User accounts, roles, area assignments and permissions.'],
         'settings' => ['System settings', false, ['view', 'edit'], 'System status, maintenance mode and backups.'],
+        'analytics' => ['Website analytics', false, ['view', 'create', 'edit', 'delete', 'export'], 'Visitor statistics for registered websites (Admin > Websites). View and Export cover only the websites the user is assigned to. Edit = change the settings of websites where the user is a Website administrator. Create = register websites, and see and manage every website and who can see it (central administrator). Delete = archive and permanently delete websites (with Create).'],
         'changelog' => ['System changelog', false, ['view', 'edit'], 'Every change made to the system, from the code history and entered by hand. View = see the page and download it; Edit = add, edit, hide and delete entries.'],
     ];
 
@@ -70,6 +71,7 @@ final class Catalogue
             'enquiries' => ['view', 'edit'],
             'grievances' => '*',
             'changelog' => ['view'],
+            'analytics' => ['view', 'edit', 'export'], // only the websites assigned to them
         ],
         'staff' => [
             'areas' => ['view'], 'galleries' => ['view'], 'accommodation' => ['view'], 'units' => ['view'],
@@ -84,6 +86,7 @@ final class Catalogue
             'bookings' => ['view'], 'quotations' => ['view'], 'reports' => ['view'],
             'enquiries' => ['view'],
             'grievances' => ['view'],
+            'analytics' => ['view'], // only the websites assigned to them
         ],
         'user' => [],
     ];
