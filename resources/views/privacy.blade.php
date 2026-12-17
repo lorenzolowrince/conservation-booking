@@ -42,21 +42,6 @@
             </div>
 
             <div>
-                <h2 class="text-xl font-display font-semibold text-gray-900">Website visitor statistics</h2>
-                <p class="mt-2">We count visits to this website to see how it is used, for example which pages are read most and which countries visitors come from. We do not use advertising cookies, and we do not share these statistics with advertisers.</p>
-                <ul class="mt-2 list-disc pl-5 space-y-1">
-                    <li>Your full IP address is never stored. It is used once to find your country, then discarded.</li>
-                    <li>We record the page, how you reached it (for example a search engine or a link), and your browser, operating system and type of device. We never record what you type into forms.</li>
-                    <li>If you choose <strong>Allow</strong> in the notice at the bottom of the page, your browser keeps a random ID so we can tell first visits from return visits. If you choose <strong>No thanks</strong>, or your browser sends a Do Not Track or Global Privacy Control signal, no ID is kept and each day's visits are counted separately.</li>
-                    <li>Detailed visit records are deleted after 13 months; only daily totals are kept after that.</li>
-                </ul>
-                @if(\App\Analytics\Analytics::shouldTrackOwnSite())
-                <p class="mt-3"><button type="button" x-on:click="$dispatch('analytics-consent')" class="text-forest-700 font-medium underline underline-offset-2 hover:text-forest-800">Change my choice</button></p>
-                @endif
-                <p class="mt-3 text-sm text-gray-500">Country information: <a href="https://db-ip.com" class="underline underline-offset-2" rel="noopener">IP data by DB-IP</a>, licensed under CC BY 4.0.</p>
-            </div>
-
-            <div>
                 <h2 class="text-xl font-display font-semibold text-gray-900">Who can see it</h2>
                 <p class="mt-2">Only authorised staff who need it to handle your booking, enquiry or complaint. Staff access is limited by role and by conservation area, and access to records is logged. We may share data with the conservation area teams and service providers involved in your visit, and with authorities where the law requires it.</p>
             </div>

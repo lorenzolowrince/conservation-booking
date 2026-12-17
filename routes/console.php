@@ -44,14 +44,3 @@ Artisan::command('guests:prune-documents', function () {
 })->purpose('Delete guest identity documents uploaded more than a day ago but never used');
 
 Schedule::command('guests:prune-documents')->hourly()->withoutOverlapping();
-
-// Website analytics: refresh the DB-IP country database each month, and
-// fetch it straight away if it is missing (docs/analytics.md).
-Schedule::command('analytics:geo-update')
-    ->monthlyOn(5, '03:40')
-    ->withoutOverlapping()
-    ->appendOutputTo(storage_path('logs/analytics.log'));
-Schedule::command('analytics:geo-update --if-missing')
-    ->dailyAt('03:50')
-    ->withoutOverlapping()
-    ->appendOutputTo(storage_path('logs/analytics.log'));

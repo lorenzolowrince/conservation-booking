@@ -33,14 +33,12 @@ next page load.
 | Role | Default |
 |---|---|
 | Super Administrator | Everything, in every area. Manages users, roles, permissions and settings. |
-| Administrator | Manages their areas: bookings (including status, payments and confirming payments, override), packages, accommodation, availability, galleries, quotations, finance, reports, audit log. Area details: view and edit (not create or delete). Visitor rates: view and edit draft cards, and activate them. System status: view only. Enquiries: view and edit. Grievances: view, edit and approve (assign, resolve, close). System Changelog: view. Website analytics: view, edit and export the websites assigned to them. |
+| Administrator | Manages their areas: bookings (including status, payments and confirming payments, override), packages, accommodation, availability, galleries, quotations, finance, reports, audit log. Area details: view and edit (not create or delete). Visitor rates: view and edit draft cards, and activate them. System status: view only. Enquiries: view and edit. Grievances: view, edit and approve (assign, resolve, close). System Changelog: view. |
 | Staff | Their areas: view everything operational; create and edit bookings (not status, payments or override). Enquiries: view and edit. Grievances: view and edit (remarks, review statuses). |
-| Management / Viewer | Their areas: view only, including reports, enquiries and grievances. No finance figures. Website analytics: view the websites assigned to them. |
+| Management / Viewer | Their areas: view only, including reports, enquiries and grievances. No finance figures. |
 | Customer | No admin panel. |
 
 The live values are on **Admin > Access Matrix**.
-
-Website analytics is not tied to conservation areas: access is per website (Admin › Websites › Who can see this website), on top of the role's "Website analytics" permissions. "Create" makes a person a central administrator who sees every website. See `docs/analytics.md`.
 
 ## How it is enforced
 
