@@ -67,6 +67,8 @@
 
     @include('partials.system-status-banner', ['audience' => 'public'])
 
+    @include('partials.analytics')
+
     @stack('scripts')
 </body>
 </html>
