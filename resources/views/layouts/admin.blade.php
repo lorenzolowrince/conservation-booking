@@ -42,8 +42,7 @@
             {{-- Nav --}}
             <nav class="flex-1 px-3 lg:collapsed:px-2 py-4 space-y-1 overflow-y-auto overflow-x-hidden">
                 @php
-                    // Menu order follows the platform brief (Part 13). Each link shows only
-                    // with its permission (in at least one area).
+                    // Each link shows only with its permission (in at least one area).
                     $navItems = [
                         ['route' => 'admin.workspace', 'match' => ['admin.workspace', 'admin.areas.dashboard'], 'can' => 'areas.view', 'label' => 'My Area Workspace', 'icon' => 'M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10-3a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z'],
                         ['route' => 'admin.dashboard', 'match' => 'admin.dashboard', 'label' => 'Dashboard Overview', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
@@ -53,7 +52,7 @@
                         ['route' => 'admin.rooms.overview', 'match' => ['admin.rooms.*'], 'can' => 'units.view', 'label' => 'Rooms / Units', 'icon' => 'M4 6h16M4 10h16M4 14h16M4 18h16'],
                         ['route' => 'admin.packages.index', 'match' => 'admin.packages.*', 'can' => 'packages.view', 'label' => 'Packages & Experiences', 'icon' => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
                         ['route' => 'admin.activities.index', 'match' => 'admin.activities.*', 'can' => 'activities.view', 'label' => 'Activities', 'icon' => 'M13 10V3L4 14h7v7l9-11h-7z'],
-                        ['group' => 'rates'],
+                        ['route' => 'rates', 'group' => 'rates'],
                         ['route' => 'admin.bookings.index', 'match' => 'admin.bookings.*', 'can' => 'bookings.view', 'label' => 'Bookings & Reservations', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'],
                         ['route' => 'admin.enquiries.index', 'match' => 'admin.enquiries.*', 'can' => 'enquiries.view', 'label' => 'Enquiries', 'count' => 'enquiries', 'icon' => 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z'],
                         ['route' => 'admin.grievances.index', 'match' => 'admin.grievances.*', 'can' => 'grievances.view', 'label' => 'Grievance / Complaints', 'count' => 'grievances', 'icon' => 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z'],
@@ -73,13 +72,32 @@
                     ];
                     // People limited to their own areas do not see pages about places outside any area.
                     $wsLimited = \App\Support\Workspace::limited(auth()->user());
-                    $navItems = array_filter($navItems, fn ($i) => isset($i['group'])
-                        || ((empty($i['can']) || auth()->user()->can($i['can'])) && ! (($i['global'] ?? false) && $wsLimited)));
+                    $navItems = collect($navItems)->filter(fn ($i) => isset($i['group'])
+                        ? (auth()->user()->can('rates.view') || auth()->user()->can('quotations.view'))
+                        : ((empty($i['can']) || auth()->user()->can($i['can'])) && ! (($i['global'] ?? false) && $wsLimited)))
+                        ->keyBy('route');
+
+                    // Menu sections, most used first. A section shows only if one of its links does.
+                    $navSections = [
+                        null => ['admin.dashboard', 'admin.workspace'],
+                        'Bookings' => ['admin.bookings.index', 'admin.availability-calendar', 'admin.blocked-dates.index', 'admin.payments.index'],
+                        'Guest Messages' => ['admin.enquiries.index', 'admin.grievances.index'],
+                        'Areas & Products' => ['admin.areas.index', 'admin.destination-photos.index', 'admin.accommodation-types.index', 'admin.rooms.overview', 'admin.packages.index', 'admin.activities.index', 'rates'],
+                        'Reports' => ['admin.reports.index', 'admin.occupancy.index', 'admin.visits.index'],
+                        'Users & Access' => ['admin.users.index', 'admin.access-matrix', 'admin.area-access', 'admin.activity-log.index'],
+                        'System' => ['admin.system-status.index', 'admin.changelog.index', 'admin.backup.index'],
+                    ];
                 @endphp
 
-                @foreach($navItems as $item)
+                @foreach($navSections as $sectionLabel => $sectionRoutes)
+                @php $sectionItems = collect($sectionRoutes)->map(fn ($r) => $navItems->get($r))->filter(); @endphp
+                @if($sectionItems->isNotEmpty())
+                @if($sectionLabel)
+                <div class="pt-4 pb-1 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-forest-400 lg:collapsed:hidden" role="presentation">{{ $sectionLabel }}</div>
+                <div class="hidden lg:collapsed:block mx-2 my-2 border-t border-forest-800" aria-hidden="true"></div>
+                @endif
+                @foreach($sectionItems as $item)
                 @if(isset($item['group']))
-                @if(auth()->user()->can('rates.view') || auth()->user()->can('quotations.view'))
                 @php
                     $rateItems = [
                         ['route' => 'admin.rates.cards.index', 'match' => 'admin.rates.cards.*', 'label' => 'Rate Cards'],
@@ -106,16 +124,15 @@
                         <svg class="w-4 h-4 shrink-0 transition-transform lg:collapsed:hidden" :class="open && 'rotate-90'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                     </button>
                     <div id="nav-rates" x-show="open" @if(!$ratesOpen) x-cloak @endif class="mt-1 ml-5 pl-3 border-l border-forest-800 space-y-0.5 lg:collapsed:hidden">
-                        @foreach($rateItems as $item)
-                        <a href="{{ route($item['route']) }}"
-                           @if(request()->routeIs($item['match'])) aria-current="page" @endif
-                           class="block px-3 py-1.5 rounded-lg text-[13px] transition-colors {{ request()->routeIs($item['match']) ? 'bg-forest-800 text-white font-medium' : 'text-forest-300 hover:bg-forest-900 hover:text-white' }}">
-                            {{ $item['label'] }}
+                        @foreach($rateItems as $rateItem)
+                        <a href="{{ route($rateItem['route']) }}"
+                           @if(request()->routeIs($rateItem['match'])) aria-current="page" @endif
+                           class="block px-3 py-1.5 rounded-lg text-[13px] transition-colors {{ request()->routeIs($rateItem['match']) ? 'bg-forest-800 text-white font-medium' : 'text-forest-300 hover:bg-forest-900 hover:text-white' }}">
+                            {{ $rateItem['label'] }}
                         </a>
                         @endforeach
                     </div>
                 </div>
-                @endif
                 @else
                 @php $active = request()->routeIs($item['match']) && ! (($item['route'] ?? '') === 'admin.areas.index' && request()->routeIs('admin.areas.dashboard')); @endphp
                 <a href="{{ route($item['route']) }}" @if($active) aria-current="page" @endif title="{{ $item['label'] }}"
@@ -130,6 +147,8 @@
                         <span class="ml-auto rounded-full bg-earth-600 text-white text-[11px] font-semibold px-2 py-0.5 tabular-nums lg:collapsed:absolute lg:collapsed:top-0.5 lg:collapsed:right-0.5 lg:collapsed:text-[10px] lg:collapsed:px-1.5 lg:collapsed:py-0">{{ $newGrievances }}<span class="sr-only"> new</span></span>
                     @endif
                 </a>
+                @endif
+                @endforeach
                 @endif
                 @endforeach
 
@@ -179,7 +198,7 @@
                     </a>
                     @endif
                     @endcan
-                    <span class="hidden md:inline whitespace-nowrap">{{ now()->format('d M Y') }}</span>
+                    <span class="hidden md:inline whitespace-nowrap">{{ now()->toMalaysia()->format('d M Y') }}</span>
 
                     {{-- Quick Backup Button — only on Backup Management page --}}
                     @if(request()->routeIs('admin.backup.*'))
