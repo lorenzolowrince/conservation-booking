@@ -61,7 +61,7 @@
                     <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Role</th>
                     <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Areas</th>
                     <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Status</th>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Last sign-in</th>
+                    <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Last sign-in <span class="font-normal normal-case tracking-normal text-gray-400">(Malaysia time)</span></th>
                     <th class="text-left px-4 py-3"></th>
                 </tr>
             </thead>
@@ -95,7 +95,7 @@
                         <span class="badge bg-gray-100 text-gray-600">Deactivated</span>
                         @endif
                     </td>
-                    <td class="px-4 py-3 text-gray-500 text-xs">{{ $u->last_login_at?->format('d M Y, H:i') ?? 'Never' }}</td>
+                    <td class="px-4 py-3 text-gray-500 text-xs">{{ $u->last_login_at?->copy()->timezone(\App\Services\SystemStatus::DISPLAY_TIMEZONE)->format('d M Y, g:i a') ?? 'Never' }}</td>
                     <td class="px-4 py-3 flex gap-2">
                         @if(! $u->isSuperAdmin() || auth()->user()->isSuperAdmin())
                         @can('users.edit')
