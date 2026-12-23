@@ -126,6 +126,44 @@
     </div>
     @endif
 
+    {{-- Pre-launch mode --}}
+    @php($pl = $preLaunch->settings())
+    <div id="prelaunch" class="bg-white rounded-xl border border-gray-200 p-6 scroll-mt-20">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+            <h2 class="font-display font-bold text-gray-900">Pre-launch mode</h2>
+            <span @class(['inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold',
+                          'bg-earth-100 text-earth-800' => $preLaunch->isOn(), 'bg-green-50 text-green-800' => ! $preLaunch->isOn()])>
+                <span @class(['w-2 h-2 rounded-full', 'bg-earth-500' => $preLaunch->isOn(), 'bg-green-500' => ! $preLaunch->isOn()])></span>
+                {{ $preLaunch->isOn() ? 'On: online booking closed to the public' : 'Off: online booking open' }}
+            </span>
+        </div>
+        <p class="text-sm text-gray-600">Use this before the website is launched. The public booking form is replaced by an "Online booking opens soon" page with the reservations team's contact details, and every public page shows the message below. Enquiries, complaints, Track Booking and Upload Receipt stay open. Staff signed in to the admin panel can still use the booking form to test it, and can take bookings here as usual.</p>
+
+        @if($preLaunch->isOn() && $pl['since'])
+        <p class="text-sm text-gray-600 mt-3">On since {{ \Illuminate\Support\Carbon::parse($pl['since'])->timezone(SystemStatus::DISPLAY_TIMEZONE)->format('d M Y, g:i a') }}{{ $pl['by'] ? ', turned on by ' . $pl['by'] : '' }}.</p>
+        @endif
+
+        @if($isSuper)
+        <form method="POST" action="{{ route('admin.system-status.prelaunch.enable') }}" class="space-y-3 mt-5"
+              @unless($preLaunch->isOn()) onsubmit="return confirm('Close online booking to the public and show the opening-soon notice?')" @endunless>
+            @csrf @method('PUT')
+            <label class="form-label" for="prelaunch-message">Message shown to visitors <span class="text-red-500">*</span></label>
+            <textarea id="prelaunch-message" name="message" rows="3" maxlength="500" required class="form-input">{{ old('message', $preLaunch->message()) }}</textarea>
+            <p class="text-xs text-gray-500">The phone, WhatsApp and email of the reservations team are added below it automatically.</p>
+            <button type="submit" class="btn-primary">{{ $preLaunch->isOn() ? 'Save message' : 'Turn on pre-launch mode' }}</button>
+        </form>
+        @if($preLaunch->isOn())
+        <form method="POST" action="{{ route('admin.system-status.prelaunch.disable') }}" class="mt-4 pt-4 border-t border-gray-100"
+              onsubmit="return confirm('Launch: open online booking to the public and remove the notice?')">
+            @csrf @method('DELETE')
+            <button type="submit" class="btn-primary bg-forest-700 hover:bg-forest-800">Launch: open online booking</button>
+        </form>
+        @endif
+        @else
+        <p class="text-sm text-gray-500 mt-3">Only Super Admins can turn this on or off.</p>
+        @endif
+    </div>
+
     {{-- Health --}}
     <div class="bg-white rounded-xl border border-gray-200 p-6">
         <h2 class="font-display font-bold text-gray-900 mb-4">Health checks</h2>

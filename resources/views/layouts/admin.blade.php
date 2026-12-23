@@ -209,6 +209,15 @@
 
             @include('partials.system-status-banner', ['audience' => 'admin'])
 
+            @if(app(\App\Services\PreLaunch::class)->isOn())
+            <a href="{{ auth()->user()->can('settings.view') ? route('admin.system-status.index') . '#prelaunch' : '#' }}"
+               class="mx-4 sm:mx-6 mt-4 flex items-center gap-3 rounded-xl border border-earth-300 bg-earth-50 px-4 py-3 text-sm text-gray-900">
+                <x-icon name="information" class="w-4 h-4 text-earth-700" />
+                <span class="font-semibold">Pre-launch mode is on.</span>
+                <span class="hidden md:inline">The public cannot book online. Staff can still take bookings.</span>
+            </a>
+            @endif
+
             {{-- Flash messages --}}
             @if(session('success'))
             <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4000)"

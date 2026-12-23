@@ -87,14 +87,18 @@ Route::get('/system-status', SystemStatusPollController::class)->name('system-st
 Route::prefix('booking')->name('booking.')->group(function () {
     // Paused (server-side) while a system update or maintenance is under way.
     Route::middleware('system.available:public')->group(function () {
-        Route::get('/create', [BookingController::class, 'create'])->name('create');
-        Route::get('/availability', [BookingController::class, 'checkAvailability'])->name('availability');
-        Route::get('/calendar', [BookingController::class, 'calendar'])->name('calendar')->middleware('throttle:60,1');
-        // POST for customised tours: the guest list (names, MyKad / passport) stays out of the URL.
-        Route::match(['get', 'post'], '/quote', [BookingController::class, 'quote'])->name('quote')->middleware('throttle:60,1');
-        // Copies of the guests' MyKad / passport, uploaded one by one while the form is filled in.
-        Route::post('/guest-document', [BookingController::class, 'uploadGuestDocument'])->name('guest-document')->middleware('throttle:240,10');
-        Route::post('/store', [BookingController::class, 'store'])->name('store')->middleware('throttle:20,1');
+        // The booking form itself: also closed to the public in pre-launch mode
+        // (App\Services\PreLaunch). Payment upload stays open for earlier requests.
+        Route::middleware('booking.open')->group(function () {
+            Route::get('/create', [BookingController::class, 'create'])->name('create');
+            Route::get('/availability', [BookingController::class, 'checkAvailability'])->name('availability');
+            Route::get('/calendar', [BookingController::class, 'calendar'])->name('calendar')->middleware('throttle:60,1');
+            // POST for customised tours: the guest list (names, MyKad / passport) stays out of the URL.
+            Route::match(['get', 'post'], '/quote', [BookingController::class, 'quote'])->name('quote')->middleware('throttle:60,1');
+            // Copies of the guests' MyKad / passport, uploaded one by one while the form is filled in.
+            Route::post('/guest-document', [BookingController::class, 'uploadGuestDocument'])->name('guest-document')->middleware('throttle:240,10');
+            Route::post('/store', [BookingController::class, 'store'])->name('store')->middleware('throttle:20,1');
+        });
 
         // Proof of payment (bank transfer / DuitNow QR), checked by staff.
         Route::get('/payment', [PaymentReceiptController::class, 'show'])->name('payment')->middleware('throttle:60,1');
@@ -205,6 +209,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
             Route::post('/maintenance', [AdminSystemStatusController::class, 'startMaintenance'])->name('maintenance.start');
             Route::delete('/maintenance', [AdminSystemStatusController::class, 'endMaintenance'])->name('maintenance.end');
             Route::post('/restore', [AdminSystemStatusController::class, 'restore'])->name('restore');
+            Route::put('/prelaunch', [AdminSystemStatusController::class, 'enablePreLaunch'])->name('prelaunch.enable');
+            Route::delete('/prelaunch', [AdminSystemStatusController::class, 'disablePreLaunch'])->name('prelaunch.disable');
         });
     });
 

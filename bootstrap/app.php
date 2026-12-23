@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'role' => \App\Http\Middleware\EnsureRole::class,
             'system.available' => \App\Http\Middleware\EnsureSystemAvailable::class,
+            'booking.open' => \App\Http\Middleware\EnsureBookingOpen::class,
             'can.module' => \App\Http\Middleware\AuthorizeModule::class,
         ]);
 

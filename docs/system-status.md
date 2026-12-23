@@ -172,6 +172,40 @@ end, failure and restore is recorded:
 
 Don't use maintenance mode for small changes that don't affect bookings.
 
+### Pre-launch mode (Super Admin)
+
+Use this before the website opens for online booking. Unlike maintenance, it
+is not an outage: it can stay on for weeks, and the rest of the site works.
+It is controlled from the **Pre-launch mode** card on Admin › System Status.
+
+**While it is on:**
+- **The booking form is closed to the public.** The form and its endpoints
+  (form, availability, calendar, price, document upload and submit) answer
+  *503* with an "Online booking opens soon" page. That page shows the
+  reservations team's phone, WhatsApp and email, the reservation lines for
+  each area, and a link to the enquiry form. It is not indexed by search
+  engines. The block is applied on the server, so a request sent straight to
+  an endpoint is refused too.
+- **Every public page shows an "Online booking opens soon" notice** with the
+  Super Admin's message and links to Contact and Enquiry. Visitors can close
+  it for the rest of their visit. It is hidden while the system update or
+  maintenance notice is showing.
+- **These stay open:** enquiries, complaints, Track Booking and Upload
+  Receipt, so people who applied earlier can still be looked after.
+- **Staff can still take bookings.** Admin › Bookings works as usual.
+  Anyone who can sign in to the admin panel can also open the public form to
+  test it, with a reminder that bookings sent from it are real. Signed-in
+  guests are blocked like everyone else.
+- **The admin panel shows a reminder bar** on every page.
+
+**Launch:** press *Launch: open online booking*. The form opens and the notice
+disappears straight away, with no deployment needed.
+
+Turning it on, changing the message and launching are recorded in
+Admin › Audit Log (`system.prelaunch_on`, `system.prelaunch_updated`,
+`system.prelaunch_off`). The setting is stored in `app_settings` under
+`site.prelaunch`.
+
 ## 3. For developers
 
 | Piece | File |
@@ -181,6 +215,7 @@ Don't use maintenance mode for small changes that don't affect bookings.
 | Deploy hook | `app/Console/Commands/SystemUpdateCommand.php` (`system:update`) |
 | Notice page (also pre-rendered) | `resources/views/system/maintenance.blade.php` |
 | Banner and polling | `resources/views/partials/system-status-banner.blade.php` |
+| Pre-launch mode | `app/Services/PreLaunch.php`, `app/Http/Middleware/EnsureBookingOpen.php` (`booking.open`), `resources/views/booking/coming-soon.blade.php`, `resources/views/partials/prelaunch-banner.blade.php` |
 | Admin page | `app/Http/Controllers/Admin/SystemStatusController.php` |
 | Polling endpoint | `GET /system-status` → `{state, blocked, title, message}` |
 | Booking source | `bookings.source` (public/admin/import), `bookings.channel`, `bookings.created_by` |
@@ -194,5 +229,5 @@ Don't use maintenance mode for small changes that don't affect bookings.
 **Scheduled task:** `bookings:expire-stale` skips its run while the system is
 not normal.
 
-**Tests:** `tests/Feature/BookingChannelsTest.php` and
-`tests/Feature/SystemStatusTest.php`.
+**Tests:** `tests/Feature/BookingChannelsTest.php`,
+`tests/Feature/SystemStatusTest.php` and `tests/Feature/PreLaunchTest.php`.

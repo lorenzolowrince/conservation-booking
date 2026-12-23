@@ -24,6 +24,9 @@ class ActivityLog extends Model
     public const ACTION_SYSTEM_MAINTENANCE_STARTED = 'system.maintenance_started';
     public const ACTION_SYSTEM_MAINTENANCE_ENDED = 'system.maintenance_ended';
     public const ACTION_SYSTEM_RESTORED = 'system.restored';
+    public const ACTION_PRELAUNCH_ON = 'system.prelaunch_on';
+    public const ACTION_PRELAUNCH_OFF = 'system.prelaunch_off';
+    public const ACTION_PRELAUNCH_UPDATED = 'system.prelaunch_updated';
     public const ACTION_AUTH_LOGIN = 'auth.login';
     public const ACTION_AUTH_LOGOUT = 'auth.logout';
     public const ACTION_AUTH_FAILED = 'auth.failed';
@@ -82,6 +85,9 @@ class ActivityLog extends Model
         self::ACTION_SYSTEM_MAINTENANCE_STARTED,
         self::ACTION_SYSTEM_MAINTENANCE_ENDED,
         self::ACTION_SYSTEM_RESTORED,
+        self::ACTION_PRELAUNCH_ON,
+        self::ACTION_PRELAUNCH_OFF,
+        self::ACTION_PRELAUNCH_UPDATED,
         self::ACTION_AUTH_LOGIN,
         self::ACTION_AUTH_LOGOUT,
         self::ACTION_AUTH_FAILED,

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\SystemUpdate;
+use App\Services\PreLaunch;
 use App\Services\SystemStatus;
 use Illuminate\Http\Request;
 
@@ -14,7 +15,7 @@ use Illuminate\Http\Request;
  */
 class SystemStatusController extends Controller
 {
-    public function index(SystemStatus $status)
+    public function index(SystemStatus $status, PreLaunch $preLaunch)
     {
         $current = $status->current();
         $state = $status->state();
@@ -26,7 +27,7 @@ class SystemStatusController extends Controller
 
         $history = SystemUpdate::with(['startedBy', 'finishedBy', 'resolvedBy'])->latest('id')->limit(50)->get();
 
-        return view('admin.system-status.index', compact('current', 'state', 'checks', 'stale', 'history'));
+        return view('admin.system-status.index', compact('current', 'state', 'checks', 'stale', 'history', 'preLaunch'));
     }
 
     public function startMaintenance(Request $request, SystemStatus $status)
@@ -85,6 +86,31 @@ class SystemStatusController extends Controller
         $status->restore($current, $request->user(), $data['note']);
 
         return back()->with('success', 'System verified. Normal operation restored.');
+    }
+
+    /** Turn pre-launch mode on (online booking closed to the public), or change its message. */
+    public function enablePreLaunch(Request $request, PreLaunch $preLaunch)
+    {
+        $data = $request->validate(['message' => 'required|string|max:500']);
+        $wasOn = $preLaunch->isOn();
+
+        $preLaunch->enable($request->user(), $data['message']);
+
+        return back()->with('success', $wasOn
+            ? 'Pre-launch message updated.'
+            : 'Pre-launch mode is on. The public cannot book online and sees the "opening soon" notice. Staff can still take bookings.');
+    }
+
+    /** Launch: open online booking to the public. */
+    public function disablePreLaunch(Request $request, PreLaunch $preLaunch)
+    {
+        if (! $preLaunch->isOn()) {
+            return back()->with('error', 'Pre-launch mode is not on.');
+        }
+
+        $preLaunch->disable($request->user());
+
+        return back()->with('success', 'Pre-launch mode is off. Online booking is open to the public.');
     }
 
     private function failures(array $checks): string
