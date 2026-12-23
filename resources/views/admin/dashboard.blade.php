@@ -220,7 +220,7 @@
 <div class="bg-white rounded-xl border border-gray-200 p-4 text-sm text-gray-600 flex flex-wrap items-center justify-between gap-3">
     <span>
         <strong class="text-gray-900">Backups:</strong>
-        @if($lastBackup) last {{ $lastBackup->created_at->format('d M Y, H:i') }} ({{ $lastBackup->created_at->diffForHumans() }}) @else none yet @endif
+        @if($lastBackup) last {{ $lastBackup->created_at->toMalaysia()->format('d M Y, H:i') }} ({{ $lastBackup->created_at->diffForHumans() }}) @else none yet @endif
         · automatic daily at midnight
     </span>
     <a href="{{ route('admin.backup.index') }}" class="text-forest-700 hover:underline">Backups</a>

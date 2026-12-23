@@ -36,6 +36,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Times are stored in UTC; staff and guests read them in Malaysia time.
+        // Use ->toMalaysia() wherever a stored time is shown.
+        \Illuminate\Support\Carbon::macro('toMalaysia', function () {
+            /** @var \Illuminate\Support\Carbon $this */
+            return $this->copy()->setTimezone(\App\Services\SystemStatus::DISPLAY_TIMEZONE);
+        });
+
         // Every "module.action" ability in the catalogue is decided by the
         // access-control service: role defaults, area assignments and
         // per-user overrides. The optional argument is the area, or any

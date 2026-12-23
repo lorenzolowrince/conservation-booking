@@ -88,7 +88,7 @@
                 <div class="rounded-xl bg-sand-50 ring-1 ring-sand-200 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                     <p class="text-sm text-gray-700">
                         @if($booking->receiptToCheck())
-                            We have your payment receipt ({{ $booking->receipt_uploaded_at?->format('d M Y') }}) and will confirm it shortly.
+                            We have your payment receipt ({{ $booking->receipt_uploaded_at?->toMalaysia()->format('d M Y') }}) and will confirm it shortly.
                         @else
                             Paid by bank transfer or DuitNow QR? Upload your receipt so we can confirm your booking.
                         @endif

@@ -96,7 +96,7 @@
             @if($booking->hasReceipt())
             <p class="mb-4 text-sm text-amber-900 bg-amber-50 ring-1 ring-amber-200 rounded-lg p-3 flex gap-2" role="note">
                 <x-icon name="exclamation" class="w-5 h-5 text-amber-600" />
-                <span>We already have a receipt for this booking (uploaded {{ $booking->receipt_uploaded_at?->format('d M Y, H:i') }}). Uploading a new file will <strong>replace</strong> it.</span>
+                <span>We already have a receipt for this booking (uploaded {{ $booking->receipt_uploaded_at?->toMalaysia()->format('d M Y, H:i') }}, Malaysia time). Uploading a new file will <strong>replace</strong> it.</span>
             </p>
             @endif
             @if($booking->payableAmount() <= 0)

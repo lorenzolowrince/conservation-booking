@@ -142,7 +142,7 @@ class BookingController extends Controller
                         $b->booking_ref, $b->contact_name, $b->conservationArea?->short_name ?? $b->conservationArea?->name,
                         $b->itemLabel(), number_format($b->payableAmount(), 2, '.', ''), ucfirst($b->status), ucfirst((string) $b->payment_status),
                         $b->hasReceipt() ? 'Yes' : 'No', $b->receipt_checked_at ? 'Yes' : 'No',
-                        $b->created_at->format('Y-m-d'), $b->check_in_date->format('Y-m-d'),
+                        $b->created_at->toMalaysia()->format('Y-m-d'), $b->check_in_date->format('Y-m-d'),
                         $b->num_adults, $b->num_children,
                         ...array_map(fn ($k) => DayVisitProfile::display($b->visit_profile, $k) ?? '', $profileKeys),
                     ]));

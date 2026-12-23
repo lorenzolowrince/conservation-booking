@@ -41,7 +41,7 @@
         @if($current)
         <dl class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
             <div><dt class="text-xs text-gray-400 uppercase tracking-wide">Type</dt><dd class="font-medium">{{ $current->kindLabel() }} #{{ $current->id }}</dd></div>
-            <div><dt class="text-xs text-gray-400 uppercase tracking-wide">Started</dt><dd class="font-medium">{{ $current->started_at->format('d M Y, H:i') }} ({{ $current->started_at->diffForHumans() }})</dd></div>
+            <div><dt class="text-xs text-gray-400 uppercase tracking-wide">Started</dt><dd class="font-medium">{{ $current->started_at->toMalaysia()->format('d M Y, H:i') }} ({{ $current->started_at->diffForHumans() }})</dd></div>
             <div><dt class="text-xs text-gray-400 uppercase tracking-wide">Started by</dt><dd class="font-medium">{{ $current->startedBy?->name ?? $current->started_by_label }}</dd></div>
             @if($current->expected_end_at)
             <div><dt class="text-xs text-gray-400 uppercase tracking-wide">Expected to finish</dt><dd class="font-medium">{{ $current->expected_end_at->copy()->timezone(SystemStatus::DISPLAY_TIMEZONE)->format('d M Y, g:i a') }} (Malaysia time)</dd></div>
@@ -50,7 +50,7 @@
             <div><dt class="text-xs text-gray-400 uppercase tracking-wide">Reason</dt><dd class="font-medium">{{ $current->reason }}</dd></div>
             @endif
             @if($current->finished_at)
-            <div><dt class="text-xs text-gray-400 uppercase tracking-wide">Failed at</dt><dd class="font-medium">{{ $current->finished_at->format('d M Y, H:i') }}</dd></div>
+            <div><dt class="text-xs text-gray-400 uppercase tracking-wide">Failed at</dt><dd class="font-medium">{{ $current->finished_at->toMalaysia()->format('d M Y, H:i') }}</dd></div>
             @endif
             @if($current->outcome)
             <div class="sm:col-span-2"><dt class="text-xs text-gray-400 uppercase tracking-wide">Outcome</dt><dd class="font-medium text-red-700">{{ $current->outcome }}</dd></div>
@@ -194,7 +194,7 @@
                     <tr>
                         <td class="px-4 py-2.5 text-gray-400">{{ $u->id }}</td>
                         <td class="px-4 py-2.5 whitespace-nowrap">{{ $u->kindLabel() }}</td>
-                        <td class="px-4 py-2.5 whitespace-nowrap">{{ $u->started_at->format('d M Y H:i') }}</td>
+                        <td class="px-4 py-2.5 whitespace-nowrap">{{ $u->started_at->toMalaysia()->format('d M Y H:i') }}</td>
                         <td class="px-4 py-2.5">{{ $u->startedBy?->name ?? $u->started_by_label }}</td>
                         <td class="px-4 py-2.5 whitespace-nowrap">{{ $u->durationLabel() ?? '—' }}</td>
                         <td class="px-4 py-2.5 whitespace-nowrap">
@@ -208,7 +208,7 @@
                         <td class="px-4 py-2.5 text-gray-600">
                             {{ $u->outcome ?? $u->reason ?? '' }}
                             @if($u->resolved_at)
-                            <div class="text-xs text-gray-400 mt-0.5">Resolved {{ $u->resolved_at->format('d M Y H:i') }}{{ $u->resolvedBy ? ' by ' . $u->resolvedBy->name : '' }}: {{ $u->resolution_note }}</div>
+                            <div class="text-xs text-gray-400 mt-0.5">Resolved {{ $u->resolved_at->toMalaysia()->format('d M Y H:i') }}{{ $u->resolvedBy ? ' by ' . $u->resolvedBy->name : '' }}: {{ $u->resolution_note }}</div>
                             @elseif($u->finishedBy)
                             <div class="text-xs text-gray-400 mt-0.5">Ended by {{ $u->finishedBy->name }}</div>
                             @endif

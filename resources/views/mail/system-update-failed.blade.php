@@ -1,7 +1,8 @@
 A system update on {{ config('app.url') }} failed.
 
-Started: {{ $update->started_at->format('d M Y H:i') }} by {{ $update->started_by_label }}
-Failed:  {{ $update->finished_at?->format('d M Y H:i') }}
+Started: {{ $update->started_at->toMalaysia()->format('d M Y H:i') }} by {{ $update->started_by_label }}
+Failed:  {{ $update->finished_at?->toMalaysia()->format('d M Y H:i') }}
+(Times are Malaysia time.)
 Outcome: {{ $update->outcome }}
 
 Public booking is paused and visitors see a maintenance message. Admin

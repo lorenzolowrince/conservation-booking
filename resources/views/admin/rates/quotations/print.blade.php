@@ -5,7 +5,7 @@
 @section('heading')
     <div class="text-lg font-semibold">Quotation</div>
     <div class="text-sm font-medium">{{ $quotation->quotation_no }}</div>
-    <div class="text-xs text-gray-600">Date: {{ $quotation->updated_at->format('d M Y') }}</div>
+    <div class="text-xs text-gray-600">Date: {{ $quotation->updated_at->toMalaysia()->format('d M Y') }}</div>
 @endsection
 
 @section('content')

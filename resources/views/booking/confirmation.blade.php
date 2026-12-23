@@ -9,7 +9,7 @@
     $receiptIn = $booking->hasReceipt();
     // Progress: submitted → paid (receipt uploaded) → payment checked and confirmed → visit.
     $timeline = [
-        ['label' => 'Request submitted', 'desc' => $booking->created_at->format('d M Y, H:i'), 'done' => true],
+        ['label' => 'Request submitted', 'desc' => $booking->created_at->toMalaysia()->format('d M Y, H:i') . ' (Malaysia time)', 'done' => true],
         ['label' => 'Pay and upload your receipt', 'desc' => $booking->payableAmount() > 0 ? 'Bank transfer or DuitNow QR, then upload proof of payment' : 'Our team confirms the price and sends you the amount to pay', 'done' => $paid || $receiptIn],
         ['label' => 'Payment checked, booking confirmed', 'desc' => 'Usually within 1–2 business days of your upload', 'done' => in_array($status, ['confirmed', 'checked_in', 'completed']) && ($paid || $booking->payableAmount() == 0)],
         ['label' => 'Your visit', 'desc' => $booking->check_in_date->format('d M Y'), 'done' => in_array($status, ['checked_in', 'completed'])],
@@ -60,7 +60,7 @@
             <x-icon name="check-circle" class="w-6 h-6 text-forest-700" />
             <div>
                 <h2 class="font-sans font-semibold text-gray-900">We have your payment receipt</h2>
-                <p class="text-sm text-gray-600 mt-1">Received {{ $booking->receipt_uploaded_at?->format('d M Y, H:i') }}. We will check it and confirm shortly.
+                <p class="text-sm text-gray-600 mt-1">Received {{ $booking->receipt_uploaded_at?->toMalaysia()->format('d M Y, H:i') }} (Malaysia time). We will check it and confirm shortly.
                     <a href="{{ route('booking.payment', ['ref' => $booking->booking_ref]) }}" class="text-forest-700 underline">Upload a different file</a></p>
             </div>
         </div>

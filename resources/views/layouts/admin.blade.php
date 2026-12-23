@@ -238,6 +238,7 @@
 
             <main class="flex-1 p-4 sm:p-6">
                 @yield('content')
+                <p class="mt-10 text-center text-xs text-gray-400">All times are Malaysia time (UTC+8).</p>
             </main>
         </div>
     </div>

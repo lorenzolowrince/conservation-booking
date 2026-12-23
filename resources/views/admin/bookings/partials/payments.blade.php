@@ -83,7 +83,7 @@
                     <td class="py-2 pr-3 text-right whitespace-nowrap {{ $p->isVoided() ? 'line-through' : '' }}">{{ $p->type === 'refund' ? '−' : '' }}RM {{ number_format((float) $p->amount, 2) }}</td>
                     <td class="py-2 pr-3">{{ $p->methodLabel() ?? '—' }}@if($p->reference) · {{ $p->reference }}@endif
                         @if($p->notes)<div class="text-xs text-gray-500">{{ $p->notes }}</div>@endif
-                        @if($p->isVoided())<div class="text-xs">Voided {{ $p->voided_at->format('d M Y') }} by {{ $p->voidedBy?->name ?? 'unknown' }}: {{ $p->void_reason }}</div>@endif
+                        @if($p->isVoided())<div class="text-xs">Voided {{ $p->voided_at->toMalaysia()->format('d M Y') }} by {{ $p->voidedBy?->name ?? 'unknown' }}: {{ $p->void_reason }}</div>@endif
                     </td>
                     <td class="py-2 pr-3 text-xs">{{ $p->recordedBy?->name ?? 'System' }}</td>
                     <td class="py-2 text-right">

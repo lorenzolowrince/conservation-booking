@@ -41,7 +41,7 @@
                     <td class="px-4 py-3 text-gray-600 whitespace-nowrap">{{ $c->valid_from->format('d M Y') }} – {{ $c->valid_to->format('d M Y') }}</td>
                     <td class="px-4 py-3"><span class="badge {{ $statusClass[$c->status] }}">{{ $c->status }}</span></td>
                     <td class="px-4 py-3 text-xs text-gray-500">
-                        @if($c->approved_at){{ $c->approver?->name ?? '—' }}<br>{{ $c->approved_at->format('d M Y H:i') }}@else — @endif
+                        @if($c->approved_at){{ $c->approver?->name ?? '—' }}<br>{{ $c->approved_at->toMalaysia()->format('d M Y H:i') }}@else — @endif
                     </td>
                     <td class="px-4 py-3">
                         <div class="flex flex-wrap gap-x-4 gap-y-2 justify-end" x-data="{ panel: null }">
@@ -131,7 +131,7 @@
                 <tbody class="divide-y divide-gray-100">
                     @forelse($log as $entry)
                     <tr>
-                        <td class="px-4 py-2 whitespace-nowrap text-gray-500">{{ $entry->changed_at?->format('d M Y H:i') }}</td>
+                        <td class="px-4 py-2 whitespace-nowrap text-gray-500">{{ $entry->changed_at?->toMalaysia()->format('d M Y H:i') }}</td>
                         <td class="px-4 py-2 text-gray-700">{{ $entry->user?->name ?? 'System' }}</td>
                         <td class="px-4 py-2 text-gray-700">{{ str_replace('_', ' ', $entry->table_name) }} #{{ $entry->record_id }} · {{ str_replace('_', ' ', $entry->field_name) }}</td>
                         <td class="px-4 py-2 text-gray-500">{{ $entry->old_value ?? '—' }}</td>

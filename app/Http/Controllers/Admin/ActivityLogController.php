@@ -39,11 +39,11 @@ class ActivityLogController extends Controller
         }
 
         if ($request->filled('from')) {
-            $query->whereDate('created_at', '>=', $request->from);
+            $query->where('created_at', '>=', \Illuminate\Support\Carbon::parse($request->from, \App\Services\SystemStatus::DISPLAY_TIMEZONE)->startOfDay()->utc());
         }
 
         if ($request->filled('to')) {
-            $query->whereDate('created_at', '<=', $request->to);
+            $query->where('created_at', '<', \Illuminate\Support\Carbon::parse($request->to, \App\Services\SystemStatus::DISPLAY_TIMEZONE)->addDay()->startOfDay()->utc());
         }
 
         $logs = $query->paginate(30)->withQueryString();

@@ -41,7 +41,7 @@
                     </div>
                     @endif
                     <div class="text-xs text-gray-500">
-                        Created {{ $booking->created_at->format('d M Y H:i') }}
+                        Created {{ $booking->created_at->toMalaysia()->format('d M Y H:i') }}
                         @if($booking->createdBy) by {{ $booking->createdBy->name }}@elseif($booking->source === 'public') by the guest online @endif
                     </div>
                 </div>
@@ -180,7 +180,7 @@
                     @if($event->reason)
                     <div class="text-xs text-gray-400 mt-0.5">Reason: {{ $event->reason }}</div>
                     @endif
-                    <div class="text-xs text-gray-400 mt-0.5">{{ $event->created_at->format('d M Y H:i') }} &middot; {{ $event->user?->name ?? 'System' }}</div>
+                    <div class="text-xs text-gray-400 mt-0.5">{{ $event->created_at->toMalaysia()->format('d M Y H:i') }} &middot; {{ $event->user?->name ?? 'System' }}</div>
                 </div>
             </div>
             @empty
@@ -263,7 +263,7 @@
             <p class="text-xs text-gray-400 mt-2">You don't have permission to change the status in this area.</p>
             @endif
             @if($booking->confirmed_at)
-            <div class="mt-3 text-xs text-gray-400">Confirmed: {{ $booking->confirmed_at->format('d M Y H:i') }}</div>
+            <div class="mt-3 text-xs text-gray-400">Confirmed: {{ $booking->confirmed_at->toMalaysia()->format('d M Y H:i') }}</div>
             @endif
             @if($booking->status === 'cancelled' && $booking->cancellation_reason)
             <div class="mt-3 text-xs text-gray-400">Cancellation reason: {{ $booking->cancellation_reason }}</div>
@@ -295,7 +295,7 @@
             <div class="space-y-2 text-gray-600">
                 <div class="flex justify-between">
                     <span class="text-gray-400">Created</span>
-                    <span>{{ $booking->created_at->format('d M Y H:i') }}</span>
+                    <span>{{ $booking->created_at->toMalaysia()->format('d M Y H:i') }}</span>
                 </div>
                 @if($booking->user)
                 <div class="flex justify-between">

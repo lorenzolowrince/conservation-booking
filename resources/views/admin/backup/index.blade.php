@@ -194,8 +194,8 @@
                         {{ $backup->status === 'completed' ? $backup->formatted_size : '—' }}
                     </td>
                     <td class="px-5 py-3.5 text-gray-500">
-                        <span title="{{ $backup->created_at->format('d M Y, H:i:s') }}">
-                            {{ $backup->created_at->format('d M Y, H:i') }}
+                        <span title="{{ $backup->created_at->toMalaysia()->format('d M Y, H:i:s') }}">
+                            {{ $backup->created_at->toMalaysia()->format('d M Y, H:i') }}
                         </span>
                         <div class="text-xs text-gray-400">{{ $backup->created_at->diffForHumans() }}</div>
                     </td>

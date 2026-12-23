@@ -20,7 +20,7 @@
     <div class="flex flex-wrap justify-between gap-2 mb-6 pb-4 border-b border-gray-100">
         <div>
             <div class="text-lg font-semibold text-gray-900">{{ $quotation->quotation_no }}</div>
-            <div class="text-xs text-gray-500">Rates: {{ $quotation->rateCard->name }} · created {{ $quotation->created_at->format('d M Y') }}{{ $quotation->creator ? ' by '.$quotation->creator->name : '' }}</div>
+            <div class="text-xs text-gray-500">Rates: {{ $quotation->rateCard->name }} · created {{ $quotation->created_at->toMalaysia()->format('d M Y') }}{{ $quotation->creator ? ' by '.$quotation->creator->name : '' }}</div>
         </div>
     </div>
     @include('admin.rates.quotations._document')

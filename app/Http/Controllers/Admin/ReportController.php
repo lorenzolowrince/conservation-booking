@@ -142,7 +142,7 @@ class ReportController extends Controller
                 'title' => 'Borneo Refugia report',
                 'period' => $f->periodLabel(),
                 'areas' => $f->areaIds === null ? 'All conservation areas' : \App\Models\ConservationArea::whereIn('id', $f->areaIds ?: [0])->orderBy('name')->pluck('short_name')->join(', '),
-                'generated' => now()->format('d M Y, H:i'),
+                'generated' => now()->toMalaysia()->format('d M Y, H:i') . ' (Malaysia time)',
                 'by' => $user->name,
                 'finance_note' => $finance ? null : 'Financial figures are not included: they are not part of your access.',
             ],

@@ -44,7 +44,7 @@
         <table class="w-full text-sm">
             <thead class="bg-gray-50 border-b border-gray-200">
                 <tr>
-                    <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">When</th>
+                    <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">When <span class="font-normal normal-case tracking-normal text-gray-400">(Malaysia time)</span></th>
                     <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Action</th>
                     <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Subject</th>
                     <th class="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Description</th>
@@ -54,7 +54,7 @@
             <tbody class="divide-y divide-gray-50">
                 @forelse($logs as $log)
                 <tr class="hover:bg-gray-50">
-                    <td class="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">{{ $log->created_at->format('d M Y H:i') }}</td>
+                    <td class="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">{{ $log->created_at->toMalaysia()->format('d M Y H:i') }}</td>
                     <td class="px-4 py-3">
                         <span class="badge bg-gray-100 text-gray-700">{{ $log->action }}</span>
                     </td>

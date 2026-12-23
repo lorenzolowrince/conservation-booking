@@ -27,7 +27,7 @@
             <div class="text-right">@yield('heading')</div>
         </header>
         @yield('content')
-        <footer class="mt-8 pt-3 border-t border-gray-200 text-[11px] text-gray-500">Printed {{ now()->format('d M Y H:i') }}</footer>
+        <footer class="mt-8 pt-3 border-t border-gray-200 text-[11px] text-gray-500">Printed {{ now()->toMalaysia()->format('d M Y H:i') }} (Malaysia time)</footer>
     </main>
 </body>
 </html>

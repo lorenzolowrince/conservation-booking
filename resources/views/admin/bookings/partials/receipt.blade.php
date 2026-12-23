@@ -10,7 +10,7 @@
         @if($booking->receiptToCheck())
         <span class="badge bg-earth-100 text-earth-800">To check</span>
         @elseif($booking->receipt_checked_at)
-        <span class="badge bg-green-100 text-green-700">Checked {{ $booking->receipt_checked_at->format('d M Y') }}</span>
+        <span class="badge bg-green-100 text-green-700">Checked {{ $booking->receipt_checked_at->toMalaysia()->format('d M Y') }}</span>
         @endif
     </div>
 
@@ -23,7 +23,7 @@
         @endif
         <div class="flex-1 min-w-0 text-sm space-y-1">
             <div class="font-mono text-gray-900 break-all">{{ $booking->receipt_file }}</div>
-            <div class="text-gray-500">Uploaded {{ $booking->receipt_uploaded_at?->format('d M Y, H:i') }}</div>
+            <div class="text-gray-500">Uploaded {{ $booking->receipt_uploaded_at?->toMalaysia()->format('d M Y, H:i') }}</div>
             <a href="{{ route('admin.bookings.receipt', $booking) }}" target="_blank" rel="noopener" class="btn-secondary py-1.5 px-3 text-sm mt-2">
                 View receipt <x-icon name="arrow-right" class="w-4 h-4" />
             </a>
