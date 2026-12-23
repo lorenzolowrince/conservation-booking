@@ -11,7 +11,23 @@
         document.documentElement.classList.add('js');
         // Admin menu shrunk to icons, remembered per browser; set before paint so the page doesn't jump.
         try { if (localStorage.getItem('adminSidebarCollapsed') === '1') document.documentElement.classList.add('sidebar-collapsed'); } catch (e) {}
+        // Menu sections closed by this person, remembered per browser (see the nav below).
+        try { window.adminNavClosed = JSON.parse(localStorage.getItem('adminNavClosed') || '[]'); } catch (e) { window.adminNavClosed = []; }
+        window.adminNavToggle = function (button) {
+            var section = button.closest('.nav-sec'), key = section.dataset.section;
+            var closed = section.classList.toggle('nav-closed');
+            button.setAttribute('aria-expanded', closed ? 'false' : 'true');
+            window.adminNavClosed = window.adminNavClosed.filter(function (k) { return k !== key; });
+            if (closed) window.adminNavClosed.push(key);
+            try { localStorage.setItem('adminNavClosed', JSON.stringify(window.adminNavClosed)); } catch (e) {}
+        };
     </script>
+    <style>
+        /* A closed menu section hides its links, except in the icon-only menu, which has no headings to reopen them. */
+        @media (max-width: 1023.98px) { .nav-sec.nav-closed .nav-sec-items { display: none; } }
+        @media (min-width: 1024px) { html:not(.sidebar-collapsed) .nav-sec.nav-closed .nav-sec-items { display: none; } }
+        .nav-sec.nav-closed .nav-sec-chevron { transform: rotate(-90deg); }
+    </style>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
@@ -90,12 +106,23 @@
                 @endphp
 
                 @foreach($navSections as $sectionLabel => $sectionRoutes)
-                @php $sectionItems = collect($sectionRoutes)->map(fn ($r) => $navItems->get($r))->filter(); @endphp
+                @php
+                    $sectionItems = collect($sectionRoutes)->map(fn ($r) => $navItems->get($r))->filter();
+                    $sectionKey = \Illuminate\Support\Str::slug($sectionLabel ?: 'main');
+                    // The section holding the current page always starts open.
+                    $sectionActive = $sectionItems->contains(fn ($i) => isset($i['group']) ? request()->routeIs('admin.rates.*') : request()->routeIs($i['match']));
+                @endphp
                 @if($sectionItems->isNotEmpty())
+                <div class="nav-sec space-y-1" data-section="{{ $sectionKey }}">
                 @if($sectionLabel)
-                <div class="pt-4 pb-1 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-forest-400 lg:collapsed:hidden" role="presentation">{{ $sectionLabel }}</div>
+                <button type="button" onclick="adminNavToggle(this)" aria-expanded="true" aria-controls="nav-sec-{{ $sectionKey }}"
+                        class="w-full flex items-center justify-between gap-2 mt-3 px-3 py-1.5 rounded-lg text-[11px] font-semibold uppercase tracking-[0.12em] text-forest-400 hover:text-white hover:bg-forest-900 transition-colors lg:collapsed:hidden">
+                    <span>{{ $sectionLabel }}</span>
+                    <svg class="nav-sec-chevron w-3.5 h-3.5 shrink-0 transition-transform motion-reduce:transition-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
                 <div class="hidden lg:collapsed:block mx-2 my-2 border-t border-forest-800" aria-hidden="true"></div>
                 @endif
+                <div id="nav-sec-{{ $sectionKey }}" class="nav-sec-items space-y-1">
                 @foreach($sectionItems as $item)
                 @if(isset($item['group']))
                 @php
@@ -149,6 +176,17 @@
                 </a>
                 @endif
                 @endforeach
+                </div>
+                </div>
+                @if($sectionLabel && ! $sectionActive)
+                <script>
+                    if (window.adminNavClosed.indexOf(@js($sectionKey)) !== -1) {
+                        var s = document.currentScript.previousElementSibling;
+                        s.classList.add('nav-closed');
+                        s.querySelector('button').setAttribute('aria-expanded', 'false');
+                    }
+                </script>
+                @endif
                 @endif
                 @endforeach
 

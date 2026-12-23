@@ -21,6 +21,18 @@ class AdminMenuSectionsTest extends TestCase
                 'Users &amp; Access', 'Audit Log', '>System<', 'Backup'], false);
     }
 
+    public function test_sections_can_be_opened_and_closed_and_the_current_one_stays_open(): void
+    {
+        $super = User::factory()->create(['role' => 'super_admin']);
+        $html = $this->actingAs($super)->get(route('admin.users.index'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('aria-controls="nav-sec-bookings"', $html);
+        $this->assertStringContainsString('onclick="adminNavToggle(this)"', $html);
+        // Users & Access holds the current page, so no script may close it on load.
+        $this->assertStringNotContainsString("indexOf('users-access')", $html);
+        $this->assertStringContainsString("indexOf('bookings')", $html);
+    }
+
     public function test_staff_do_not_see_sections_they_have_no_pages_in(): void
     {
         $staff = User::factory()->create(['role' => 'staff', 'all_areas' => true]);
