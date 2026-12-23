@@ -68,7 +68,13 @@
         </div>
 
         <div class="border-t border-white/10 mt-10 pt-6 text-sm text-forest-100/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            @php($visitorCount = \App\Services\Visits\PublicCounter::figures())
+            <div class="space-y-1">
+            @if($visitorCount)
+            <p class="inline-flex items-center gap-2"><x-icon name="users" class="w-4 h-4 text-forest-300" /><span><span class="text-white/90 font-semibold tabular-nums">{{ number_format($visitorCount['total']) }}</span> {{ $visitorCount['total'] === 1 ? 'visitor' : 'visitors' }} since {{ $visitorCount['since']->format('F Y') }}</span></p>
+            @endif
             <p>&copy; {{ date('Y') }} {{ config('site.company.name') }} (Co. No.: {{ config('site.company.registration') }}), a Yayasan Sabah company. All rights reserved.</p>
+            </div>
             <span class="flex gap-5">
                 <a href="{{ route('filming') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Filming &amp; Photography</a>
                 <a href="{{ route('privacy') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Privacy Notice</a>

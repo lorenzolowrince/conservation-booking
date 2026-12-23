@@ -46,6 +46,7 @@ class VisitController extends Controller
             'countries' => $report->countries(),
             'geoAvailable' => app(\App\Services\Visits\GeoLookup::class)->available(),
             'monthly' => $request->user()->can('settings.edit') ? $this->monthlyRecipients() : null,
+            'publicCounter' => \App\Services\Visits\PublicCounter::enabled(),
         ]);
     }
 
@@ -57,6 +58,18 @@ class VisitController extends Controller
             ->filter(fn ($u) => $u->can('visits.view') && $u->email)->values();
 
         return ['people' => $people, 'chosen' => array_map('intval', $chosen)];
+    }
+
+    /** Super Admins show or hide the visitor total in the public footer. */
+    public function publicCounter(Request $request)
+    {
+        $on = $request->boolean('enabled');
+        \App\Models\AppSetting::put(\App\Services\Visits\PublicCounter::SETTING, ['enabled' => $on], $request->user()->id);
+        \App\Services\Visits\PublicCounter::forget();
+        ActivityLog::record(ActivityLog::ACTION_RECORD_UPDATED, null,
+            'Website visits: public footer counter ' . ($on ? 'shown' : 'hidden') . '.', changes: ['enabled' => $on]);
+
+        return back()->with('success', $on ? 'The visitor counter is now shown in the website footer.' : 'The visitor counter is now hidden from the website footer.');
     }
 
     /** Super Admins choose who receives the monthly email. */

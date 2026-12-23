@@ -203,6 +203,17 @@ Leaving everyone unticked switches it off (the default). People who lose
 access later are skipped. Saved in `app_settings` under
 `visits.monthly_report`; changes go into the Audit Log.
 
+## Public footer counter
+
+Every public page's footer shows "N visitors since <month year>": the same
+visitors figure as Admin › Website Visits over all time (each day's visitors
+added up, without bots or staff), cached for 10 minutes
+(`App\Services\Visits\PublicCounter`). Nothing shows until someone has been
+counted. A Super Admin shows or hides it on Website Visits › Counter in the
+website footer (`AppSetting` `visits.public_counter`; shown by default). The
+"since" month is the oldest visit kept, so after the 25-month clean-up starts
+the counter covers the last 25 months and its start month moves forward.
+
 ## Settings
 
 `config/visits.php`. Set `VISITS_ENABLED=false` in `.env` to stop counting:

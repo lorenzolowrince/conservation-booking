@@ -265,6 +265,19 @@
     </div>
 
     @if($monthly)
+    <section id="public-counter" class="bg-white rounded-xl border border-gray-200 p-5 scroll-mt-20" aria-labelledby="pc-h">
+        <h2 id="pc-h" class="font-semibold text-gray-900 text-sm">Counter in the website footer</h2>
+        <p class="text-xs text-gray-500 mb-4">
+            The public website footer shows the total number of visitors since counting started (the same figure as here, without bots or staff; it updates every 10 minutes).
+            It is currently <strong class="text-gray-700">{{ $publicCounter ? 'shown' : 'hidden' }}</strong>.
+        </p>
+        <form method="POST" action="{{ route('admin.visits.public-counter') }}">
+            @csrf @method('PUT')
+            <input type="hidden" name="enabled" value="{{ $publicCounter ? 0 : 1 }}">
+            <button type="submit" class="btn-secondary">{{ $publicCounter ? 'Hide the counter' : 'Show the counter' }}</button>
+        </form>
+    </section>
+
     <section id="monthly-email" class="bg-white rounded-xl border border-gray-200 p-5 scroll-mt-20" aria-labelledby="me-h">
         <h2 id="me-h" class="font-semibold text-gray-900 text-sm">Monthly email</h2>
         <p class="text-xs text-gray-500 mb-4">On the 1st of each month, last month's figures (visitors, pages, channels and countries) are emailed to the people ticked here. Only people who can see Website Visits are listed. Leave everyone unticked to switch it off.</p>
