@@ -268,7 +268,7 @@
     <section id="public-counter" class="bg-white rounded-xl border border-gray-200 p-5 scroll-mt-20" aria-labelledby="pc-h">
         <h2 id="pc-h" class="font-semibold text-gray-900 text-sm">Counter in the website footer</h2>
         <p class="text-xs text-gray-500 mb-4">
-            The public website footer shows the total number of visitors since counting started (the same figure as here, without bots or staff; it updates every 10 minutes).
+            The public website footer shows the total number of visitors since counting started (the same figure as here, without bots or staff; it updates every minute).
             It is currently <strong class="text-gray-700">{{ $publicCounter ? 'shown' : 'hidden' }}</strong>.
         </p>
         <form method="POST" action="{{ route('admin.visits.public-counter') }}">

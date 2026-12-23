@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Cache;
  *
  * Same "visitors" as Admin > Website Visits: the visitor code changes every
  * day, so this is the sum of each day's visitors. Bots and staff are never
- * counted. Cached for ten minutes so the footer costs no query per page.
+ * counted. Cached for one minute, so the total is recounted at most once a minute however busy the site is.
  */
 class PublicCounter
 {
@@ -33,7 +33,7 @@ class PublicCounter
                 return null;
             }
 
-            $data = Cache::remember(self::CACHE_KEY, now()->addMinutes(10), fn () => [
+            $data = Cache::remember(self::CACHE_KEY, now()->addMinute(), fn () => [
                 'total' => (int) SiteVisit::query()->distinct()->count('visitor_hash'),
                 'since' => SiteVisit::min('started_at'),
             ]);
