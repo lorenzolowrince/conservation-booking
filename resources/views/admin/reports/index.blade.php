@@ -82,12 +82,12 @@
     @endif
 </div>
 
-@foreach(['Revenue by accommodation', 'Revenue by package', 'Payments by method', 'Upcoming reservations'] as $title)
+@foreach(['Revenue by accommodation', 'Revenue by package', 'Payments by method', 'Website bookings by channel', 'Upcoming reservations'] as $title)
     @isset($tables[$title])
     <section class="bg-white rounded-xl border border-gray-200 mb-6">
         <div class="p-5 border-b border-gray-100"><h2 class="font-display font-bold text-gray-900">{{ $title }}</h2></div>
         @include('admin.reports._table', ['head' => $tables[$title][0], 'rows' => $tables[$title][1], 'numeric' => match ($title) {
-            'Upcoming reservations' => 6, 'Payments by method' => 1, default => 2 }])
+            'Upcoming reservations' => 6, 'Payments by method', 'Website bookings by channel' => 1, default => 2 }])
     </section>
     @endisset
 @endforeach

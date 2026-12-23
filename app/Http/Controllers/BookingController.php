@@ -84,6 +84,9 @@ class BookingController extends Controller
             return back()->withInput()->withErrors(['availability' => $e->getMessage()]);
         }
 
+        // How the guest found the website (docs/website-visits.md, phase 3).
+        app(\App\Services\Visits\Attribution::class)->record($booking, $request);
+
         $this->rememberBooking($request, $booking->booking_ref);
 
         $mailer = app(BookingMailer::class);

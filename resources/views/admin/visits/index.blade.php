@@ -199,6 +199,47 @@
         @endif
     </section>
 
+    {{-- From visit to booking (phase 3) --}}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <section class="bg-white rounded-xl border border-gray-200 p-5" aria-labelledby="fn-h">
+            <h2 id="fn-h" class="font-semibold text-gray-900 text-sm">From visit to booking request</h2>
+            <p class="text-xs text-gray-500 mb-4">Visits in this period that reached each step.</p>
+            <x-chart.bars title="Visits reaching each booking step"
+                :rows="collect($funnel)->map(fn ($s) => ['label' => $s['label'], 'value' => $s['visits'], 'sub' => $s['of_first'] === null ? null : $pct($s['of_first']) . ' of visits' . ($s['of_previous'] !== null && $s['key'] !== 'browsed' ? ' · ' . $pct($s['of_previous']) . ' of the step before' : '')])" />
+        </section>
+
+        <section class="bg-white rounded-xl border border-gray-200 overflow-hidden" aria-labelledby="bc-h">
+            <h2 id="bc-h" class="font-semibold text-gray-900 text-sm px-5 pt-5">Booking requests by channel</h2>
+            <p class="text-xs text-gray-500 px-5 pb-3">Booking requests sent from the website in this period, by how the guest found the website.@if($bookingsByChannel !== null) Only the conservation areas you can see bookings for.@endif</p>
+            @if($bookingsByChannel === null)
+            <p class="px-5 pb-5 text-sm text-gray-500">Booking figures are not part of your access.</p>
+            @elseif($bookingsByChannel->isEmpty())
+            <p class="px-5 pb-5 text-sm text-gray-500">No booking requests from the website in this period.</p>
+            @else
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-50 border-y border-gray-200"><tr>
+                        <th scope="col" class="text-left px-5 py-2 font-semibold text-gray-600 text-xs uppercase">Channel</th>
+                        @foreach(['Requests', 'Confirmed', 'Cancelled', 'Per 100 visits'] as $h)<th scope="col" class="text-right px-5 py-2 font-semibold text-gray-600 text-xs uppercase">{{ $h }}</th>@endforeach
+                    </tr></thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach($bookingsByChannel as $r)
+                        <tr>
+                            <td class="px-5 py-2">{{ $r['label'] }}</td>
+                            <td class="px-5 py-2 text-right tabular-nums">{{ $n($r['sent']) }}</td>
+                            <td class="px-5 py-2 text-right tabular-nums">{{ $n($r['confirmed']) }}</td>
+                            <td class="px-5 py-2 text-right tabular-nums">{{ $n($r['cancelled']) }}</td>
+                            <td class="px-5 py-2 text-right tabular-nums">{{ $r['conversion'] === null ? '—' : number_format($r['conversion'], 1) }}</td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-xs text-gray-500 px-5 py-3">"Not known": the visit was not counted (sent before counting began, from a browser with Global Privacy Control or Do Not Track, or by staff).</p>
+            @endif
+        </section>
+    </div>
+
     {{-- Audience --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         @include('admin.visits._table', ['title' => 'Devices', 'help' => null, 'rows' => $devices, 'filter' => 'device', 'label' => fn ($r) => $r['label'], 'extra' => ['Share', fn ($r) => $pct($r['share'])]])

@@ -332,6 +332,26 @@ class Metrics
     }
 
     /** Booking value and money collected per accommodation type or package. */
+    /**
+     * Bookings sent from the website, by how the guest found it
+     * (docs/website-visits.md, phase 3). Booking value (not cancelled) only
+     * where the user may see financial figures.
+     */
+    public function byWebsiteChannel(Filter $f): Collection
+    {
+        $rows = $this->bookings($f)->where('source', Booking::SOURCE_PUBLIC)
+            ->get(['visit_channel', 'status', 'total_amount', 'conservation_area_id']);
+        $financeOk = fn ($b) => $f->financeAreaIds === null || in_array($b->conservation_area_id, $f->financeAreaIds, true);
+
+        return $rows->groupBy(fn ($b) => $b->visit_channel ?? '')->map(fn ($group, $channel) => [
+            'label' => $channel === '' ? 'Not known' : (\App\Models\SiteVisit::CHANNELS[$channel] ?? $channel),
+            'bookings' => $group->count(),
+            'confirmed' => $group->whereIn('status', ['confirmed', 'checked_in', 'completed'])->count(),
+            'cancelled' => $group->where('status', 'cancelled')->count(),
+            'value' => round((float) $group->where('status', '!=', 'cancelled')->filter($financeOk)->sum('total_amount'), 2),
+        ])->sortByDesc('bookings')->values();
+    }
+
     public function revenueBy(Filter $f, string $column): Collection
     {
         if ($f->financeAreaIds !== null && $f->financeAreaIds === []) {

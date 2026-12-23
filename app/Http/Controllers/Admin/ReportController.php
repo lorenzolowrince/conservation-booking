@@ -115,6 +115,10 @@ class ReportController extends Controller
             $tables['Payments by method'] = [['Method', 'Records', 'Received (RM)', 'Refunded (RM)'],
                 $payments['methods']->map(fn ($r) => [$r['label'], $r['count'], $rm($r['received']), $rm($r['refunded'])])->all()];
         }
+        $tables['Website bookings by channel'] = [
+            array_merge(['How the guest found the website', 'Bookings', 'Confirmed or completed', 'Cancelled'], $finance ? ['Booking value (RM)'] : []),
+            $m->byWebsiteChannel($f)->map(fn ($r) => array_merge([$r['label'], $r['bookings'], $r['confirmed'], $r['cancelled']], $finance ? [$rm($r['value'])] : []))->all(),
+        ];
         $tables['Upcoming reservations'] = [['Arrival', 'Departure', 'Reference', 'Guest', 'Area', 'Booked', 'Guests', 'Status'],
             $upcoming->map(fn (Booking $b) => [$b->check_in_date->toDateString(), $b->check_out_date->toDateString(), $b->booking_ref, $b->contact_name,
                 $b->conservationArea?->short_name, $b->package?->name ?? $b->accommodationType?->name, $b->num_adults + $b->num_children, ucfirst($b->status)])->all()];

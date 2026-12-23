@@ -35,6 +35,11 @@
                     <div class="font-semibold">
                         {{ $booking->sourceLabel() }}@if($booking->channel), {{ $booking->channelLabel() }}@endif
                     </div>
+                    @if($booking->visit_channel)
+                    <div class="text-xs text-gray-600" title="From the website visit counter: how the guest found the website on the day they booked">
+                        Found the website via {{ \App\Models\SiteVisit::CHANNELS[$booking->visit_channel] ?? $booking->visit_channel }}@if($booking->visit_referrer) ({{ $booking->visit_referrer }})@endif @if($booking->visit_campaign)· campaign {{ $booking->visit_campaign }}@endif
+                    </div>
+                    @endif
                     <div class="text-xs text-gray-500">
                         Created {{ $booking->created_at->format('d M Y H:i') }}
                         @if($booking->createdBy) by {{ $booking->createdBy->name }}@elseif($booking->source === 'public') by the guest online @endif

@@ -290,6 +290,82 @@ final class Report
         return $this->breakdown('exit_path', $limit);
     }
 
+    // ---- Bookings (phase 3) ----------------------------------------------------
+
+    /**
+     * Steps from a visit to a booking request, counted in visits that started
+     * in the period (filters apply). Each step counts visits that reached that
+     * page at any point; the pages are listed in FUNNEL_STEPS.
+     */
+    public const FUNNEL_STEPS = [
+        'visits' => ['Visited the website', null],
+        'browsed' => ['Looked at a destination or area', ['/destinations/%', '/areas/%']],
+        'form' => ['Opened the booking form', ['/booking/create']],
+        'sent' => ['Sent a booking request', ['/booking/confirmation']],
+    ];
+
+    /** @return array<int, array{key: string, label: string, visits: int, of_first: ?float, of_previous: ?float}> */
+    public function funnel(): array
+    {
+        $range = $this->period->utc();
+        $out = [];
+        $first = null;
+        $previous = null;
+        foreach (self::FUNNEL_STEPS as $key => [$label, $paths]) {
+            $q = $this->visits($range);
+            if ($paths) {
+                $q->whereExists(fn ($sub) => $sub->selectRaw('1')->from('site_page_views as fp')
+                    ->whereColumn('fp.visit_id', 's.id')
+                    ->where(fn ($w) => collect($paths)->each(fn ($p) => str_contains($p, '%') ? $w->orWhere('fp.path', 'like', $p) : $w->orWhere('fp.path', $p))));
+            }
+            $count = $q->count();
+            $first ??= $count;
+            $out[] = [
+                'key' => $key,
+                'label' => $label,
+                'visits' => $count,
+                'of_first' => $first ? $count / $first * 100 : null,
+                'of_previous' => $previous ? $count / $previous * 100 : null,
+            ];
+            $previous = $count;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Public bookings made in the period, by how the guest found the website,
+     * with visits of that channel for the conversion rate. Bookings are
+     * limited to $areaIds (null = every area). Of the filters only Channel
+     * applies, since bookings keep nothing else about the visit.
+     */
+    public function bookingsByChannel(?array $areaIds): Collection
+    {
+        [$from, $to] = $this->period->utc();
+        $rows = DB::table('bookings')
+            ->where('source', \App\Models\Booking::SOURCE_PUBLIC)
+            ->where('created_at', '>=', $from)->where('created_at', '<', $to)
+            ->when($areaIds !== null, fn ($q) => $q->whereIn('conservation_area_id', $areaIds ?: [0]))
+            ->when(isset($this->filters['channel']), fn ($q) => $q->where('visit_channel', $this->filters['channel']))
+            ->selectRaw("visit_channel as k, COUNT(*) as sent,
+                SUM(CASE WHEN status IN ('confirmed', 'checked_in', 'completed') THEN 1 ELSE 0 END) as confirmed,
+                SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) as cancelled")
+            ->groupBy('visit_channel')
+            ->get();
+
+        $visits = (new self($this->period, array_intersect_key($this->filters, ['channel' => 1])))->breakdown('channel', 20)->keyBy('key');
+
+        return $rows->map(fn ($r) => [
+            'key' => $r->k,
+            'label' => $r->k === null ? 'Not known' : (SiteVisit::CHANNELS[$r->k] ?? $r->k),
+            'sent' => (int) $r->sent,
+            'confirmed' => (int) $r->confirmed,
+            'cancelled' => (int) $r->cancelled,
+            'visits' => $r->k === null ? null : (int) ($visits[$r->k]['visits'] ?? 0),
+            'conversion' => $r->k !== null && ($visits[$r->k]['visits'] ?? 0) > 0 ? $r->sent / $visits[$r->k]['visits'] * 100 : null,
+        ])->sortByDesc('sent')->values();
+    }
+
     // ---- Right now ----------------------------------------------------------
 
     /** Visitors active in the last few minutes, and the pages they are on. Filters do not apply. */
@@ -339,6 +415,8 @@ final class Report
                 $this->referrers(500)->map(fn ($r) => [$r['key'], $r['channel'], $r['visits'], $r['visitors']])->all()],
             'Campaigns' => [['Source', 'Medium', 'Campaign', 'Visits', 'Visitors'],
                 $this->campaigns(500)->map(fn ($r) => [$r['source'], $r['medium'], $r['campaign'], $r['visits'], $r['visitors']])->all()],
+            'Booking steps' => [['Step', 'Visits', '% of all visits', '% of previous step'],
+                array_map(fn ($s) => [$s['label'], $s['visits'], $n($s['of_first']), $n($s['of_previous'])], $this->funnel())],
             'Devices' => [['Device', 'Visits', 'Share %'], $this->devices()->map(fn ($r) => [$r['label'], $r['visits'], $n($r['share'])])->all()],
             'Browsers' => [['Browser', 'Visits', 'Share %'], $this->breakdown('browser', 50)->map(fn ($r) => [$r['key'], $r['visits'], $n($r['share'])])->all()],
             'Operating systems' => [['System', 'Visits', 'Share %'], $this->breakdown('os', 50)->map(fn ($r) => [$r['key'], $r['visits'], $n($r['share'])])->all()],

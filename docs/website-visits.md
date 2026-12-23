@@ -7,7 +7,7 @@ personal data. Built in phases:
 |---|---|---|
 | 1 | Collection: page views, visits, time on page, sources, devices; bot and staff exclusion; Privacy Notice | Live |
 | 2 | Admin › Website Visits dashboard, filters, export, dashboard card | Live |
-| 3 | Booking funnel and bookings by channel | Planned |
+| 3 | Booking funnel and bookings by channel | Live |
 | 4 | Country, nightly summaries, retention clean-up | Planned |
 
 It cannot tell new visitors from returning ones. That would need an ID kept
@@ -112,6 +112,47 @@ The **Admin dashboard** shows a "Website visits · last 7 days" bar with
 visitors, page views and visits against the 7 days before, for anyone with
 `visits.view`.
 
+## Visits and bookings (phase 3)
+
+**How a guest found the website.** When a public booking is sent,
+`App\Services\Visits\Attribution` looks for today's visits from the same
+browser, the same way the counter tells visitors apart (today's salt, IP
+address, user agent). The most recent visit that did not come in directly
+wins, so someone who found us on Google and came back later by typing the
+address is credited to Google. Only three things are copied onto the
+booking:
+
+| Column | Example |
+|---|---|
+| `bookings.visit_channel` | organic, social, email… (as in Channels) |
+| `bookings.visit_referrer` | google.com |
+| `bookings.visit_campaign` | `utm_campaign`, or `utm_source` when there is no campaign |
+
+The booking is **never linked to the visit record**, so the pages a named
+guest viewed stay anonymous. Nothing is recorded when the visit was not
+counted (Global Privacy Control, Do Not Track, staff, or before counting
+began); those bookings show as "Not known". It never stops a booking: any
+error is only logged.
+
+**Where it shows:**
+- **Booking page** (Admin › Bookings › a booking): "Found the website via
+  Search (google.com) · campaign june-promo" under Source.
+- **Website Visits › From visit to booking request:** visits in the period
+  that reached each step: visited the website; looked at a destination or
+  area (`/destinations/…`, `/areas/…`); opened the booking form
+  (`/booking/create`); sent a booking request (`/booking/confirmation`).
+  The page's filters apply.
+- **Website Visits › Booking requests by channel:** public bookings made in
+  the period by channel, with how many were confirmed or cancelled, and
+  requests per 100 visits of that channel. Only the conservation areas whose
+  bookings the user may see; not shown without `bookings.view`. Only the
+  Channel filter applies. Also in the download.
+- **Reports & Analytics › Website bookings by channel:** the same by stay
+  dates, with the report's filters and areas, and booking value where the
+  user may see financial figures. Also in the report's downloads.
+
+The Privacy Notice says that a booking keeps how the guest found the website.
+
 ## Settings
 
 `config/visits.php`. Set `VISITS_ENABLED=false` in `.env` to stop counting:
@@ -136,4 +177,5 @@ php artisan tinker --execute="echo App\Models\SiteVisit::where('started_at', '>=
 | Dashboard | `app/Http/Controllers/Admin/VisitController.php`, `app/Services/Visits/Report.php`, `Period.php`, `resources/views/admin/visits/` |
 | Permission | `visits` in `app/Support/Access/Catalogue.php`, added by migration `2026_12_23_100002_add_visits_permissions` |
 | Privacy Notice | `resources/views/privacy.blade.php`, "Website visit statistics and cookies" |
-| Tests | `tests/Feature/WebsiteVisitsTest.php`, `WebsiteVisitsDashboardTest.php` |
+| Booking source | `app/Services/Visits/Attribution.php` (called from `BookingController@store`), migration `2026_12_23_100003_add_visit_source_to_bookings_table`, `Metrics::byWebsiteChannel()` |
+| Tests | `tests/Feature/WebsiteVisitsTest.php`, `WebsiteVisitsDashboardTest.php`, `WebsiteVisitsBookingsTest.php` |

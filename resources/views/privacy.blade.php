@@ -58,6 +58,7 @@
                     <li>We do not store your IP address, and we do not use cookies or store anything on your device for these statistics.</li>
                     <li>To count each visitor only once a day, we combine your IP address and browser details with a random code that changes every day, and keep only the result. The day's code is deleted when the day ends, so the result cannot be traced back to you or linked to another day.</li>
                     <li>We do not count visits from browsers that send a Global Privacy Control or Do Not Track signal.</li>
+                    <li>When you send a booking request, we note with it how you found our website that day (for example a search engine, social media, another website or a campaign link). Your booking is not linked to the pages you viewed.</li>
                     <li>These statistics are seen only by authorised staff and are not shared with advertisers or other companies.</li>
                 </ul>
                 <p class="mt-2">The website also uses two cookies it needs to work: one keeps you signed in and remembers your session for up to two hours, and one protects forms against misuse. While your session lasts, our server keeps your IP address and browser details with it for security.</p>

@@ -22,6 +22,7 @@ class VisitController extends Controller
     public function index(Request $request)
     {
         $report = Report::fromRequest($request);
+        $bookingAreas = $this->bookingAreas($request);
 
         return view('admin.visits.index', [
             'report' => $report,
@@ -39,8 +40,23 @@ class VisitController extends Controller
             'browsers' => $report->breakdown('browser', 8),
             'systems' => $report->breakdown('os', 8),
             'live' => $report->live(),
+            'funnel' => $report->funnel(),
+            'bookingsByChannel' => $bookingAreas === false ? null : $report->bookingsByChannel($bookingAreas),
             'firstVisit' => SiteVisit::min('started_at'),
         ]);
+    }
+
+    /**
+     * Areas whose bookings the user may see: null = every area, false = none
+     * (then booking figures are not shown at all).
+     */
+    private function bookingAreas(Request $request): array|false|null
+    {
+        if (! $request->user()->can('bookings.view')) {
+            return false;
+        }
+
+        return $this->access()->areaIds($request->user(), 'bookings.view');
     }
 
     /** "Right now", polled by the page every 30 seconds. */
@@ -66,6 +82,10 @@ class VisitController extends Controller
             changes: ['format' => $format, 'query' => $report->query()]);
 
         $tables = $report->tables();
+        if (($areas = $this->bookingAreas($request)) !== false) {
+            $tables['Bookings by channel'] = [['Channel', 'Booking requests', 'Confirmed', 'Cancelled', 'Visits', 'Requests per 100 visits'],
+                $report->bookingsByChannel($areas)->map(fn ($r) => [$r['label'], $r['sent'], $r['confirmed'], $r['cancelled'], $r['visits'] ?? '', $r['conversion'] === null ? '' : round($r['conversion'], 1)])->all()];
+        }
 
         return $format === 'xlsx'
             ? Excel::download(new ReportTablesExport($tables, $meta), "{$name}.xlsx")
