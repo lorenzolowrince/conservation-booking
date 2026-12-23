@@ -46,6 +46,7 @@ final class Catalogue
         'rates' => ['Visitor rates', false, ['view', 'edit', 'approve'], 'Rate cards are shared by all areas. Edit = draft cards and activating them; Approve = change prices on the active (live) card directly.'],
         'users' => ['Users and access', false, ['view', 'create', 'edit', 'delete'], 'User accounts, roles, area assignments and permissions.'],
         'settings' => ['System settings', false, ['view', 'edit'], 'System status, maintenance mode and backups.'],
+        'visits' => ['Website visits', false, ['view', 'export'], 'Visitor statistics for the public website (Admin > Website Visits): visitors, pages, traffic sources and devices. No personal data. Export = download them as Excel or CSV.'],
         'changelog' => ['System changelog', false, ['view', 'edit'], 'Every change made to the system, from the code history and entered by hand. View = see the page and download it; Edit = add, edit, hide and delete entries.'],
     ];
 
@@ -70,6 +71,7 @@ final class Catalogue
             'enquiries' => ['view', 'edit'],
             'grievances' => '*',
             'changelog' => ['view'],
+            'visits' => ['view', 'export'],
         ],
         'staff' => [
             'areas' => ['view'], 'galleries' => ['view'], 'accommodation' => ['view'], 'units' => ['view'],
@@ -84,6 +86,7 @@ final class Catalogue
             'bookings' => ['view'], 'quotations' => ['view'], 'reports' => ['view'],
             'enquiries' => ['view'],
             'grievances' => ['view'],
+            'visits' => ['view'],
         ],
         'user' => [],
     ];

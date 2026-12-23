@@ -45,6 +45,11 @@ class DashboardController extends Controller
             ];
         }
 
+        // Website visits, last 7 days against the 7 days before (docs/website-visits.md).
+        $data['visits'] = $user->can('visits.view')
+            ? (new \App\Services\Visits\Report(\App\Services\Visits\Period::fromRequest(new Request(['period' => '7d']), config('visits.timezone'))))->overview()
+            : null;
+
         $data['lastBackup'] = $user->can('settings.view') ? Backup::where('status', 'completed')->latest()->first() : null;
 
         return view('admin.dashboard', $data);

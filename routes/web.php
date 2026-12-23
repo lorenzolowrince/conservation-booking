@@ -80,6 +80,18 @@ Route::prefix('areas')->name('areas.')->group(function () {
     Route::get('/{slug}', [ConservationAreaController::class, 'show'])->name('show');
 });
 
+// Website Visits (docs/website-visits.md): page views from public/v.js.
+// No session, cookies or CSRF: nothing is stored on the visitor's device.
+Route::post('/v', \App\Http\Controllers\VisitCollectController::class)->name('visits.collect')
+    ->withoutMiddleware([
+        \Illuminate\Cookie\Middleware\EncryptCookies::class,
+        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+        \App\Http\Middleware\EnsureAccountActive::class,
+    ]);
+
 // System status, polled by the public site and admin panel (no internal detail).
 Route::get('/system-status', SystemStatusPollController::class)->name('system-status')->middleware('throttle:120,1');
 
@@ -216,6 +228,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
 
     // Availability calendar
     Route::get('/availability-calendar', [AdminAvailabilityCalendarController::class, 'index'])->name('availability-calendar')->middleware('can:availability.view');
+
+    // Website Visits (docs/website-visits.md)
+    Route::get('/visits', [\App\Http\Controllers\Admin\VisitController::class, 'index'])->name('visits.index')->middleware('can:visits.view');
+    Route::get('/visits/live', [\App\Http\Controllers\Admin\VisitController::class, 'live'])->name('visits.live')->middleware(['can:visits.view', 'throttle:60,1']);
+    Route::get('/visits/export', [\App\Http\Controllers\Admin\VisitController::class, 'export'])->name('visits.export')->middleware('can:visits.export');
 
     // Reports
     Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index')->middleware('can:reports.view');

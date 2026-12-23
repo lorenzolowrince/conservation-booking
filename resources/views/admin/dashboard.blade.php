@@ -27,6 +27,18 @@
 </div>
 @endif
 
+@if($visits)
+@php $vChange = fn ($k) => $visits['change'][$k] === null ? null : ($visits['change'][$k] >= 0 ? '▲ ' : '▼ ') . number_format(abs($visits['change'][$k]), 0) . '%'; @endphp
+<a href="{{ route('admin.visits.index', ['period' => '7d']) }}" class="mb-6 flex flex-wrap items-center gap-x-8 gap-y-2 bg-white rounded-xl border border-gray-200 p-4 hover:border-forest-300" aria-label="Website visits in the last 7 days: open Website Visits">
+    <span class="font-semibold text-gray-900 text-sm">Website visits <span class="font-normal text-gray-500">· last 7 days</span></span>
+    @foreach(['visitors' => 'Visitors', 'views' => 'Page views', 'visits' => 'Visits'] as $k => $l)
+    <span class="text-sm"><span class="text-gray-500">{{ $l }}</span> <strong class="text-gray-900 tabular-nums">{{ number_format($visits['now'][$k]) }}</strong>
+        @if($vChange($k))<span class="text-xs {{ $visits['change'][$k] >= 0 ? 'text-green-700' : 'text-red-700' }}">{{ $vChange($k) }}</span>@endif</span>
+    @endforeach
+    <span class="ml-auto text-sm text-forest-700">Open Website Visits →</span>
+</a>
+@endif
+
 @if(! $canBookings)
 <div class="bg-white rounded-xl border border-gray-200 p-6 text-sm text-gray-700">
     No conservation area is assigned to your account yet, so there is nothing to show. Please ask a Super Administrator to assign your areas.

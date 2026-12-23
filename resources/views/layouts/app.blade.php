@@ -29,6 +29,9 @@
     <script>document.documentElement.classList.add('js')</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
+    @if(config('visits.enabled') && ! auth()->user()?->canAccessAdminPanel())
+    <script defer src="/v.js?v=1"></script>
+    @endif
 </head>
 <body class="bg-canvas min-h-screen flex flex-col" x-data>
 
