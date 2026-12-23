@@ -23,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
         // One status lookup per request (reset between requests and jobs).
         $this->app->scoped(\App\Services\SystemStatus::class);
         $this->app->scoped(\App\Services\PreLaunch::class);
+        $this->app->singleton(\App\Services\Visits\GeoLookup::class, fn () => new \App\Services\Visits\GeoLookup((string) config('visits.geo.path')));
 
         // Permissions are read once per request, so a change made by a
         // Super Admin applies from the affected user's next request.

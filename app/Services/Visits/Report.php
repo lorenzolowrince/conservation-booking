@@ -30,11 +30,12 @@ final class Report
         'device' => 'Device',
         'browser' => 'Browser',
         'os' => 'Operating system',
+        'country' => 'Country',
     ];
 
     private const COLUMNS = [
         'channel' => 'channel', 'referrer' => 'referrer_domain', 'page' => 'entry_path',
-        'device' => 'device', 'browser' => 'browser', 'os' => 'os',
+        'device' => 'device', 'browser' => 'browser', 'os' => 'os', 'country' => 'country',
     ];
 
     public const DEVICES = ['desktop' => 'Desktop', 'mobile' => 'Mobile', 'tablet' => 'Tablet'];
@@ -65,6 +66,7 @@ final class Report
             $ok = match ($key) {
                 'channel' => array_key_exists($value, SiteVisit::CHANNELS),
                 'device' => array_key_exists($value, self::DEVICES),
+                'country' => preg_match('/^([A-Z]{2}|unknown)$/', $value) === 1,
                 default => true,
             };
             if ($ok) {
@@ -80,6 +82,7 @@ final class Report
         return match ($key) {
             'channel' => SiteVisit::CHANNELS[$value] ?? $value,
             'device' => self::DEVICES[$value] ?? $value,
+            'country' => GeoLookup::name($value === 'unknown' ? null : $value),
             default => $value,
         };
     }
@@ -114,7 +117,9 @@ final class Report
     private function applyFilters(Builder $q): Builder
     {
         foreach ($this->filters as $key => $value) {
-            $q->where('s.' . self::COLUMNS[$key], $value);
+            $key === 'country' && $value === 'unknown'
+                ? $q->whereNull('s.country')
+                : $q->where('s.' . self::COLUMNS[$key], $value);
         }
 
         return $q;
@@ -241,6 +246,14 @@ final class Report
     public function devices(): Collection
     {
         return $this->breakdown('device', 5)->map(fn ($r) => $r + ['label' => self::DEVICES[$r['key']] ?? $r['key']]);
+    }
+
+    public function countries(int $limit = 15): Collection
+    {
+        return $this->breakdown('country', $limit)->map(fn ($r) => $r + [
+            'label' => GeoLookup::name($r['key']),
+            'filter' => $r['key'] ?? 'unknown',
+        ]);
     }
 
     public function referrers(int $limit = 15): Collection
@@ -417,6 +430,7 @@ final class Report
                 $this->campaigns(500)->map(fn ($r) => [$r['source'], $r['medium'], $r['campaign'], $r['visits'], $r['visitors']])->all()],
             'Booking steps' => [['Step', 'Visits', '% of all visits', '% of previous step'],
                 array_map(fn ($s) => [$s['label'], $s['visits'], $n($s['of_first']), $n($s['of_previous'])], $this->funnel())],
+            'Countries' => [['Country', 'Visits', 'Visitors', 'Share %'], $this->countries(300)->map(fn ($r) => [$r['label'], $r['visits'], $r['visitors'], $n($r['share'])])->all()],
             'Devices' => [['Device', 'Visits', 'Share %'], $this->devices()->map(fn ($r) => [$r['label'], $r['visits'], $n($r['share'])])->all()],
             'Browsers' => [['Browser', 'Visits', 'Share %'], $this->breakdown('browser', 50)->map(fn ($r) => [$r['key'], $r['visits'], $n($r['share'])])->all()],
             'Operating systems' => [['System', 'Visits', 'Share %'], $this->breakdown('os', 50)->map(fn ($r) => [$r['key'], $r['visits'], $n($r['share'])])->all()],

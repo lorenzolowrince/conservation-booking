@@ -233,6 +233,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
     Route::get('/visits', [\App\Http\Controllers\Admin\VisitController::class, 'index'])->name('visits.index')->middleware('can:visits.view');
     Route::get('/visits/live', [\App\Http\Controllers\Admin\VisitController::class, 'live'])->name('visits.live')->middleware(['can:visits.view', 'throttle:60,1']);
     Route::get('/visits/export', [\App\Http\Controllers\Admin\VisitController::class, 'export'])->name('visits.export')->middleware('can:visits.export');
+    Route::put('/visits/monthly-report', [\App\Http\Controllers\Admin\VisitController::class, 'monthlyReport'])->name('visits.monthly-report')->middleware('can:settings.edit');
 
     // Reports
     Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index')->middleware('can:reports.view');

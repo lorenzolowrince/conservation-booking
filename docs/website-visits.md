@@ -8,7 +8,7 @@ personal data. Built in phases:
 | 1 | Collection: page views, visits, time on page, sources, devices; bot and staff exclusion; Privacy Notice | Live |
 | 2 | Admin › Website Visits dashboard, filters, export, dashboard card | Live |
 | 3 | Booking funnel and bookings by channel | Live |
-| 4 | Country, nightly summaries, retention clean-up | Planned |
+| 4 | Country, retention clean-up, monthly email | Live |
 
 It cannot tell new visitors from returning ones. That would need an ID kept
 on the visitor's device, and with it a consent notice. This was decided
@@ -70,7 +70,7 @@ the referring site.
 | Table | Holds |
 |---|---|
 | `site_salts` | today's salt only |
-| `site_visits` | one row per visit (see above); `country` is filled from phase 4 |
+| `site_visits` | one row per visit (see above), with its country |
 | `site_page_views` | one row per page view: visit, path, time, seconds visible |
 
 No cookies are set: the route runs without the session, cookie and CSRF
@@ -153,6 +153,56 @@ error is only logged.
 
 The Privacy Notice says that a booking keeps how the guest found the website.
 
+## Country (phase 4)
+
+Each new visit gets the two-letter code of the country its IP address
+belongs to, from DB-IP's free **IP to Country Lite** database, read with
+MaxMind's `maxmind-db/reader` package. The IP address is used only for this
+lookup and is never stored. Private and unknown addresses give no country
+("Unknown").
+
+- The database file is `storage/app/visits/dbip-country-lite.mmdb` (about
+  8 MB, not in git). `php artisan visits:geo-update` downloads the newest
+  one; it runs on the 8th of each month, and every night with
+  `--if-missing`, so a new server gets it overnight. Until then countries
+  show as Unknown and the page says so.
+- **Licence:** CC BY 4.0. The Countries table credits "IP Geolocation by
+  DB-IP" with a link, as the licence requires. Keep that credit wherever
+  countries are shown.
+- Website Visits shows a **Countries** table, and Country is a filter
+  (including Unknown). The download and the monthly email include countries.
+
+## Keeping data (phase 4)
+
+`php artisan visits:prune` runs every night at 02:30 (server time). It
+deletes visits, with their page views, that started more than
+`config('visits.keep_months')` (25) months ago, so a year can still be
+compared with the year before, and it deletes any salt older than today.
+Rows go in batches of 2,000.
+
+**No nightly summaries (yet).** The plan had nightly summary tables so that
+detailed rows could be deleted after 90 days. They were left out: the data
+holds nothing personal, so there is no privacy reason to delete it sooner,
+and keeping the detail means every filter keeps working over any period.
+The page reads the detailed rows directly, so it slows down as they grow.
+Its speed with a year of data on the production database has **not been
+measured** yet (a local attempt with SQLite on Windows was stopped). Check
+the page's load time on the 12-month period as data builds up; if it goes
+over a second or two, add daily summaries or cache past periods.
+
+## Monthly email (phase 4)
+
+On the 1st of each month at 08:00 Malaysian time, `visits:monthly-report`
+emails last month's figures: visitors, visits, page views and bounce rate
+against the month before, the top 5 pages, channels and the top 5
+countries, plus a link to the page. No personal data.
+
+Recipients are chosen by a Super Admin (`settings.edit`) at the bottom of
+Admin › Website Visits, from active people who can see Website Visits.
+Leaving everyone unticked switches it off (the default). People who lose
+access later are skipped. Saved in `app_settings` under
+`visits.monthly_report`; changes go into the Audit Log.
+
 ## Settings
 
 `config/visits.php`. Set `VISITS_ENABLED=false` in `.env` to stop counting:
@@ -178,4 +228,8 @@ php artisan tinker --execute="echo App\Models\SiteVisit::where('started_at', '>=
 | Permission | `visits` in `app/Support/Access/Catalogue.php`, added by migration `2026_12_23_100002_add_visits_permissions` |
 | Privacy Notice | `resources/views/privacy.blade.php`, "Website visit statistics and cookies" |
 | Booking source | `app/Services/Visits/Attribution.php` (called from `BookingController@store`), migration `2026_12_23_100003_add_visit_source_to_bookings_table`, `Metrics::byWebsiteChannel()` |
-| Tests | `tests/Feature/WebsiteVisitsTest.php`, `WebsiteVisitsDashboardTest.php`, `WebsiteVisitsBookingsTest.php` |
+| Country | `app/Services/Visits/GeoLookup.php`, `app/Console/Commands/UpdateVisitsGeoDatabase.php` (`visits:geo-update`) |
+| Clean-up | `app/Console/Commands/PruneVisits.php` (`visits:prune`) |
+| Monthly email | `app/Console/Commands/SendVisitsMonthlyReport.php`, `app/Mail/VisitsMonthlyReportMail.php`, `resources/views/mail/visits-monthly-report.blade.php` |
+| Schedule | `routes/console.php` |
+| Tests | `tests/Feature/WebsiteVisitsTest.php`, `WebsiteVisitsDashboardTest.php`, `WebsiteVisitsBookingsTest.php`, `WebsiteVisitsPhase4Test.php` |

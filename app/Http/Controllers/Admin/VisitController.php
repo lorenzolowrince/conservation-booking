@@ -43,7 +43,37 @@ class VisitController extends Controller
             'funnel' => $report->funnel(),
             'bookingsByChannel' => $bookingAreas === false ? null : $report->bookingsByChannel($bookingAreas),
             'firstVisit' => SiteVisit::min('started_at'),
+            'countries' => $report->countries(),
+            'geoAvailable' => app(\App\Services\Visits\GeoLookup::class)->available(),
+            'monthly' => $request->user()->can('settings.edit') ? $this->monthlyRecipients() : null,
         ]);
+    }
+
+    /** People who can see Website Visits, and which of them get the monthly email. */
+    private function monthlyRecipients(): array
+    {
+        $chosen = (array) (\App\Models\AppSetting::get(\App\Console\Commands\SendVisitsMonthlyReport::SETTING, [])['recipients'] ?? []);
+        $people = \App\Models\User::whereIn('role', \App\Models\User::ADMIN_PANEL_ROLES)->where('is_active', true)->orderBy('name')->get()
+            ->filter(fn ($u) => $u->can('visits.view') && $u->email)->values();
+
+        return ['people' => $people, 'chosen' => array_map('intval', $chosen)];
+    }
+
+    /** Super Admins choose who receives the monthly email. */
+    public function monthlyReport(Request $request)
+    {
+        $data = $request->validate(['recipients' => 'array', 'recipients.*' => 'integer|exists:users,id']);
+        $allowed = $this->monthlyRecipients()['people']->pluck('id')->all();
+        $ids = array_values(array_intersect(array_map('intval', $data['recipients'] ?? []), $allowed));
+
+        \App\Models\AppSetting::put(\App\Console\Commands\SendVisitsMonthlyReport::SETTING, ['recipients' => $ids], $request->user()->id);
+        ActivityLog::record(ActivityLog::ACTION_RECORD_UPDATED, null,
+            'Website visits monthly email: ' . (count($ids) ? count($ids) . ' recipient(s)' : 'switched off') . '.',
+            changes: ['recipients' => $ids]);
+
+        return back()->with('success', count($ids)
+            ? 'Saved. Last month\'s figures will be emailed on the 1st of each month to ' . count($ids) . ' ' . (count($ids) === 1 ? 'person' : 'people') . '.'
+            : 'Saved. The monthly email is switched off.');
     }
 
     /**

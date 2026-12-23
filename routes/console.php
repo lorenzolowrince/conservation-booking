@@ -44,3 +44,10 @@ Artisan::command('guests:prune-documents', function () {
 })->purpose('Delete guest identity documents uploaded more than a day ago but never used');
 
 Schedule::command('guests:prune-documents')->hourly()->withoutOverlapping();
+
+// Website Visits (docs/website-visits.md): country database (monthly, and
+// whenever it is missing), retention clean-up, and the monthly email.
+Schedule::command('visits:geo-update')->monthlyOn(8, '03:30')->withoutOverlapping()->appendOutputTo(storage_path('logs/visits.log'));
+Schedule::command('visits:geo-update --if-missing')->dailyAt('03:45')->withoutOverlapping()->appendOutputTo(storage_path('logs/visits.log'));
+Schedule::command('visits:prune')->dailyAt('02:30')->withoutOverlapping()->appendOutputTo(storage_path('logs/visits.log'));
+Schedule::command('visits:monthly-report')->monthlyOn(1, '08:00')->timezone('Asia/Kuala_Lumpur')->withoutOverlapping()->appendOutputTo(storage_path('logs/visits.log'));

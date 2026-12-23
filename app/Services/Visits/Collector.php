@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Collector
 {
-    public function __construct(private readonly DailySalt $salt)
+    public function __construct(private readonly DailySalt $salt, private readonly GeoLookup $geo)
     {
     }
 
@@ -55,7 +55,7 @@ class Collector
         $now = Carbon::now();
         $hash = hash('sha256', $this->salt->forToday() . '|' . $ip . '|' . $userAgent);
 
-        return DB::transaction(function () use ($kind, $data, $parts, $path, $hash, $userAgent, $siteHost, $now) {
+        return DB::transaction(function () use ($kind, $data, $parts, $path, $hash, $userAgent, $siteHost, $now, $ip) {
             $visit = SiteVisit::query()
                 ->where('visitor_hash', $hash)
                 ->where('last_activity_at', '>=', $now->copy()->subMinutes((int) config('visits.visit_timeout')))
@@ -67,13 +67,13 @@ class Collector
                 return $visit ? $this->engagement($visit, $data, $now) : [202, 'no_visit'];
             }
 
-            $visit ??= $this->startVisit($hash, $data, $parts, $path, $userAgent, $siteHost, $now);
+            $visit ??= $this->startVisit($hash, $data, $parts, $path, $userAgent, $siteHost, $now, $ip);
 
             return $this->pageView($visit, $data, $path, $now);
         });
     }
 
-    private function startVisit(string $hash, array $data, array $parts, string $path, ?string $ua, string $siteHost, Carbon $now): SiteVisit
+    private function startVisit(string $hash, array $data, array $parts, string $path, ?string $ua, string $siteHost, Carbon $now, ?string $ip): SiteVisit
     {
         parse_str($parts['query'] ?? '', $query);
         $query = array_filter($query, 'is_string');
@@ -104,6 +104,7 @@ class Collector
             'device' => $agent->device,
             'browser' => $agent->browser,
             'os' => $agent->os,
+            'country' => $this->geo->country($ip),
         ]);
     }
 

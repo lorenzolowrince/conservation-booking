@@ -53,7 +53,7 @@
 
             <div>
                 <h2 class="text-xl font-display font-semibold text-gray-900">Website visit statistics and cookies</h2>
-                <p class="mt-2">We count visits to this website to understand which pages are useful and how people find us. When you view a page, we record the page, the time, how long it was open, the website or campaign link that brought you here, and the type of device, browser and operating system you use.</p>
+                <p class="mt-2">We count visits to this website to understand which pages are useful and how people find us. When you view a page, we record the page, the time, how long it was open, the website or campaign link that brought you here, the type of device, browser and operating system you use, and the country your IP address belongs to.</p>
                 <ul class="mt-2 list-disc pl-5 space-y-1">
                     <li>We do not store your IP address, and we do not use cookies or store anything on your device for these statistics.</li>
                     <li>To count each visitor only once a day, we combine your IP address and browser details with a random code that changes every day, and keep only the result. The day's code is deleted when the day ends, so the result cannot be traced back to you or linked to another day.</li>

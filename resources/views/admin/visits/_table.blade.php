@@ -4,7 +4,7 @@
     when rows cannot filter), $label (fn row => text) and $extra
     ([heading, fn row => text] or null). Uses $report and $n from the page.
 --}}
-@php($headingId = 'vt-' . \Illuminate\Support\Str::slug($title))
+@php $headingId = 'vt-' . \Illuminate\Support\Str::slug($title); @endphp
 <section class="bg-white rounded-xl border border-gray-200 overflow-hidden" aria-labelledby="{{ $headingId }}">
     <h2 id="{{ $headingId }}" class="font-semibold text-gray-900 text-sm px-5 pt-5 @if(! $help) pb-3 @endif">{{ $title }}</h2>
     @if($help)<p class="text-xs text-gray-500 px-5 pb-3">{{ $help }}</p>@endif
@@ -23,8 +23,9 @@
                 @foreach($rows as $r)
                 <tr>
                     <td class="px-5 py-2 max-w-xs truncate">
-                        @if($filter && $r['key'] !== null)
-                        <a href="{{ route('admin.visits.index', $report->query([$filter => $r['key']])) }}" class="text-forest-800 hover:underline" title="Show only these visits">{{ $label($r) ?? '—' }}</a>
+                        @php $filterValue = isset($filterKey) ? $r[$filterKey] : $r['key']; @endphp
+                        @if($filter && $filterValue !== null)
+                        <a href="{{ route('admin.visits.index', $report->query([$filter => $filterValue])) }}" class="text-forest-800 hover:underline" title="Show only these visits">{{ $label($r) ?? '—' }}</a>
                         @else
                         {{ $label($r) ?? '—' }}
                         @endif

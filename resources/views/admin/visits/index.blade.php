@@ -241,7 +241,11 @@
     </div>
 
     {{-- Audience --}}
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div>
+            @include('admin.visits._table', ['title' => 'Countries', 'help' => $geoAvailable ? null : 'The country database has not been downloaded yet, so countries show as Unknown. It is fetched automatically overnight.', 'rows' => $countries, 'filter' => 'country', 'label' => fn ($r) => $r['label'], 'extra' => ['Share', fn ($r) => $pct($r['share'])], 'filterKey' => 'filter'])
+            <p class="text-xs text-gray-500 mt-1"><a href="https://db-ip.com" target="_blank" rel="noopener" class="underline">IP Geolocation by DB-IP</a> (CC BY 4.0). Only the country is kept, never the IP address.</p>
+        </div>
         @include('admin.visits._table', ['title' => 'Devices', 'help' => null, 'rows' => $devices, 'filter' => 'device', 'label' => fn ($r) => $r['label'], 'extra' => ['Share', fn ($r) => $pct($r['share'])]])
         @include('admin.visits._table', ['title' => 'Browsers', 'help' => null, 'rows' => $browsers, 'filter' => 'browser', 'label' => fn ($r) => $r['key'], 'extra' => ['Share', fn ($r) => $pct($r['share'])]])
         @include('admin.visits._table', ['title' => 'Operating systems', 'help' => null, 'rows' => $systems, 'filter' => 'os', 'label' => fn ($r) => $r['key'], 'extra' => ['Share', fn ($r) => $pct($r['share'])]])
@@ -256,7 +260,27 @@
         <p class="text-gray-500">
             @if($firstVisit) Counting since {{ \Illuminate\Support\Carbon::parse($firstVisit)->timezone(config('visits.timezone'))->format('j M Y') }}. @endif
             No personal data is kept: see <a href="{{ route('privacy') }}" target="_blank" class="underline">the Privacy Notice</a>.
+            Visit data older than {{ config('visits.keep_months') }} months is deleted automatically.
         </p>
     </div>
+
+    @if($monthly)
+    <section id="monthly-email" class="bg-white rounded-xl border border-gray-200 p-5 scroll-mt-20" aria-labelledby="me-h">
+        <h2 id="me-h" class="font-semibold text-gray-900 text-sm">Monthly email</h2>
+        <p class="text-xs text-gray-500 mb-4">On the 1st of each month, last month's figures (visitors, pages, channels and countries) are emailed to the people ticked here. Only people who can see Website Visits are listed. Leave everyone unticked to switch it off.</p>
+        <form method="POST" action="{{ route('admin.visits.monthly-report') }}" class="space-y-3">
+            @csrf @method('PUT')
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                @foreach($monthly['people'] as $person)
+                <label class="flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="recipients[]" value="{{ $person->id }}" @checked(in_array($person->id, $monthly['chosen'], true))>
+                    <span>{{ $person->name }} <span class="text-gray-500">· {{ $person->roleLabel() }}</span></span>
+                </label>
+                @endforeach
+            </div>
+            <button type="submit" class="btn-secondary">Save recipients</button>
+        </form>
+    </section>
+    @endif
 </div>
 @endsection
