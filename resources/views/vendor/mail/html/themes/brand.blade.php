@@ -16,4 +16,6 @@ h1 { color: #1a2f21; font-size: 22px; }
 .inner-body { border-radius: 0 0 6px 6px; }
 .table th { border-bottom: 1px solid #e3e0d8; }
 .table td { border-bottom: 1px solid #f0eee9; color: #45423a; }
+.button-primary { background-color: #2b4b34; border-color: #2b4b34; }
+.button-success { background-color: #a65f2b; border-color: #a65f2b; }
 .footer p { color: #6e695e; }

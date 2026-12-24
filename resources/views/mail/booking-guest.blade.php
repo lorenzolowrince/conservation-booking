@@ -1,4 +1,4 @@
-<x-mail::message>
+<x-mail::brand-message>
 # {{ $kind === 'received' && $toPay ? \App\Services\BookingMailer::SUBJECT_PAYMENT_PENDING : \App\Services\BookingMailer::SUBJECTS[$kind] }}
 
 @php
@@ -120,5 +120,6 @@ View your booking
 **Questions?** Reply to this email or [contact us]({{ route('contact') }}). Please quote your booking reference **{{ $b->booking_ref }}**.
 @endif
 
-Yayasan Sabah Conservation
-</x-mail::message>
+Borneo Refugia Adventure<br>
+A wholly-owned company of Yayasan Sabah
+</x-mail::brand-message>

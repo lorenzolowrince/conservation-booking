@@ -174,9 +174,18 @@ class BookingEmailsTest extends TestCase
     public function test_every_email_renders(): void
     {
         $booking = $this->booking();
+        config(['app.name' => 'Some App Name']);
         foreach (array_keys(BookingMailer::SUBJECTS) as $kind) {
-            $html = (new BookingGuestMail($booking, $kind))->render();
+            $mail = new BookingGuestMail($booking, $kind);
+            $html = $mail->render();
             $this->assertStringContainsString($booking->booking_ref, $html, $kind);
+            // Borneo Refugia Adventure name, logo and colours.
+            $mail->assertFrom(config('mail.from.address'), 'Borneo Refugia Adventure');
+            $this->assertStringContainsString('images/brand/borneo-refugia-mark.png', $html, $kind);
+            $this->assertStringContainsString('background-color: #0e1c13', $html, $kind);
+            $this->assertStringNotContainsString('Some App Name', $html, $kind);
+            $this->assertStringNotContainsString('Yayasan Sabah Conservation', $html, $kind);
+            $mail->assertDontSeeInText('Some App Name');
         }
         $html = (new NewBookingAlertMail($booking))->render();
         $this->assertStringContainsString('guest@example.com', $html);

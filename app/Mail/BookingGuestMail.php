@@ -18,6 +18,9 @@ class BookingGuestMail extends Mailable
 {
     use Queueable, SerializesModels;
 
+    /** Website colours: resources/views/vendor/mail/html/themes/brand.blade.php */
+    public $theme = 'brand';
+
     public int $tries = 5;
 
     public array $backoff = [60, 300, 900, 3600];
@@ -35,6 +38,7 @@ class BookingGuestMail extends Mailable
             : BookingMailer::SUBJECTS[$this->kind];
 
         return new Envelope(
+            from: new Address(config('mail.from.address'), 'Borneo Refugia Adventure'),
             subject: $subject . ' – ' . $this->booking->booking_ref,
             replyTo: $area?->contact_email ? [new Address($area->contact_email, $area->name)] : [],
         );
