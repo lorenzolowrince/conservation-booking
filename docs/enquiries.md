@@ -50,6 +50,10 @@ Everything is in `config/site.php`:
    Closed) and a team note. The list shows open enquiries by default, and the
    menu shows how many are new.
 
+The acknowledgement is sent as "Borneo Refugia Adventure" with the logo and
+website colours. The layout is `resources/views/vendor/mail/html/brand-message.blade.php`
+(plain text in `../text/`) and the colours are in `html/themes/brand.blade.php`.
+
 Emails use the same mail settings as the booking emails and are turned off with
 `BOOKING_EMAILS=false`. If the mail server cannot be reached, the enquiry is
 still saved and the email is retried automatically. Receipt, each email,

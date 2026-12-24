@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Models\Enquiry;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
@@ -13,6 +14,9 @@ use Illuminate\Queue\SerializesModels;
 class EnquiryReceivedMail extends Mailable
 {
     use Queueable, SerializesModels;
+
+    /** Website colours: resources/views/vendor/mail/html/themes/brand.blade.php */
+    public $theme = 'brand';
 
     public int $tries = 5;
 
@@ -24,7 +28,10 @@ class EnquiryReceivedMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: "We've received your enquiry ({$this->enquiry->reference})");
+        return new Envelope(
+            from: new Address(config('mail.from.address'), 'Borneo Refugia Adventure'),
+            subject: "We've received your enquiry ({$this->enquiry->reference})",
+        );
     }
 
     public function content(): Content

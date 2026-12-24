@@ -173,7 +173,14 @@ class EnquiryTest extends TestCase
         $this->assertStringEndsWith('-0002', Enquiry::latest('id')->value('reference'));
 
         // The emails render.
-        (new EnquiryReceivedMail($enquiry))->render();
+        config(['app.name' => 'Some App Name']);
+        $received = new EnquiryReceivedMail($enquiry);
+        $received->assertFrom(config('mail.from.address'), 'Borneo Refugia Adventure');
+        $received->assertSeeInHtml('images/brand/borneo-refugia-mark.png', false);
+        $received->assertSeeInHtml('background-color: #0e1c13', false); // the brand theme
+        $received->assertDontSeeInHtml('Some App Name');
+        $received->assertSeeInText($enquiry->reference);
+        $received->assertDontSeeInText('Some App Name');
         $this->assertStringContainsString('Aisha Rahman', (new NewEnquiryAlertMail($enquiry))->render());
     }
 
