@@ -33,6 +33,15 @@ class AdminMenuSectionsTest extends TestCase
         $this->assertStringContainsString("indexOf('bookings')", $html);
     }
 
+    public function test_menu_keeps_its_scroll_position_across_page_loads(): void
+    {
+        $super = User::factory()->create(['role' => 'super_admin']);
+        $html = $this->actingAs($super)->get(route('admin.users.index'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<nav id="admin-nav"', $html);
+        $this->assertStringContainsString("sessionStorage.getItem(key)", $html);
+    }
+
     public function test_staff_do_not_see_sections_they_have_no_pages_in(): void
     {
         $staff = User::factory()->create(['role' => 'staff', 'all_areas' => true]);

@@ -56,7 +56,7 @@
             </a>
 
             {{-- Nav --}}
-            <nav class="flex-1 px-3 lg:collapsed:px-2 py-4 space-y-1 overflow-y-auto overflow-x-hidden">
+            <nav id="admin-nav" class="flex-1 px-3 lg:collapsed:px-2 py-4 space-y-1 overflow-y-auto overflow-x-hidden">
                 @php
                     // Each link shows only with its permission (in at least one area).
                     $navItems = [
@@ -191,6 +191,27 @@
                 @endforeach
 
             </nav>
+            <script>
+                // Keep the menu scrolled where it was when a link is clicked or the page is refreshed,
+                // instead of jumping back to the top. Per browser tab; restored before paint.
+                (function () {
+                    var nav = document.getElementById('admin-nav'), key = 'adminNavScroll', saved = null;
+                    try { saved = sessionStorage.getItem(key); } catch (e) {}
+                    if (saved !== null) {
+                        nav.scrollTop = parseInt(saved, 10) || 0;
+                    } else {
+                        // First visit in this tab: bring the current page's link into view if it is below the fold.
+                        var active = nav.querySelector('[aria-current="page"]');
+                        if (active) {
+                            var top = active.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+                            if (top + active.offsetHeight > nav.clientHeight) nav.scrollTop = top - nav.clientHeight / 2;
+                        }
+                    }
+                    var save = function () { try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch (e) {} };
+                    nav.addEventListener('click', save);
+                    window.addEventListener('pagehide', save);
+                })();
+            </script>
 
         </aside>
 
