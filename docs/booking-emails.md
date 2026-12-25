@@ -23,7 +23,7 @@ Viewers do not get them. The alert's reply-to is the guest.
 
 It is sent as "Borneo Refugia Adventure" with the logo and website colours,
 using the same layout as the enquiry acknowledgement (docs/enquiries.md).
-Staff alerts keep the plain layout.
+Staff alerts use it too.
 
 The booking details (reference, area, package, accommodation, dates, guests,
 status) and the price, laid out as on the website: lines still to be priced
@@ -54,7 +54,7 @@ yet**. Emails that fail every try are listed by `php artisan queue:failed`.
 | `BOOKING_EMAIL_LINK_DAYS` | Days the View your booking link works. Default 365. |
 | `BOOKING_PENDING_HOLD_MINUTES` | `0` (default) keeps pending requests until staff act. A number cancels unconfirmed requests older than that, and emails the guest. |
 | `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_SCHEME`, `MAIL_USERNAME`, `MAIL_PASSWORD` | The mailbox that sends. Only in the server's .env, never in the repository. |
-| `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | The sending address, and the name shown on staff emails. Guest booking emails always show "Borneo Refugia Adventure". |
+| `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | The sending address, and the name shown on the failed-update alert, monthly visits report and account emails (e.g. password reset). Booking, enquiry and grievance emails always show "Borneo Refugia Adventure". |
 | `MAIL_TIMEOUT` | Seconds to wait for the mail server. Default 15. |
 
 With `MAIL_MAILER=log`, emails are written to `storage/logs/laravel.log`

@@ -15,6 +15,9 @@ class NewBookingAlertMail extends Mailable
 {
     use Queueable, SerializesModels;
 
+    /** Website colours: resources/views/vendor/mail/html/themes/brand.blade.php */
+    public $theme = 'brand';
+
     public int $tries = 5;
 
     public array $backoff = [60, 300, 900, 3600];
@@ -28,6 +31,7 @@ class NewBookingAlertMail extends Mailable
         $b = $this->booking->loadMissing('conservationArea');
 
         return new Envelope(
+            from: new Address(config('mail.from.address'), 'Borneo Refugia Adventure'),
             subject: "New booking {$b->booking_ref}: {$b->conservationArea?->short_name}, {$b->check_in_date->format('d M Y')}",
             replyTo: [new Address($b->contact_email, $b->contact_name)],
         );

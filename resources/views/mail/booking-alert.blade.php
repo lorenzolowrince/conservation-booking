@@ -1,4 +1,4 @@
-<x-mail::message>
+<x-mail::brand-message>
 # New booking on the website
 
 **{{ $b->contact_name }}** booked **{{ $b->conservationArea?->name }}**. It is waiting for confirmation.
@@ -23,4 +23,4 @@ Open the booking
 </x-mail::button>
 
 You receive this because you administer bookings for {{ $b->conservationArea?->short_name }}. Replying to this email writes to the guest.
-</x-mail::message>
+</x-mail::brand-message>

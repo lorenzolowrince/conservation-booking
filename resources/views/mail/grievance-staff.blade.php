@@ -1,5 +1,5 @@
 @php($tz = \App\Services\SystemStatus::DISPLAY_TIMEZONE)
-<x-mail::message>
+<x-mail::brand-message>
 @if($kind === 'assigned')
 # Complaint assigned to you
 
@@ -27,4 +27,4 @@ Open the complaint
 </x-mail::button>
 
 The complainant's details and the full complaint are in the admin panel, available to authorised staff only.
-</x-mail::message>
+</x-mail::brand-message>

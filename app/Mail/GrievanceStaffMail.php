@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Models\Grievance;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
@@ -16,6 +17,9 @@ class GrievanceStaffMail extends Mailable
 
     public const NEW = 'new';
     public const ASSIGNED = 'assigned';
+
+    /** Website colours: resources/views/vendor/mail/html/themes/brand.blade.php */
+    public $theme = 'brand';
 
     public int $tries = 5;
 
@@ -29,7 +33,7 @@ class GrievanceStaffMail extends Mailable
     {
         $g = $this->grievance;
 
-        return new Envelope(subject: $this->kind === self::ASSIGNED
+        return new Envelope(from: new Address(config('mail.from.address'), 'Borneo Refugia Adventure'), subject: $this->kind === self::ASSIGNED
             ? "Complaint {$g->reference} assigned to you: {$g->subject}"
             : "New complaint {$g->reference}: {$g->category_label}");
     }

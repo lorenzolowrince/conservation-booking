@@ -50,7 +50,7 @@ Everything is in `config/site.php`:
    Closed) and a team note. The list shows open enquiries by default, and the
    menu shows how many are new.
 
-The acknowledgement is sent as "Borneo Refugia Adventure" with the logo and
+The acknowledgement and the team alert are sent as "Borneo Refugia Adventure" with the logo and
 website colours. The layout is `resources/views/vendor/mail/html/brand-message.blade.php`
 (plain text in `../text/`) and the colours are in `html/themes/brand.blade.php`.
 

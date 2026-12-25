@@ -15,6 +15,9 @@ class NewEnquiryAlertMail extends Mailable
 {
     use Queueable, SerializesModels;
 
+    /** Website colours: resources/views/vendor/mail/html/themes/brand.blade.php */
+    public $theme = 'brand';
+
     public int $tries = 5;
 
     public array $backoff = [60, 300, 900, 3600];
@@ -28,6 +31,7 @@ class NewEnquiryAlertMail extends Mailable
         $e = $this->enquiry;
 
         return new Envelope(
+            from: new Address(config('mail.from.address'), 'Borneo Refugia Adventure'),
             subject: "New enquiry {$e->reference}: {$e->type_label}",
             replyTo: [new Address($e->email, $e->name)],
         );

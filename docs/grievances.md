@@ -85,9 +85,9 @@ need "All areas" (or Super Admin).
 | Status changed (if ticked) | The complainant, with the optional message |
 | Resolved | The complainant, with the final response |
 
-Emails to the complainant are sent as "Borneo Refugia Adventure" with the logo
+These emails, staff alerts included, are sent as "Borneo Refugia Adventure" with the logo
 and website colours, using the same layout as the enquiry acknowledgement
-(docs/enquiries.md). Staff alerts keep the plain layout.
+(docs/enquiries.md).
 
 Same mail settings as the booking emails; `BOOKING_EMAILS=false` turns them off.
 A mail failure never stops the submission or the change: the email is queued

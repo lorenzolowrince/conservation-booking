@@ -187,7 +187,13 @@ class BookingEmailsTest extends TestCase
             $this->assertStringNotContainsString('Yayasan Sabah Conservation', $html, $kind);
             $mail->assertDontSeeInText('Some App Name');
         }
-        $html = (new NewBookingAlertMail($booking))->render();
+        $alert = new NewBookingAlertMail($booking);
+        $alert->assertFrom(config('mail.from.address'), 'Borneo Refugia Adventure');
+        $alert->assertSeeInHtml('background-color: #0e1c13', false); // logo and website colours
+        $alert->assertSeeInHtml('images/brand/borneo-refugia-mark.png', false);
+        $alert->assertDontSeeInHtml('Some App Name');
+        $alert->assertDontSeeInText('Some App Name');
+        $html = $alert->render();
         $this->assertStringContainsString('guest@example.com', $html);
         $this->assertStringContainsString(route('admin.bookings.show', $booking), $html);
     }

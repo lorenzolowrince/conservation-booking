@@ -181,7 +181,13 @@ class EnquiryTest extends TestCase
         $received->assertDontSeeInHtml('Some App Name');
         $received->assertSeeInText($enquiry->reference);
         $received->assertDontSeeInText('Some App Name');
-        $this->assertStringContainsString('Aisha Rahman', (new NewEnquiryAlertMail($enquiry))->render());
+        $alert = new NewEnquiryAlertMail($enquiry);
+        $alert->assertFrom(config('mail.from.address'), 'Borneo Refugia Adventure');
+        $alert->assertSeeInHtml('background-color: #0e1c13', false); // logo and website colours
+        $alert->assertSeeInHtml('images/brand/borneo-refugia-mark.png', false);
+        $alert->assertDontSeeInHtml('Some App Name');
+        $alert->assertDontSeeInText('Some App Name');
+        $alert->assertSeeInHtml('Aisha Rahman');
     }
 
     public function test_the_thank_you_page_needs_a_sent_enquiry(): void

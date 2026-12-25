@@ -161,7 +161,15 @@ class GrievanceTest extends TestCase
         $ack = (new GrievanceComplainantMail($g, 'received'))->render();
         $this->assertStringContainsString('GRV-2026-000001', $ack);
         $this->assertStringContainsString('Room not cleaned on arrival', $ack);
-        $this->assertStringContainsString('GRV-2026-000001', (new GrievanceStaffMail($g, 'new'))->render());
+        foreach (['new', 'assigned'] as $kind) {
+            $alert = new GrievanceStaffMail($g, $kind);
+            $alert->assertFrom(config('mail.from.address'), 'Borneo Refugia Adventure');
+            $alert->assertSeeInHtml('background-color: #0e1c13', false); // logo and website colours
+            $alert->assertSeeInHtml('images/brand/borneo-refugia-mark.png', false);
+            $alert->assertDontSeeInHtml('Some App Name');
+            $alert->assertDontSeeInText('Some App Name');
+            $alert->assertSeeInHtml('GRV-2026-000001');
+        }
     }
 
     public function test_references_are_unique_and_numbered_per_year(): void

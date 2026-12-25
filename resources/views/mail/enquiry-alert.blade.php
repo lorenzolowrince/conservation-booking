@@ -1,4 +1,4 @@
-<x-mail::message>
+<x-mail::brand-message>
 # New enquiry from the website
 
 **{{ $e->name }}** sent an enquiry: **{{ $e->type_label }}**.
@@ -24,4 +24,4 @@ Open the enquiry
 </x-mail::button>
 
 Replying to this email writes to {{ $e->name }}.
-</x-mail::message>
+</x-mail::brand-message>
