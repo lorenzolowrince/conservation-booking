@@ -12,7 +12,7 @@
 
 @section('content')
 
-<x-page-header eyebrow="Payment" title="Upload payment receipt" :overlap="true"
+<x-page-header photo eyebrow="Payment" title="Upload payment receipt" :overlap="true"
                lead="Paid by bank transfer or DuitNow QR? Upload your proof of payment and we will confirm your booking." />
 
 <div class="bg-canvas pb-20 min-h-[40vh]">

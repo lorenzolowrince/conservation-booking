@@ -11,7 +11,7 @@
 
 @section('content')
 
-<x-page-header eyebrow="Grievance / Complaints" title="Submit a Complaint" :overlap="true"
+<x-page-header photo eyebrow="Grievance / Complaints" title="Submit a Complaint" :overlap="true"
     lead="Tell us what went wrong. Every complaint is registered with a reference number and reviewed by our team." />
 
 <div class="bg-canvas">

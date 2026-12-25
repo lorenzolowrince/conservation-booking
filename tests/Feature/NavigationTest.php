@@ -66,6 +66,20 @@ class NavigationTest extends TestCase
         $this->get(route('grievance.create'))->assertOk()->assertSee('novalidate data-no-busy', false);
     }
 
+    public function test_main_pages_use_the_homepage_photo_as_their_header(): void
+    {
+        foreach (['destinations.index', 'areas.index', 'services', 'about', 'booking.track', 'booking.payment', 'grievance.create', 'contact'] as $route) {
+            $this->get(route($route))->assertOk()
+                ->assertSee('data-header-photo', false)
+                ->assertSee('images/hero/danum-fog-1600.webp', false)
+                ->assertSee('Christopher Michel') // the photo's licence requires a credit
+                ->assertDontSee('&amp;amp;', false); // "&" shown as "&amp;"
+        }
+
+        $this->get(route('areas.index'))->assertSee('Conservation Areas &amp; Projects</h1>', false);
+        $this->get(route('privacy'))->assertOk()->assertDontSee('data-header-photo', false);
+    }
+
     public function test_dark_page_tops_let_the_bar_start_transparent(): void
     {
         $this->get(route('about'))->assertOk()->assertSee('data-nav-over', false);

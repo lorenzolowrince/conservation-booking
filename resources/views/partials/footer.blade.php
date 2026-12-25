@@ -67,6 +67,7 @@
             </div>
         </div>
 
+        @stack('photo-credit')
         <div class="border-t border-white/10 mt-10 pt-6 text-sm text-forest-100/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             @php($visitorCount = \App\Services\Visits\PublicCounter::figures())
             <div class="space-y-1">

@@ -7,6 +7,7 @@ use App\Models\Package;
 use App\Services\Rates\BookingPricer;
 use App\Services\Rates\PackageDisplayPrices;
 use App\Support\Destinations;
+use App\Support\HeroPhoto;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -65,7 +66,7 @@ class HomeController extends Controller
             'wildlife' => $this->wildlife($featured),
             'packages' => $packages,
             'photos' => $this->photos($areas),
-            'hero' => $this->heroImage($featured),
+            'hero' => HeroPhoto::get($featured),
             'chapters' => $this->conservationChapters($areas, $featured, $destinations),
         ]);
     }
@@ -163,7 +164,7 @@ class HomeController extends Controller
     {
         $areas = ConservationArea::active()->get();
 
-        $credits = collect([['place' => 'Homepage', 'href' => route('home'), 'credit' => $this->heroImage($areas->filter->is_featured)['credit'] ?? null]])
+        $credits = collect([['place' => 'Homepage and page headers', 'href' => route('home'), 'credit' => HeroPhoto::get($areas->filter->is_featured)['credit'] ?? null]])
             ->concat($areas->map(fn ($a) => ['place' => $a->short_name, 'href' => route('areas.show', $a->slug), 'credit' => $a->cover_credit]))
             ->filter(fn ($c) => $c['credit'])
             ->values();
@@ -219,36 +220,5 @@ class HomeController extends Controller
         }
 
         return $mixed->take(14);
-    }
-
-    /**
-     * The hero background, in order of preference: public/images/hero.jpg,
-     * the photo set in config/site.php, the first featured area's cover.
-     *
-     * @return array{src: string, srcset: ?string, portrait: ?string, credit: ?array}|null
-     */
-    private function heroImage(Collection $featured): ?array
-    {
-        if (is_file(public_path('images/hero.jpg'))) {
-            return ['src' => asset('images/hero.jpg'), 'srcset' => null, 'portrait' => null, 'credit' => null];
-        }
-
-        $photo = config('site.hero.photo');
-        if ($photo && is_file(public_path($photo['fallback']))) {
-            $set = fn (array $files) => collect($files)->map(fn ($w, $path) => asset($path)." {$w}w")->implode(', ');
-
-            return [
-                'src' => asset($photo['fallback']),
-                'srcset' => $set($photo['landscape']),
-                'portrait' => empty($photo['portrait']) ? null : $set($photo['portrait']),
-                'credit' => $photo['credit'] ?? null,
-            ];
-        }
-
-        $area = $featured->first(fn ($a) => $a->cover_image_url);
-
-        return $area
-            ? ['src' => $area->cover_image_url, 'srcset' => $area->cover_image_srcset, 'portrait' => null, 'credit' => null]
-            : null;
     }
 }

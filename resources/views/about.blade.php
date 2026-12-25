@@ -7,7 +7,7 @@
 
 @section('content')
 
-<x-page-header eyebrow="{{ $company['name'] }}" title="About Us" lead="Protecting biodiversity, restoring forests and connecting people with nature through responsible experiences and sustainable conservation initiatives." />
+<x-page-header photo eyebrow="{{ $company['name'] }}" title="About Us" lead="Protecting biodiversity, restoring forests and connecting people with nature through responsible experiences and sustainable conservation initiatives." />
 
 {{-- Who we are --}}
 <section class="section bg-canvas pb-0 sm:pb-0 lg:pb-0" aria-labelledby="who-heading">
