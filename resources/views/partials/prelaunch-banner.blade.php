@@ -16,7 +16,7 @@
 @php($isStaff = $preLaunch->bypasses(auth()->user()))
 <div x-data="{ shown: sessionStorage.getItem('prelaunch-banner-closed') !== '1' }" x-show="shown"
      class="fixed inset-x-0 bottom-0 z-[60] p-3 sm:p-4 pointer-events-none" role="region" aria-label="Website announcement">
-    <div class="pointer-events-auto mx-auto max-w-3xl bg-earth-50 text-gray-900 rounded-2xl shadow-2xl ring-1 ring-earth-300 px-5 py-4 flex items-start gap-4">
+    <div data-bottom-bar class="pointer-events-auto mx-auto max-w-3xl bg-earth-50 text-gray-900 rounded-2xl shadow-2xl ring-1 ring-earth-300 px-5 py-4 flex items-start gap-4">
         <x-icon name="information" class="w-6 h-6 mt-0.5 shrink-0 text-earth-700" />
         <div class="min-w-0 flex-1 text-sm">
             @if($isStaff)

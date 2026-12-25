@@ -25,6 +25,13 @@ class NavigationTest extends TestCase
             ->assertSee('Plan Your Journey');
     }
 
+    public function test_public_pages_have_a_back_to_top_button(): void
+    {
+        foreach (['home', 'about', 'contact'] as $route) {
+            $this->get(route($route))->assertOk()->assertSee('aria-label="Back to top"', false);
+        }
+    }
+
     public function test_the_areas_page_gives_every_area_and_project_the_same_story(): void
     {
         // A main conservation area and a restoration project (not in config('areas.featured')).

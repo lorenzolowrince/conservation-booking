@@ -70,6 +70,7 @@
 
     @include('partials.system-status-banner', ['audience' => 'public'])
     @include('partials.prelaunch-banner')
+    @include('partials.back-to-top')
 
     @stack('scripts')
 </body>

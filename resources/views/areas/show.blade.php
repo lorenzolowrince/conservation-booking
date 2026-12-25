@@ -395,7 +395,7 @@
 
 {{-- Phones: booking bar pinned to the bottom of the screen --}}
 <div class="lg:hidden h-20" aria-hidden="true"></div>
-<div class="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-white/95 backdrop-blur border-t border-gray-200 shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.18)] pb-[env(safe-area-inset-bottom)]">
+<div data-bottom-bar class="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-white/95 backdrop-blur border-t border-gray-200 shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.18)] pb-[env(safe-area-inset-bottom)]">
     <div class="container-page flex items-center justify-between gap-4 py-3">
         <div class="min-w-0">
             <div class="font-display font-semibold text-gray-900 truncate">{{ $area->short_name }}</div>

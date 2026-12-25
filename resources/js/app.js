@@ -2,6 +2,7 @@ import Alpine from 'alpinejs';
 import focus from '@alpinejs/focus';
 import collapse from '@alpinejs/collapse';
 import intersect from '@alpinejs/intersect';
+import backToTop from './back-to-top';
 
 Alpine.plugin(focus);
 Alpine.plugin(collapse);
@@ -39,6 +40,8 @@ window.addEventListener('pageshow', (e) => {
     if (!e.persisted) return;
     document.querySelectorAll('[data-busy-forms] [aria-busy="true"]').forEach((b) => { b.removeAttribute('aria-busy'); b.disabled = false; });
 });
+
+Alpine.data('backToTop', backToTop);
 
 window.Alpine = Alpine;
 

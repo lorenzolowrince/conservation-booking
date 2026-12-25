@@ -68,7 +68,8 @@
         </div>
 
         @stack('photo-credit')
-        <div class="border-t border-white/10 mt-10 pt-6 text-sm text-forest-100/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        {{-- Right padding keeps the last links clear of the back-to-top button. --}}
+        <div class="border-t border-white/10 mt-10 pt-6 pr-14 min-[1440px]:pr-0 text-sm text-forest-100/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             @php($visitorCount = \App\Services\Visits\PublicCounter::figures())
             <div class="space-y-1">
             @if($visitorCount)
@@ -76,7 +77,7 @@
             @endif
             <p>&copy; {{ date('Y') }} {{ config('site.company.name') }} (Co. No.: {{ config('site.company.registration') }}), a Yayasan Sabah company. All rights reserved.</p>
             </div>
-            <span class="flex gap-5">
+            <span class="flex flex-wrap gap-x-5">
                 <a href="{{ route('filming') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Filming &amp; Photography</a>
                 <a href="{{ route('privacy') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Privacy Notice</a>
                 <a href="{{ route('credits') }}" class="inline-flex items-center min-h-10 hover:text-white transition-colors">Photo credits</a>

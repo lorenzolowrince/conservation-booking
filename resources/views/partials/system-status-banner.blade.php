@@ -17,7 +17,7 @@
         'mx-4 sm:mx-6 mt-4' => $audience === 'admin',
      ])>
     @if($audience === 'public')
-    <div class="pointer-events-auto mx-auto max-w-3xl bg-forest-950 text-white rounded-2xl shadow-2xl border border-white/10 px-5 py-4 flex items-start gap-4">
+    <div data-bottom-bar class="pointer-events-auto mx-auto max-w-3xl bg-forest-950 text-white rounded-2xl shadow-2xl border border-white/10 px-5 py-4 flex items-start gap-4">
         <span class="mt-1 w-6 h-6 shrink-0 rounded-full border-[3px] border-white/20 border-t-green-400 animate-spin motion-reduce:animate-[spin_3s_linear_infinite]" aria-hidden="true"></span>
         <div class="min-w-0">
             <p class="font-bold tracking-wide text-sm" x-text="title">{{ $statusPayload['title'] }}</p>
