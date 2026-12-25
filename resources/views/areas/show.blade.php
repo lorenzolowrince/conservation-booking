@@ -3,7 +3,7 @@
 @section('title', $area->name . ' — Borneo Refugia Adventure')
 @section('meta_description', \Illuminate\Support\Str::limit(strip_tags((string) $area->description), 155))
 @if($area->cover_image_url)
-    @section('og_image', $area->cover_image_srcset ? \App\Support\ResponsiveImage::url($area->cover_image, 1280) : $area->cover_image_url)
+    @section('og_image', $area->cover_image_url)
 @endif
 
 @section('content')
