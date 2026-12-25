@@ -162,7 +162,8 @@ class SystemStatusTest extends TestCase
         $this->get(route('booking.create'))->assertStatus(503)->assertSee('SYSTEM MAINTENANCE')->assertDontSee('migrate');
         $this->post(route('booking.store'), $this->bookingPayload($area, $acc))->assertStatus(503);
 
-        Mail::assertSent(SystemUpdateFailedMail::class, fn ($m) => $m->hasTo($super->email) && $m->hasTo($admin->email) && ! $m->hasTo($staff->email));
+        Mail::assertSent(SystemUpdateFailedMail::class, fn ($m) => $m->hasTo($super->email) && $m->hasTo($admin->email) && ! $m->hasTo($staff->email)
+            && $m->hasFrom(config('mail.from.address'), 'Borneo Refugia Adventure'));
 
         // Only a super admin can restore, after confirming.
         $this->actingAs($admin)->post(route('admin.system-status.restore'), ['note' => 'x', 'confirm' => 1])->assertForbidden();

@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Services\Visits\Report;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
@@ -32,7 +33,7 @@ class VisitsMonthlyReportMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: "Website visits: {$this->period}");
+        return new Envelope(from: new Address(config('mail.from.address'), 'Borneo Refugia Adventure'), subject: "Website visits: {$this->period}");
     }
 
     public function content(): Content

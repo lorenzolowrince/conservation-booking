@@ -9,6 +9,8 @@ use App\Support\Access\Catalogue;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -42,6 +44,16 @@ class AppServiceProvider extends ServiceProvider
             /** @var \Illuminate\Support\Carbon $this */
             return $this->copy()->setTimezone(\App\Services\SystemStatus::DISPLAY_TIMEZONE);
         });
+
+        // Laravel's password reset email, with our name, logo and colours.
+        ResetPassword::toMailUsing(fn (User $user, string $token) => (new MailMessage)
+            ->from(config('mail.from.address'), 'Borneo Refugia Adventure')
+            ->subject('Reset your password')
+            ->theme('brand')
+            ->markdown('mail.password-reset', [
+                'url' => url(route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false)),
+                'minutes' => config('auth.passwords.'.config('auth.defaults.passwords').'.expire'),
+            ]));
 
         // Every "module.action" ability in the catalogue is decided by the
         // access-control service: role defaults, area assignments and

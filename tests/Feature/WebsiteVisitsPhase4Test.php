@@ -137,6 +137,7 @@ class WebsiteVisitsPhase4Test extends TestCase
 
         Mail::assertSent(VisitsMonthlyReportMail::class, 1);
         Mail::assertSent(VisitsMonthlyReportMail::class, fn ($m) => $m->hasTo($admin->email)
+            && $m->hasFrom(config('mail.from.address'), 'Borneo Refugia Adventure')
             && $m->period === 'May 2026'
             && $m->overview['now']['visitors'] === 1
             && str_contains($m->render(), 'Malaysia'));

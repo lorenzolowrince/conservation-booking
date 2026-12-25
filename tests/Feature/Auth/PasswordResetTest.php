@@ -30,6 +30,35 @@ class PasswordResetTest extends TestCase
         Notification::assertSentTo($user, ResetPassword::class);
     }
 
+    public function test_reset_email_is_branded_and_its_link_works(): void
+    {
+        config(['app.name' => 'Some App Name']);
+        $user = User::factory()->create(['email' => 'jane+test@example.com']);
+
+        // Really sent, through the in-memory mailer.
+        $this->post('/forgot-password', ['email' => $user->email])->assertSessionHasNoErrors();
+
+        $mail = app('mailer')->getSymfonyTransport()->messages()->sole()->getOriginalMessage();
+        $this->assertSame('Reset your password', $mail->getSubject());
+        $this->assertSame('Borneo Refugia Adventure', $mail->getFrom()[0]->getName());
+        $this->assertSame($user->email, $mail->getTo()[0]->getAddress());
+        $this->assertStringContainsString('images/brand/borneo-refugia-mark.png', $mail->getHtmlBody());
+        $this->assertStringContainsString('background-color: #0e1c13', $mail->getHtmlBody());
+        $this->assertStringContainsString('expire in 60 minutes', $mail->getHtmlBody());
+        $this->assertStringNotContainsString('Some App Name', $mail->getHtmlBody().$mail->getTextBody());
+
+        $this->assertSame(1, preg_match('/href="([^"]*reset-password[^"]*)"/', $mail->getHtmlBody(), $m));
+        $url = html_entity_decode($m[1]);
+        $this->assertStringContainsString($url, $mail->getTextBody());
+        $this->get($url)->assertOk()->assertSee($user->email);
+
+        parse_str(parse_url($url, PHP_URL_QUERY), $query);
+        $this->post('/reset-password', [
+            'token' => basename(parse_url($url, PHP_URL_PATH)), 'email' => $query['email'],
+            'password' => 'new-password', 'password_confirmation' => 'new-password',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('login'));
+    }
+
     public function test_reset_password_screen_can_be_rendered(): void
     {
         Notification::fake();
