@@ -7,7 +7,7 @@
 
 @section('content')
 
-<x-page-header photo to="var(--color-paper)" eyebrow="{{ $company['name'] }}" title="Services & Capabilities"
+<x-page-header to="var(--color-paper)" eyebrow="{{ $company['name'] }}" title="Services & Capabilities"
     lead="A conservation-driven company wholly owned by Yayasan Sabah, working with travellers, organisations, institutions and communities." />
 
 @include('partials.brasb.services', ['servicesPage' => true])

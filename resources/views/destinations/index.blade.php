@@ -5,7 +5,7 @@
 
 @section('content')
 
-<x-page-header photo eyebrow="Sabah, Borneo" title="Our Destinations"
+<x-page-header eyebrow="Sabah, Borneo" title="Our Destinations"
     lead="Sabah's protected rainforests, conservation areas and restoration projects, and the communities who live alongside them." />
 
 @include('partials.brasb.destinations', ['destinations' => $destinations])

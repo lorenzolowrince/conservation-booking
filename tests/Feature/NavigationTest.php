@@ -66,9 +66,10 @@ class NavigationTest extends TestCase
         $this->get(route('grievance.create'))->assertOk()->assertSee('novalidate data-no-busy', false);
     }
 
-    public function test_main_pages_use_the_homepage_photo_as_their_header(): void
+    public function test_pages_use_the_homepage_photo_as_their_header(): void
     {
-        foreach (['destinations.index', 'areas.index', 'services', 'about', 'booking.track', 'booking.payment', 'grievance.create', 'contact'] as $route) {
+        foreach (['destinations.index', 'areas.index', 'services', 'about', 'booking.track', 'booking.payment', 'grievance.create', 'contact',
+                  'enquiry.create', 'booking.create', 'privacy', 'filming', 'credits'] as $route) {
             $this->get(route($route))->assertOk()
                 ->assertSee('data-header-photo', false)
                 ->assertSee('images/hero/danum-fog-1600.webp', false)
@@ -77,7 +78,6 @@ class NavigationTest extends TestCase
         }
 
         $this->get(route('areas.index'))->assertSee('Conservation Areas &amp; Projects</h1>', false);
-        $this->get(route('privacy'))->assertOk()->assertDontSee('data-header-photo', false);
     }
 
     public function test_dark_page_tops_let_the_bar_start_transparent(): void

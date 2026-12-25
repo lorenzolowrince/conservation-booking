@@ -5,7 +5,7 @@
 
 @section('content')
 
-<x-page-header photo eyebrow="Sabah, Malaysia" title="Conservation Areas & Projects"
+<x-page-header eyebrow="Sabah, Malaysia" title="Conservation Areas & Projects"
                lead="Lowland rainforest, a lost-world basin, a hidden canyon, coast, river and forest restoration projects — each protecting irreplaceable Bornean ecosystems." />
 
 <div class="bg-canvas">

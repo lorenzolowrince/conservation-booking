@@ -17,7 +17,7 @@
 
 @section('content')
 
-<x-page-header photo eyebrow="Get in touch" title="Contact Us" lead="Questions about a journey, a booking, transport or a collaboration? Send us an enquiry or reach our team by phone or email." />
+<x-page-header eyebrow="Get in touch" title="Contact Us" lead="Questions about a journey, a booking, transport or a collaboration? Send us an enquiry or reach our team by phone or email." />
 
 <div class="bg-canvas">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 grid grid-cols-1 md:grid-cols-5 gap-6 md:gap-8">

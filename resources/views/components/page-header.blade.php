@@ -1,13 +1,13 @@
 {{--
-    Standard dark page header with the ridgeline transition into the page.
+    Standard page header: the homepage's main header photo, fading into the page
+    (its credit goes in the footer: the licence requires one).
 
     <x-page-header eyebrow="Sabah, Malaysia" title="Our Conservation Areas" lead="…" />
-    <x-page-header title="…" :overlap="true" />   extra room for a card that overlaps the ridges
-    <x-page-header title="…" photo />            the homepage's main header photo as the background
-                                                 (its credit goes in the footer: the licence requires one)
+    <x-page-header title="…" :overlap="true" />   extra room for a card that overlaps the header
+    <x-page-header title="…" :photo="false" />  plain green with the ridgelines instead
     Slot content renders above the title (breadcrumbs, back links).
 --}}
-@props(['title', 'eyebrow' => null, 'lead' => null, 'overlap' => false, 'align' => 'center', 'to' => 'var(--color-canvas)', 'photo' => false])
+@props(['title', 'eyebrow' => null, 'lead' => null, 'overlap' => false, 'align' => 'center', 'to' => 'var(--color-canvas)', 'photo' => true])
 
 @php($hero = $photo ? \App\Support\HeroPhoto::get() : null)
 

@@ -4,7 +4,7 @@
 
 @section('content')
 
-<x-page-header photo eyebrow="Your booking" title="Track your booking" lead="Enter your booking reference and the email address you booked with." :overlap="true" />
+<x-page-header eyebrow="Your booking" title="Track your booking" lead="Enter your booking reference and the email address you booked with." :overlap="true" />
 
 <div class="bg-canvas pb-16 min-h-[40vh]">
     <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 relative">
