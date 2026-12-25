@@ -1,5 +1,5 @@
 @php($tz = \App\Services\SystemStatus::DISPLAY_TIMEZONE)
-<x-mail::message>
+<x-mail::brand-message>
 # Dear {{ $g->name }},
 
 @if($kind === 'received')
@@ -30,4 +30,4 @@ Please retain your complaint reference number, **{{ $g->reference }}**, for futu
 
 Borneo Refugia Adventure<br>
 A wholly-owned company of Yayasan Sabah
-</x-mail::message>
+</x-mail::brand-message>

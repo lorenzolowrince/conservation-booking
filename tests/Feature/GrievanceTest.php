@@ -147,6 +147,17 @@ class GrievanceTest extends TestCase
             ->assertSee('Please retain your complaint reference number for future enquiries.');
 
         // The emails render, and the acknowledgement has no internal detail.
+        // Borneo Refugia Adventure name, logo and colours on every email to the complainant.
+        config(['app.name' => 'Some App Name']);
+        foreach (['received', 'status', 'resolved'] as $kind) {
+            $mail = new GrievanceComplainantMail($g, $kind, 'Our reply.');
+            $mail->assertFrom(config('mail.from.address'), 'Borneo Refugia Adventure');
+            $mail->assertSeeInHtml('images/brand/borneo-refugia-mark.png', false);
+            $mail->assertSeeInHtml('background-color: #0e1c13', false);
+            $mail->assertDontSeeInHtml('Some App Name');
+            $mail->assertSeeInText($g->reference);
+            $mail->assertDontSeeInText('Some App Name');
+        }
         $ack = (new GrievanceComplainantMail($g, 'received'))->render();
         $this->assertStringContainsString('GRV-2026-000001', $ack);
         $this->assertStringContainsString('Room not cleaned on arrival', $ack);

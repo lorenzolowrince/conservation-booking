@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Models\Grievance;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
@@ -21,6 +22,9 @@ class GrievanceComplainantMail extends Mailable
     public const STATUS = 'status';
     public const RESOLVED = 'resolved';
 
+    /** Website colours: resources/views/vendor/mail/html/themes/brand.blade.php */
+    public $theme = 'brand';
+
     public int $tries = 5;
 
     public array $backoff = [60, 300, 900, 3600];
@@ -33,7 +37,7 @@ class GrievanceComplainantMail extends Mailable
     {
         $ref = $this->grievance->reference;
 
-        return new Envelope(subject: match ($this->kind) {
+        return new Envelope(from: new Address(config('mail.from.address'), 'Borneo Refugia Adventure'), subject: match ($this->kind) {
             self::RECEIVED => "Complaint received ({$ref})",
             self::RESOLVED => "Resolution of your complaint ({$ref})",
             default => "Update on your complaint ({$ref}): {$this->grievance->status_label}",
