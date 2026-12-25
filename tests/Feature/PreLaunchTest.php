@@ -106,6 +106,26 @@ class PreLaunchTest extends TestCase
         $this->get(route('booking.payment'))->assertOk();
     }
 
+    public function test_homepage_leads_to_an_enquiry_until_booking_opens(): void
+    {
+        [$area] = $this->fixtures();
+        $book = 'href="' . route('booking.create') . '"';
+        $panel = '<form action="' . route('booking.create') . '"';
+
+        $this->get(route('home'))->assertOk()->assertSee($panel, false)->assertSee('Book now');
+
+        $this->turnOn();
+        $this->get(route('home'))->assertOk()
+            ->assertSee('<form action="' . route('enquiry.create') . '"', false)
+            ->assertSee('Send an enquiry')
+            ->assertDontSee($panel, false)->assertDontSee('Book now');
+
+        // The panel's choices are ones the enquiry form preselects.
+        $this->get(route('enquiry.create', ['destination' => $area->slug, 'type' => 'transport']))->assertOk()
+            ->assertViewHas('preDestination', $area->short_name)->assertViewHas('preType', 'transport');
+        $this->get(route('enquiry.create') . '?destination=&type=')->assertOk()->assertViewHas('preDestination', null);
+    }
+
     public function test_staff_can_still_book_and_preview_the_form(): void
     {
         [$area, $acc] = $this->fixtures();

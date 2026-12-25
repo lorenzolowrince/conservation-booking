@@ -1,12 +1,17 @@
 @php
-    // Main links (desktop bar and the top of the mobile menu).
+    // Main links (desktop bar and the top of the mobile menu). About and
+    // Services sit behind "Conservation" and in the footer. A project's own
+    // page belongs to Projects, a conservation area's page to Destinations.
+    $area = request()->routeIs('areas.show') ? \App\Models\ConservationArea::firstWhere('slug', request()->route('slug')) : null;
+    $onProject = request()->routeIs('areas.index') || ($area && ! $area->is_featured);
     $navItems = [
-        ['route' => 'destinations.index', 'label' => 'Destinations', 'active' => 'destinations.*'],
-        ['route' => 'areas.index', 'label' => 'Areas & Projects', 'active' => 'areas.*'],
-        ['route' => 'services', 'label' => 'Services', 'active' => 'services'],
-        ['route' => 'about', 'label' => 'About', 'active' => 'about'],
+        ['href' => route('destinations.index'), 'label' => 'Destinations', 'active' => request()->routeIs('destinations.*') || $area?->is_featured],
+        ['href' => route('areas.index') . '#projects', 'label' => 'Projects', 'active' => $onProject],
+        ['href' => route('about'), 'label' => 'Conservation', 'active' => request()->routeIs('about', 'services')],
     ];
-    // "Bookings & Help" (a menu on desktop, its own group on mobile).
+    // "Book now" shows only while this visitor can book online.
+    $bookingOpen = ! app(\App\Services\PreLaunch::class)->blocksPublicBooking(auth()->user());
+    // "Bookings & help" (a menu on desktop, its own group on mobile).
     $helpItems = [
         ['route' => 'booking.track', 'label' => 'Track Booking', 'active' => 'booking.track', 'icon' => 'search', 'desc' => 'Check the status of your request'],
         ['route' => 'booking.payment', 'label' => 'Upload Receipt', 'active' => 'booking.payment*', 'icon' => 'receipt', 'desc' => 'Send us your payment receipt'],
@@ -16,7 +21,7 @@
     $helpActive = collect($helpItems)->contains(fn ($i) => request()->routeIs($i['active']));
 @endphp
 {{--
-    Over a dark page top (the homepage hero, or any header marked data-nav-over)
+    Over a dark page top (the homepage hero, or any page top marked data-nav-over)
     the bar starts transparent and taller; once the page scrolls it turns solid
     forest green and settles to its compact height. Pages without such a header
     always get the solid bar.
@@ -26,7 +31,7 @@
          help: false,
          account: false,
          scrolled: window.scrollY > 24,
-         over: !!document.querySelector('main [data-nav-over], main [data-hero]'),
+         over: !!document.querySelector('main [data-nav-over]'),
          get solid() { return this.scrolled || this.open || !this.over; },
      }"
      x-init="window.addEventListener('scroll', () => { scrolled = window.scrollY > 24 }, { passive: true })"
@@ -54,16 +59,16 @@
             {{-- Desktop links --}}
             <ul class="hidden xl:flex items-center gap-1 2xl:gap-2">
                 @foreach($navItems as $item)
-                    @php($isActive = request()->routeIs($item['active']))
+                    @php($isActive = $item['active'])
                     <li>
-                        <a href="{{ route($item['route']) }}" @if($isActive) aria-current="page" @endif
+                        <a href="{{ $item['href'] }}" @if($isActive) aria-current="page" @endif
                            class="nav-item {{ $isActive ? 'is-active' : '' }}">{{ $item['label'] }}</a>
                     </li>
                 @endforeach
                 <li class="relative" @click.outside="help = false">
                     <button type="button" class="nav-item gap-1 {{ $helpActive ? 'is-active' : '' }}" @click="help = !help"
                             :aria-expanded="help" aria-controls="nav-help" aria-haspopup="true">
-                        Bookings &amp; Help
+                        Bookings &amp; help
                         <x-icon name="chevron-down" class="w-4 h-4 transition-transform duration-300" ::class="help && 'rotate-180'" />
                     </button>
                     <div id="nav-help" x-show="help" x-cloak
@@ -94,13 +99,15 @@
             {{-- Desktop calls to action + account --}}
             <div class="hidden xl:flex items-center gap-2">
                 <a href="{{ route('enquiry.create') }}" @if(request()->routeIs('enquiry.*')) aria-current="page" @endif
-                   class="nav-cta inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-sand-200 hover:bg-white text-forest-950 text-sm font-semibold whitespace-nowrap">
-                    <x-icon name="calendar" class="w-4 h-4" /> Plan Your Journey
+                   class="nav-cta inline-flex items-center gap-1.5 h-10 px-4 rounded-full {{ $bookingOpen ? 'bg-sand-200 hover:bg-white text-forest-950' : 'bg-earth-700 hover:bg-earth-800 text-white' }} text-sm font-semibold whitespace-nowrap">
+                    <x-icon name="calendar" class="w-4 h-4" /> Plan your journey
                 </a>
+                @if($bookingOpen)
                 <a href="{{ route('booking.create') }}" @if(request()->routeIs('booking.create')) aria-current="page" @endif
                    class="nav-cta inline-flex items-center h-10 px-4 rounded-full bg-earth-700 hover:bg-earth-800 text-white text-sm font-semibold whitespace-nowrap">
-                    Book Now
+                    Book now
                 </a>
+                @endif
                 @auth
                     <x-user-menu theme="dark" />
                 @else
@@ -123,11 +130,12 @@
             {{-- Mobile: book shortcut + menu toggle --}}
             <div class="flex items-center gap-1 xl:hidden">
                 @unless(request()->routeIs('enquiry.*'))
-                    <a href="{{ route('enquiry.create') }}" class="hidden sm:inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-sand-200 hover:bg-white text-forest-950 text-sm font-semibold">
-                        <x-icon name="calendar" class="w-4 h-4" /> Plan Your Journey
+                    <a href="{{ route('enquiry.create') }}" class="{{ $bookingOpen ? 'hidden sm:inline-flex bg-sand-200 hover:bg-white text-forest-950' : 'inline-flex bg-earth-700 hover:bg-earth-800 text-white' }} items-center gap-1.5 h-10 px-3.5 rounded-full text-sm font-semibold whitespace-nowrap">
+                        <x-icon name="calendar" class="w-4 h-4 hidden sm:block" />
+                        <span aria-hidden="true" class="sm:hidden">Plan</span><span class="sr-only sm:not-sr-only">Plan your journey</span>
                     </a>
                 @endunless
-                @unless(request()->routeIs('booking.create'))
+                @unless(! $bookingOpen || request()->routeIs('booking.create'))
                     <a href="{{ route('booking.create') }}" class="inline-flex items-center h-10 px-4 rounded-full bg-earth-700 hover:bg-earth-800 text-white text-sm font-semibold">Book</a>
                 @endunless
                 <button type="button" @click="open = !open" :aria-expanded="open" aria-controls="mobile-menu"
@@ -146,10 +154,10 @@
          class="xl:hidden relative border-t border-white/10 h-[calc(100dvh-4rem)] overflow-y-auto bg-forest-950">
         <div class="px-5 sm:px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] min-h-full flex flex-col">
             <ul>
-                @foreach([['route' => 'home', 'label' => 'Home', 'active' => 'home'], ...$navItems] as $item)
-                    @php($isActive = request()->routeIs($item['active']))
+                @foreach([['href' => route('home'), 'label' => 'Home', 'active' => request()->routeIs('home')], ...$navItems] as $item)
+                    @php($isActive = $item['active'])
                     <li class="mobile-nav-row border-b border-white/10" style="--i: {{ $loop->index }}">
-                        <a href="{{ route($item['route']) }}" @if($isActive) aria-current="page" @endif
+                        <a href="{{ $item['href'] }}" @click="open = false" @if($isActive) aria-current="page" @endif
                            class="mobile-nav-link flex items-center justify-between min-h-14 font-display text-2xl {{ $isActive ? 'text-sand-300' : 'text-white hover:text-sand-200' }}">
                             {{ $item['label'] }}
                             <x-icon name="arrow-right" class="w-5 h-5 {{ $isActive ? 'opacity-100' : 'opacity-40' }}" />
@@ -158,14 +166,16 @@
                 @endforeach
             </ul>
 
-            <p class="mt-7 text-[11px] font-semibold uppercase tracking-[0.18em] text-forest-300">Bookings &amp; Help</p>
+            <p class="mt-7 text-[11px] font-semibold uppercase tracking-[0.18em] text-forest-300">Bookings &amp; help</p>
             <ul class="mt-2 grid grid-cols-2 gap-2">
+                @if($bookingOpen)
                 <li class="col-span-2">
                     <a href="{{ route('booking.create') }}" @if(request()->routeIs('booking.create')) aria-current="page" @endif
                        class="flex items-center gap-3 min-h-12 px-3 rounded-xl text-sm font-medium {{ request()->routeIs('booking.create') ? 'bg-white/10 text-white' : 'text-white/80 bg-white/[0.04] hover:bg-white/10 hover:text-white' }}">
-                        <x-icon name="calendar" class="w-4.5 h-4.5 text-sand-300" /> Book Now
+                        <x-icon name="calendar" class="w-4.5 h-4.5 text-sand-300" /> Book now
                     </a>
                 </li>
+                @endif
                 @foreach($helpItems as $item)
                     @php($isActive = request()->routeIs($item['active']))
                     <li>
@@ -179,7 +189,7 @@
 
             <div class="mt-auto pt-8">
                 <a href="{{ route('enquiry.create') }}" class="flex items-center justify-center gap-2 min-h-12 rounded-full bg-sand-200 text-forest-950 font-semibold hover:bg-white">
-                    <x-icon name="calendar" class="w-5 h-5" /> Plan Your Journey
+                    <x-icon name="calendar" class="w-5 h-5" /> Plan your journey
                 </a>
                 <div class="border-t border-white/10 mt-5 pt-4">
                     @auth

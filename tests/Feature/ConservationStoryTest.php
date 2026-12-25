@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Homepage "Protecting Borneo's natural heritage": every figure in the
+ * About page "Protecting Borneo's natural heritage": every figure in the
  * conservation story comes from the areas' own records.
  */
 class ConservationStoryTest extends TestCase
@@ -27,7 +27,7 @@ class ConservationStoryTest extends TestCase
             'area_hectares' => 25000, 'wildlife' => [], 'highlights' => []]);
         Package::factory()->count(2)->create(['conservation_area_id' => $danum->id, 'is_active' => true]);
 
-        $response = $this->get(route('home'))->assertOk()->assertSee("Protecting Borneo's natural heritage", false);
+        $response = $this->get(route('about'))->assertOk()->assertSee("Protecting Borneo's natural heritage", false);
         $chapters = collect($response->viewData('chapters'))->keyBy('key');
 
         $this->assertSame(['biodiversity', 'conservation', 'restoration', 'community', 'tourism'], $chapters->keys()->all());
@@ -40,6 +40,8 @@ class ConservationStoryTest extends TestCase
         $this->assertSame('2', $chapters['tourism']['stat']['value']);
         $this->assertStringContainsString('research and education programmes at Danum Valley', $chapters['tourism']['text']);
 
-        $response->assertSee('50,000')->assertSee('hectares under rehabilitation')->assertSee('id="wildlife"', false);
+        $response->assertSee('50,000')->assertSee('hectares under rehabilitation')
+            ->assertSee('href="'.route('home').'#wildlife"', false);
+        $this->get(route('home'))->assertOk()->assertSee('id="wildlife"', false);
     }
 }

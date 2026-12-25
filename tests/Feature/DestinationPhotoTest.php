@@ -61,7 +61,7 @@ class DestinationPhotoTest extends TestCase
 
         $this->get(route('destinations.show', self::KEY))->assertOk()
             ->assertSee(ResponsiveImage::url($record->image_key), false)->assertSee('Photo: Hello Sabah');
-        $this->get(route('home'))->assertOk()->assertSee(ResponsiveImage::url($record->image_key), false);
+        $this->get(route('destinations.index'))->assertOk()->assertSee(ResponsiveImage::url($record->image_key), false);
     }
 
     public function test_replacing_deletes_the_old_files_and_the_credit_can_change_alone(): void

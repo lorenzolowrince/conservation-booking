@@ -3,9 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\ConservationArea;
-use App\Models\Package;
+use App\Services\PreLaunch;
 use App\Services\Rates\BookingPricer;
-use App\Services\Rates\PackageDisplayPrices;
 use App\Support\Destinations;
 use App\Support\HeroPhoto;
 use Illuminate\Support\Collection;
@@ -15,60 +14,43 @@ class HomeController extends Controller
 {
     public function index()
     {
-        $activePackages = fn ($q) => $q->where('is_active', true);
+        $areas = $this->areas()->load(['bookingTypes', 'accommodationTypes' => fn ($q) => $q->where('is_active', true)]);
+        [$featured, $others] = $areas->partition(fn ($a) => $a->is_featured);
 
-        $areas = ConservationArea::active()
-            ->withCount(['packages' => $activePackages])
-            ->with(['bookingTypes', 'accommodationTypes' => $activePackages])
-            ->get();
-
-        // "Plan your visit": each area with only the booking types it offers.
+        // The journey panel: each bookable area with only the booking types it offers.
         $bookingChoices = $areas->map(fn ($a) => [
             'slug' => $a->slug,
             'name' => $a->short_name,
-            'location' => $a->location,
-            'theme' => $a->identity['theme'] ?? null,
-            'summary' => Str::limit(strip_tags((string) $a->description), 170),
             'types' => BookingPricer::offeredTypes($a),
-            'area' => $a, // for the photo (x-area-cover); not sent to the browser
         ])->filter(fn ($a) => $a['types'] !== [])->values();
 
-        // "From" prices follow Visitor Rates where the area has them.
-        $prices = app(PackageDisplayPrices::class);
-        $areas->each(fn ($a) => $a->packages_min_price_per_person = $prices->areaFrom($a));
-
-        [$featured, $others] = $areas->partition(fn ($a) => $a->is_featured);
-
-        // Headline figures come from live data rather than hard-coded copy.
-        $stats = [
-            'areas' => $areas->count(),
-            'hectares' => (int) $areas->sum('area_hectares'),
-            'packages' => (int) $areas->sum('packages_count'),
-        ];
-
-        $packages = Package::with('conservationArea')
-            ->where('is_active', true)
-            ->whereIn('conservation_area_id', $areas->pluck('id'))
-            ->get()
-            ->sortBy(fn ($p) => [$p->conservationArea->sort_order, $p->sort_order])
-            ->values();
-
-        // "Explore Our Destinations": every active area and restoration project, then the rest.
-        $destinations = Destinations::all();
+        $photo = fn (string ...$slugs) => collect($slugs)->map(fn ($s) => $areas->firstWhere('slug', $s))
+            ->first(fn ($a) => $a?->cover());
 
         return view('home', [
-            'destinations' => $destinations,
-            'areas' => $areas,
+            'bookingOpen' => ! app(PreLaunch::class)->blocksPublicBooking(auth()->user()),
             'bookingChoices' => $bookingChoices,
+            'enquiryPlaces' => Destinations::all()->pluck('name', 'key'),
             'featured' => $featured->values(),
             'others' => $others->values(),
-            'stats' => $stats,
+            'stats' => $this->stats($areas),
             'wildlife' => $this->wildlife($featured),
-            'packages' => $packages,
-            'photos' => $this->photos($areas),
             'hero' => HeroPhoto::get($featured),
-            'chapters' => $this->conservationChapters($areas, $featured, $destinations),
+            'storyArea' => $photo('inikea', 'infapro'),
+            'closingArea' => $photo('silam-coast', 'danum-valley'),
         ]);
+    }
+
+    /** Active areas and projects, with how many active packages each has. */
+    private function areas(): Collection
+    {
+        return ConservationArea::active()->withCount(['packages' => fn ($q) => $q->where('is_active', true)])->get();
+    }
+
+    /** Headline figures come from live data rather than hard-coded copy. */
+    private function stats(Collection $areas): array
+    {
+        return ['areas' => $areas->count(), 'hectares' => (int) $areas->sum('area_hectares')];
     }
 
     /**
@@ -104,7 +86,7 @@ class HomeController extends Controller
                 'text' => 'Pygmy elephants, orangutans, clouded leopards and hornbills share these forests. Our guides know where to look; sightings are never guaranteed, because wildlife is wild.',
                 'stat' => $species ? ['value' => (string) $species, 'label' => 'species recorded across our conservation areas'] : null,
                 'area' => $photo('maliau-basin', 'danum-valley'),
-                'link' => ['label' => 'Meet the wildlife', 'href' => '#wildlife'],
+                'link' => ['label' => 'Meet the wildlife', 'href' => route('home').'#wildlife'],
             ],
             [
                 'key' => 'conservation',
@@ -151,7 +133,16 @@ class HomeController extends Controller
 
     public function about()
     {
-        return view('about');
+        $areas = $this->areas();
+        [$featured, $others] = $areas->partition(fn ($a) => $a->is_featured);
+
+        return view('about', [
+            'areas' => $areas,
+            'others' => $others,
+            'stats' => $this->stats($areas),
+            'maxHectares' => max(1, (int) $areas->max('area_hectares')),
+            'chapters' => $this->conservationChapters($areas, $featured, Destinations::all()),
+        ]);
     }
 
     public function contact()
@@ -200,25 +191,5 @@ class HomeController extends Controller
             ])
             ->sortBy([fn ($a, $b) => $b['areas']->count() <=> $a['areas']->count(), fn ($a, $b) => $a['name'] <=> $b['name']])
             ->values();
-    }
-
-    /** Gallery photos from every area, alternating between areas. */
-    private function photos(Collection $areas): Collection
-    {
-        $perArea = $areas->map(fn ($area) => $area->gallery->map(fn ($p) => $p + [
-            'caption' => $area->short_name,
-            'href' => route('areas.show', $area->slug),
-        ]));
-
-        $mixed = collect();
-        for ($i = 0; $i < $perArea->max(fn ($g) => $g->count()); $i++) {
-            foreach ($perArea as $gallery) {
-                if (isset($gallery[$i])) {
-                    $mixed->push($gallery[$i]);
-                }
-            }
-        }
-
-        return $mixed->take(14);
     }
 }

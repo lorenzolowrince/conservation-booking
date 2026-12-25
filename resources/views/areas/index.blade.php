@@ -12,9 +12,10 @@
     {{-- Every active conservation area and restoration project, in the admin sort order: alternating editorial rows --}}
     <div class="container-page py-12 sm:py-16 lg:py-20">
         <ol class="space-y-16 sm:space-y-20 lg:space-y-28">
+            @php($firstProject = $areas->first(fn ($a) => ! $a->is_featured))
             @foreach($areas as $area)
             @php($id = $area->identity)
-            <li class="grid lg:grid-cols-12 gap-7 lg:gap-14 items-center {{ $loop->index >= 2 ? 'defer-render [contain-intrinsic-size:auto_720px]' : '' }}" style="--tint: {{ $id['tint'] }}"
+            <li @if($area->is($firstProject)) id="projects" @endif class="scroll-mt-24 grid lg:grid-cols-12 gap-7 lg:gap-14 items-center {{ $loop->index >= 2 ? 'defer-render [contain-intrinsic-size:auto_720px]' : '' }}" style="--tint: {{ $id['tint'] }}"
                 data-reveal x-intersect.once="$el.classList.add('is-visible')">
                 <a href="{{ route('areas.show', $area->slug) }}" tabindex="-1" aria-hidden="true"
                    class="group relative block overflow-hidden rounded-2xl aspect-[4/3] lg:aspect-[5/4] shadow-soft lg:col-span-7 {{ $loop->odd ? '' : 'lg:order-2' }}">

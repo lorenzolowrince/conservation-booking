@@ -92,12 +92,12 @@ class PackageDisplayPriceTest extends TestCase
         $this->get(route('areas.show', $area->slug))->assertOk()->assertSee('RM 580')->assertDontSee('Varies by room type');
     }
 
-    public function test_home_page_area_and_package_prices_follow_visitor_rates(): void
+    public function test_area_page_package_prices_follow_visitor_rates(): void
     {
         [$area] = $this->priced();
         $this->package($area, 3, 1200, 1600);
 
-        $this->get(route('home'))->assertOk()->assertSee('RM 1,415')->assertDontSee('RM 1,200');
+        $this->get(route('areas.show', $area->slug))->assertOk()->assertSee('RM 1,415')->assertDontSee('RM 1,200');
     }
 
     public function test_a_draft_card_is_not_shown(): void

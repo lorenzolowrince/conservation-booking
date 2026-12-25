@@ -47,14 +47,14 @@ class EnquiryTest extends TestCase
     public function test_public_pages_show_the_new_sections_and_calls_to_action(): void
     {
         $this->get(route('home'))->assertOk()
-            ->assertSee('NeoGia at a Glance')->assertSee('Explore Our Destinations')->assertSee('Our Services &amp; Capabilities', false)
-            ->assertSee('Danum Valley')->assertSee('Plan Your Journey')->assertSee(route('enquiry.create'))
+            ->assertSee('Danum Valley')->assertSee('Plan your journey')->assertSee(route('enquiry.create'))
+            ->assertSee(route('destinations.index'))
             ->assertSee('Silam Coast'); // an active area not among the destination cards
 
-        $this->get(route('destinations.index'))->assertOk()->assertSee('Community-Based Tourism')->assertSee(route('areas.show', 'danum-valley'));
+        $this->get(route('destinations.index'))->assertOk()->assertSee('Explore Our Destinations')->assertSee('Community-Based Tourism')->assertSee(route('areas.show', 'danum-valley'));
         $this->get(route('destinations.show', 'community-based-tourism'))->assertOk()->assertSee('Village life and crafts')->assertSee('Plan Your Journey');
-        $this->get(route('services'))->assertOk()->assertSee('Transportation Services')->assertSee('Semporna')->assertSee('Contact Our Team');
-        $this->get(route('about'))->assertOk()->assertSee('wholly-owned company of Yayasan Sabah')->assertSee('Lahad Datu');
+        $this->get(route('services'))->assertOk()->assertSee('Our Services &amp; Capabilities', false)->assertSee('Transportation Services')->assertSee('Semporna')->assertSee('Contact Our Team');
+        $this->get(route('about'))->assertOk()->assertSee('NeoGia at a Glance')->assertSee('wholly-owned company of Yayasan Sabah')->assertSee('Lahad Datu');
         $this->get(route('contact'))->assertOk()->assertSee('Kota Kinabalu')->assertSee('Tawau')->assertSee('+60 17-348 8435')->assertSee('reservations@borneorefugia.com.my')->assertSee('1127621-T')->assertSee(route('enquiry.create'));
         $this->get(route('areas.show', 'danum-valley'))->assertOk()->assertSee(route('enquiry.create', ['destination' => 'danum-valley']), false);
     }
@@ -69,7 +69,7 @@ class EnquiryTest extends TestCase
         $this->assertSame('Across Sabah', $destinations['community-based-tourism']['location']);
         $this->assertCount(3, $destinations['community-based-tourism']['highlights']);
 
-        $this->get(route('home'))->assertOk()
+        $this->get(route('destinations.index'))->assertOk()
             ->assertSee('href="' . e(route('booking.create', ['area' => 'danum-valley'])) . '"', false)
             ->assertSee('Book a visit<span class="sr-only"> to Danum Valley</span>', false)
             ->assertSee('Across Sabah')
@@ -90,7 +90,7 @@ class EnquiryTest extends TestCase
         $this->assertSame(route('areas.show', 'silam-coast'), $silam['href']);
         $this->assertSame('conservation_trip', $silam['enquiry']);
 
-        $this->get(route('home'))->assertOk()
+        $this->get(route('destinations.index'))->assertOk()
             ->assertSee('Discover more<span class="sr-only"> about '.e($silam['name']).'</span>', false)
             ->assertDontSee('More conservation areas');
 

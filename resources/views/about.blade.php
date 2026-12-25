@@ -70,6 +70,8 @@
     </div>
 </section>
 
+@include('partials.conservation-story')
+
 {{-- Areas --}}
 <section class="pb-16 sm:pb-20 lg:pb-28 bg-paper" aria-labelledby="about-areas">
     <div class="container-page">

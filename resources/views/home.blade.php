@@ -1,11 +1,25 @@
 @extends('layouts.app')
 
+{{--
+    Homepage (docs/homepage.md): photographs lead, seven sections.
+      1 hero + journey panel   2 the conservation areas (large, once) + projects
+      3 wildlife               4 why a visit matters
+      5 how it works           6 closing call to action   7 footer (layout)
+    $bookingOpen is false while pre-launch mode closes booking to this visitor:
+    the page then leads to the enquiry form instead of the booking form.
+--}}
 @section('title', 'NeoGia — Conserving Nature, Creating Sustainable Value | Borneo Refugia Adventure')
 @section('meta_description', "NeoGia (Borneo Refugia Adventure Sdn. Bhd.): protecting biodiversity, restoring forests and connecting people with nature through responsible experiences and sustainable conservation initiatives in Sabah, Borneo.")
 
+{{-- The pre-launch notice sits under the journey panel here, not floating over it. --}}
+@unless($bookingOpen)
+    @section('hide_prelaunch_banner', '1')
+@endunless
+
 @php
-    $maxHectares = max(1, (int) $areas->max('area_hectares'));
-    $compact = fn(int $n) => $n >= 1000 ? rtrim(rtrim(number_format($n / 1000, 1), '0'), '.') . 'K' : (string) $n;
+    $compact = fn (int $n) => $n >= 1000 ? rtrim(rtrim(number_format($n / 1000, 1), '0'), '.') . 'K' : (string) $n;
+    $numbers = [2 => 'Two', 3 => 'Three', 4 => 'Four', 5 => 'Five', 6 => 'Six', 7 => 'Seven', 8 => 'Eight'];
+    $count = $numbers[$featured->count()] ?? null;
 @endphp
 
 @if($hero)
@@ -22,315 +36,197 @@
 @section('content')
 
 {{-- ================================ Hero ================================ --}}
-<section class="relative isolate overflow-hidden bg-forest-950 text-white" data-hero>
+<section class="relative isolate overflow-hidden bg-forest-950 text-white flex items-end min-h-[min(92svh,820px)]" data-nav-over>
     @if($hero)
-        {{-- Photographic hero. Layers, back to front: photo (slow settle-in,
-             desktop parallax) → forest-green grade → left shade for the
-             headline → top shade for the navigation → vignette → mist that
-             fades into the page below. Focal points: config/site.php.
-             Portrait phones ask for ~75% resolution (sizes="75vw"): the photo
-             sits under shading, and this halves the bytes on high-DPR phones. --}}
-        <div class="hero-media absolute inset-0 -z-10" data-hero-media aria-hidden="true">
-            <picture>
-                @if($hero['portrait'])
-                    <source media="(orientation: portrait)" srcset="{{ $hero['portrait'] }}" sizes="75vw">
-                    <source srcset="{{ $hero['srcset'] }}" sizes="100vw">
-                @endif
-                <img src="{{ $hero['src'] }}"
-                     @if(! $hero['portrait'] && $hero['srcset']) srcset="{{ $hero['srcset'] }}" sizes="(orientation: portrait) 230vw, 100vw" @endif
-                     alt="" fetchpriority="high" decoding="async"
-                     class="hero-photo w-full h-full object-cover"
-                     style="--pos: {{ $hero['portrait'] ? '50% 50%' : config('site.hero.position') }}; --pos-mobile: {{ $hero['portrait'] ? '50% 50%' : config('site.hero.position_mobile') }}">
-            </picture>
-        </div>
-        <div class="absolute inset-0 -z-10 bg-forest-950/20 sm:bg-forest-950/35 mix-blend-multiply" aria-hidden="true"></div>
-        <div class="absolute inset-0 -z-10 bg-gradient-to-b from-forest-950/70 via-forest-950/30 to-forest-950/5
-                    sm:bg-gradient-to-r sm:from-forest-950/90 sm:via-forest-950/50 sm:to-forest-950/5" aria-hidden="true"></div>
-        {{-- Morning mist (Vanta FOG, resources/js/fog.js): desktop only, faded in
-             once drawn, blended so only its pale wisps show over the photo. --}}
-        <div class="hero-fog absolute inset-0 -z-10 pointer-events-none" data-hero-fog aria-hidden="true"></div>
-        <div class="absolute inset-x-0 top-0 h-36 -z-10 bg-gradient-to-b from-forest-950/75 to-transparent" aria-hidden="true"></div>
-        <div class="absolute inset-0 -z-10 bg-[radial-gradient(120%_90%_at_60%_40%,transparent_55%,rgb(8_16_11/0.55)_100%)]" aria-hidden="true"></div>
-        <div class="absolute inset-x-0 bottom-0 h-40 sm:h-56 -z-10 bg-gradient-to-t from-canvas via-canvas/45 to-transparent" aria-hidden="true"></div>
+        {{-- Photo, then shade only where text sits (top for the menu, bottom for
+             the headline). Focal points: config/site.php. Portrait phones ask for
+             ~75% resolution: the shading hides the difference and it halves the bytes. --}}
+        <picture class="hero-media absolute inset-0 -z-10" aria-hidden="true">
+            @if($hero['portrait'])
+                <source media="(orientation: portrait)" srcset="{{ $hero['portrait'] }}" sizes="75vw">
+                <source srcset="{{ $hero['srcset'] }}" sizes="100vw">
+            @endif
+            <img src="{{ $hero['src'] }}"
+                 @if(! $hero['portrait'] && $hero['srcset']) srcset="{{ $hero['srcset'] }}" sizes="(orientation: portrait) 230vw, 100vw" @endif
+                 alt="" fetchpriority="high" decoding="async" class="hero-photo w-full h-full object-cover"
+                 style="--pos: {{ $hero['portrait'] ? '50% 50%' : config('site.hero.position') }}; --pos-mobile: {{ $hero['portrait'] ? '50% 50%' : config('site.hero.position_mobile') }}">
+        </picture>
+        <div class="absolute inset-x-0 top-0 h-48 -z-10 bg-gradient-to-b from-forest-950/65 to-transparent" aria-hidden="true"></div>
+        <div class="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950/95 from-5% via-forest-950/65 via-40% to-transparent to-80%" aria-hidden="true"></div>
     @else
-        {{-- Fallback until a hero photo exists (see HomeController::heroImage):
-             dawn over the canopy, a warm wash top-right, cool canopy light left --}}
         <div class="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_80%_8%,rgb(192_117_57/0.28),transparent_62%),radial-gradient(55%_60%_at_8%_20%,rgb(75_119_85/0.30),transparent_65%)]" aria-hidden="true"></div>
-        {{-- Sun rising behind the ridges --}}
-        <div class="absolute -z-10 right-[10%] lg:right-[16%] bottom-28 sm:bottom-36 lg:bottom-44 w-24 h-24 sm:w-36 sm:h-36 lg:w-48 lg:h-48 rounded-full
-                    bg-[radial-gradient(circle_at_40%_35%,#f6e8d6_0%,#e0b07e_48%,#c07539_100%)] shadow-[0_0_90px_30px_rgb(224_176_126/0.22)]"
-             data-hero-sun aria-hidden="true"></div>
     @endif
 
-    <div class="container-page relative {{ $hero ? 'pt-28 sm:pt-36 lg:pt-44 pb-40 sm:pb-56 lg:pb-64 min-h-[88svh] sm:min-h-0 flex flex-col justify-center sm:block' : 'pt-32 sm:pt-36 lg:pt-44 pb-48 sm:pb-56 lg:pb-64' }}">
-        <div class="max-w-3xl">
-            <p class="inline-flex items-center gap-2.5 text-sand-300 text-xs font-semibold uppercase tracking-[0.18em] [text-shadow:0_1px_12px_rgb(0_0_0/0.35)]" data-hero-item>
-                <span class="w-6 h-px bg-sand-300/70" aria-hidden="true"></span>{{ config('site.company.name') }}
-            </p>
-
-            {{-- Website identity from the NeoGia content brief (2026-12-15). --}}
-            <p class="font-display font-semibold text-sand-300 text-[clamp(1.9rem,1.5rem+1.6vw,2.75rem)] leading-none mt-6 [text-shadow:0_2px_24px_rgb(0_0_0/0.35)]" data-hero-item>{{ config('site.company.short') }}</p>
-
-            <h1 class="text-display-xl font-display font-semibold mt-4 text-[#fbf8f1] [text-shadow:0_2px_24px_rgb(0_0_0/0.35)]" data-hero-item>
-                Conserving Nature, <em class="font-normal italic text-sand-300">Creating Sustainable Value.</em>
-            </h1>
-
-            <p class="text-lead text-[#efeadf] max-w-xl mt-6 [text-shadow:0_1px_16px_rgb(0_0_0/0.4)]" data-hero-item>
-                Protecting our natural heritage. Restoring our landscapes. Connecting people with nature.
-            </p>
-
-            <div class="flex flex-col min-[420px]:flex-row gap-3 mt-9" data-hero-item>
-                <a href="{{ route('about') }}" class="btn-earth justify-center px-7 py-3.5">
-                    Discover {{ config('site.company.short') }} <x-icon name="arrow-right" class="w-4 h-4" />
-                </a>
-                <a href="#destinations" class="btn-on-dark justify-center px-7 py-3.5 bg-forest-950/35 backdrop-blur-sm">
-                    Explore Our Destinations <x-icon name="arrow-right" class="w-4 h-4 rotate-90" />
-                </a>
-            </div>
+    <div class="container-page w-full pt-36 pb-28 sm:pb-32">
+        <h1 class="text-display-xl font-display font-semibold text-[#fbf8f1] text-balance [text-shadow:0_2px_28px_rgb(0_0_0/0.45)]" data-hero-item>
+            Conserving Nature, <span class="lg:block">Creating Sustainable Value</span>
+        </h1>
+        <p class="text-lead text-[#f3efe4] max-w-xl mt-5 [text-shadow:0_1px_16px_rgb(0_0_0/0.4)]" data-hero-item>
+            Protecting our natural heritage. Restoring our landscapes. Connecting people with nature.
+        </p>
+        <div class="flex flex-col min-[420px]:flex-row gap-3 mt-8" data-hero-item>
+            @if($bookingOpen)
+                <a href="{{ route('booking.create') }}" class="btn-earth justify-center px-7 py-3.5">Book now</a>
+                <a href="{{ route('enquiry.create') }}" class="btn-on-dark justify-center px-7 py-3.5 bg-forest-950/35">Plan your journey</a>
+            @else
+                <a href="{{ route('enquiry.create') }}" class="btn-earth justify-center px-7 py-3.5">Plan your journey</a>
+                @if($featured->isNotEmpty())
+                    <a href="#areas" class="btn-on-dark justify-center px-7 py-3.5 bg-forest-950/35">See the {{ $count ? strtolower($count) : 'conservation' }} areas</a>
+                @endif
+            @endif
         </div>
-    </div>
-
-
-    @unless($hero)
-        <x-ridges split class="absolute inset-x-0 bottom-0 w-full h-40 sm:h-52 lg:h-64" />
-    @endunless
-</section>
-
-{{-- ================ Begin Your Borneo Journey (overlaps hero) ================ --}}
-<section class="relative z-10 -mt-24 sm:-mt-28 lg:-mt-32" aria-labelledby="plan-visit">
-    <div class="container-page">
-        @include('partials.plan-visit')
-        @if($hero)
+        @if($hero && $hero['credit'])
             {{-- Required by the photo's licence --}}
-            <x-photo-credit :credit="$hero['credit']" class="mt-2 text-center sm:text-right" />
+            <p class="mt-7 lg:mt-0 lg:text-right text-xs leading-relaxed text-[#f3efe4]/90">
+                Danum Valley, morning fog<br>
+                Photo: <a href="{{ $hero['credit']['url'] }}" class="underline underline-offset-2 hover:text-white" rel="noopener">{{ $hero['credit']['title'] }}</a>
+                by {{ $hero['credit']['author'] }}, <a href="{{ $hero['credit']['license_url'] }}" class="underline underline-offset-2 hover:text-white" rel="noopener license">{{ $hero['credit']['license'] }}</a>
+            </p>
         @endif
     </div>
 </section>
 
-{{-- ===================== Introduction (NeoGia content brief) ===================== --}}
-<section class="pt-14 sm:pt-16 bg-canvas" aria-labelledby="neogia-intro">
-    <div class="container-page grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-        <div class="lg:col-span-7">
-            <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>About {{ config('site.company.short') }}</p>
-            <h2 id="neogia-intro" class="text-display-lg font-display font-semibold text-forest-950 mt-5">
-                Conserving Nature, <em class="italic font-normal text-earth-700">Creating Sustainable Value</em>
-            </h2>
-            <div class="lead mt-6 max-w-2xl space-y-4">
-                <p>{{ config('site.company.name') }} ({{ config('site.company.short') }}) brings Yayasan Sabah’s conservation and environmental management vision to life through biodiversity protection, forest restoration and responsible nature-based experiences.</p>
-                <p>By connecting conservation with sustainable economic opportunities, {{ config('site.company.short') }} safeguards Sabah’s natural heritage, empowers local communities and contributes to a resilient future for both people and nature.</p>
-            </div>
-            <a href="{{ route('about') }}" class="btn-tertiary mt-6">Discover {{ config('site.company.short') }} <x-icon name="arrow-right" class="w-4 h-4" /></a>
-        </div>
-        <div class="lg:col-span-5">
-            <h3 class="text-xs font-semibold uppercase tracking-[0.14em] text-gray-500">Our focus areas</h3>
-            <ul class="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3 mt-4">
-                @foreach(config('site.company.focus_areas') as [$icon, $label])
-                    <li class="flex items-center gap-3 rounded-xl bg-white ring-1 ring-gray-900/5 shadow-soft px-4 py-3.5">
-                        <span class="w-9 h-9 rounded-lg bg-forest-50 ring-1 ring-forest-100 text-forest-700 flex items-center justify-center shrink-0"><x-icon :name="$icon" class="w-4.5 h-4.5" /></span>
-                        <span class="font-semibold text-sm text-forest-950 leading-snug">{{ $label }}</span>
-                    </li>
-                @endforeach
-            </ul>
-        </div>
-    </div>
-</section>
+<div class="container-page relative z-10 -mt-14">
+    @include('partials.journey-panel')
+    @unless($bookingOpen)
+        <p class="mt-4 px-1 flex items-start gap-2.5 text-sm text-gray-700">
+            <x-icon name="information" class="w-5 h-5 shrink-0 text-earth-700" />
+            <span><strong class="font-semibold text-gray-900">Online booking opens soon.</strong> {{ app(\App\Services\PreLaunch::class)->message() }}
+                <a href="{{ route('contact') }}" class="font-semibold text-forest-800 underline underline-offset-2 hover:text-forest-950">Contact reservations</a></span>
+        </p>
+    @endunless
+</div>
 
-{{-- ========================== NeoGia at a Glance ========================== --}}
-@include('partials.brasb.glance', ['sectionClass' => 'pt-14 sm:pt-16 bg-canvas'])
-
-{{-- ====================== Explore Our Destinations ====================== --}}
-@include('partials.brasb.destinations', ['destinations' => $destinations])
-
-{{-- ============================ Intro + figures ============================ --}}
-<section class="section bg-canvas pt-0 sm:pt-0 lg:pt-0" aria-labelledby="intro-heading">
-    <div class="container-page grid lg:grid-cols-12 gap-12 lg:gap-16 items-end">
-        <div class="lg:col-span-7" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-            <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>The Heart of Borneo</p>
-            <h2 id="intro-heading" class="text-display-lg font-display font-semibold text-forest-950 mt-5">
-                Some of the oldest rainforest on Earth — <em class="italic font-normal text-earth-700">and every visit helps keep it standing.</em>
-            </h2>
-            <p class="lead mt-6 max-w-2xl">
-                Yayasan Sabah's Conservation Division looks after these forests, rivers and coastline for wildlife, for science and for the generations who will visit after us.
-            </p>
+{{-- ================= The conservation areas, then the projects ================= --}}
+@if($featured->isNotEmpty())
+<section id="areas" class="section bg-canvas scroll-mt-16" aria-labelledby="areas-heading">
+    <div class="container-page">
+        <div class="grid lg:grid-cols-[1.3fr_1fr] gap-4 lg:gap-8 items-end mb-9">
+            <h2 id="areas-heading" class="text-display-lg font-display font-semibold text-forest-950">{{ $count ?? 'The' }} places kept wild</h2>
+            <p class="text-gray-700 max-w-md">Each conservation area has its own landscape, wildlife and season. Choose one to see how to visit.</p>
         </div>
-        <dl class="lg:col-span-5 grid grid-cols-3 border-t border-gray-300" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-            @foreach([
-                ['value' => $stats['areas'], 'label' => 'Protected areas'],
-                ['value' => $compact($stats['hectares']), 'label' => 'Hectares protected'],
-                ['value' => $stats['packages'], 'label' => 'Programmes to book'],
-            ] as $fig)
-                <div class="min-w-0 flex flex-col-reverse gap-1.5 pt-5 {{ ! $loop->first ? 'pl-4 sm:pl-6 border-l border-gray-300' : '' }}">
-                    <dt class="text-xs sm:text-sm text-gray-600 leading-snug">{{ $fig['label'] }}</dt>
-                    <dd class="font-display font-semibold text-forest-900 text-[clamp(1.85rem,1.4rem+1.4vw,2.6rem)] leading-none tracking-tight tabular-nums">{{ $fig['value'] }}</dd>
-                </div>
+
+        <ul class="grid grid-cols-2 lg:grid-cols-[2fr_1fr_1fr] auto-rows-[13.75rem] sm:auto-rows-[16rem] lg:auto-rows-[18.75rem] gap-3 sm:gap-3.5">
+            @foreach($featured as $area)
+            <li class="{{ $loop->first ? 'col-span-2 lg:col-span-1 lg:row-span-2' : '' }}">
+                <a href="{{ route('areas.show', $area->slug) }}" class="group relative isolate flex items-end h-full overflow-hidden rounded-2xl bg-forest-800 text-white focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-earth-600">
+                    <x-area-cover :area="$area" :show-code="false" :sizes="$loop->first ? '(min-width: 1024px) 50vw, 100vw' : '(min-width: 1024px) 25vw, 50vw'" />
+                    <span class="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-forest-950/90 to-transparent" aria-hidden="true"></span>
+                    <span class="relative p-4 sm:p-5">
+                        <span class="block font-display font-semibold leading-tight {{ $loop->first ? 'text-[clamp(1.75rem,1.3rem+1.6vw,2.7rem)]' : 'text-xl sm:text-2xl' }}">{{ $area->short_name }}</span>
+                        <span class="block text-sm text-[#f3efe4] mt-1">{{ $area->identity['theme'] }}</span>
+                    </span>
+                </a>
+            </li>
             @endforeach
-        </dl>
+        </ul>
+
+        @if($others->isNotEmpty())
+        <h3 id="projects" class="font-display font-semibold text-forest-950 text-2xl sm:text-3xl mt-14 scroll-mt-24">Where the forest is growing back</h3>
+        <ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5 mt-5">
+            @foreach($others as $area)
+            <li>
+                <a href="{{ route('areas.show', $area->slug) }}" class="group grid grid-cols-[7rem_1fr] gap-4 items-center h-full rounded-2xl overflow-hidden bg-paper ring-1 ring-gray-300/80 hover:ring-forest-600 transition-shadow">
+                    <span class="relative block h-full min-h-26 overflow-hidden"><x-area-cover :area="$area" :show-code="false" sizes="112px" /></span>
+                    <span class="py-3 pr-3">
+                        <span class="block font-display font-semibold text-lg text-gray-900 group-hover:text-forest-700">{{ $area->short_name }}</span>
+                        <span class="block text-sm text-gray-600">{{ $area->identity['theme'] }}</span>
+                    </span>
+                </a>
+            </li>
+            @endforeach
+        </ul>
+        @endif
+
+        <a href="{{ route('destinations.index') }}" class="btn-tertiary mt-7">All destinations, including community-based tourism <x-icon name="arrow-right" class="w-4 h-4" /></a>
     </div>
 </section>
-
-{{-- ===================== Our Services & Capabilities ===================== --}}
-@include('partials.brasb.services')
+@endif
 
 {{-- ============================== Wildlife ============================== --}}
 @if($wildlife->isNotEmpty())
-@php
-    $lead = $wildlife->take(6);
-    $rest = $wildlife->slice(6);
-@endphp
-<section id="wildlife" class="defer-render relative isolate overflow-hidden bg-forest-950 text-white scroll-mt-20" aria-labelledby="wildlife-heading">
-    <div class="absolute inset-0 -z-10 bg-[radial-gradient(50%_70%_at_100%_0%,rgb(100_141_145/0.18),transparent_65%),radial-gradient(45%_60%_at_0%_100%,rgb(192_117_57/0.12),transparent_65%)]" aria-hidden="true"></div>
-    <div class="container-page section">
-        <div class="grid lg:grid-cols-12 gap-8 lg:gap-16 items-end">
-            <div class="lg:col-span-7" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-                <p class="eyebrow text-earth-300!"><span class="w-6 h-px bg-earth-300/70" aria-hidden="true"></span>Biodiversity</p>
-                <h2 id="wildlife-heading" class="text-display-md font-display font-semibold mt-4">Who lives in these forests</h2>
-            </div>
-            <p class="lg:col-span-5 text-forest-100/80 leading-relaxed" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-                Animals named for each of the {{ strtolower($featured->count() === 5 ? 'five' : (string) $featured->count()) }} conservation areas. Wildlife is wild: sightings are never guaranteed, and your guide will know where to look.
-            </p>
+<section id="wildlife" class="defer-render section bg-forest-950 text-white scroll-mt-16" aria-labelledby="wildlife-heading">
+    <div class="container-page">
+        <div class="grid lg:grid-cols-[1.3fr_1fr] gap-4 lg:gap-8 items-end mb-9">
+            <h2 id="wildlife-heading" class="text-display-lg font-display font-semibold">Who lives in these forests</h2>
+            <p class="text-forest-100/85 max-w-md">Wildlife is wild: sightings are never guaranteed, and your guide will know where to look.</p>
         </div>
 
-        <ul class="mt-12 grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 border-t border-white/15">
-            @foreach($lead as $s)
-            <li class="py-6 min-[480px]:px-0 border-b border-white/15 min-[480px]:odd:pr-6 lg:odd:pr-0 lg:pr-8"
-                data-reveal x-intersect.once="$el.classList.add('is-visible')" style="transition-delay: {{ ($loop->index % 3) * 70 }}ms">
-                <p class="font-display text-[clamp(1.5rem,1.2rem+1vw,2rem)] font-semibold leading-tight">{{ $s['name'] }}</p>
-                <p class="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm">
-                    @foreach($s['areas'] as $a)
-                        <span class="inline-flex items-center gap-1.5 text-forest-100/75">
-                            <span class="w-1.5 h-1.5 rounded-full" style="background: {{ $a->identity['accent'] }}" aria-hidden="true"></span>{{ $a->short_name }}
-                        </span>
-                    @endforeach
-                </p>
+        {{-- Clearly marked placeholders until real photos from the areas are
+             supplied. Never fill these with stock photos. --}}
+        <ul class="grid sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr] gap-3.5">
+            @foreach($wildlife->take(3) as $s)
+            <li class="flex flex-col justify-end min-h-48 lg:min-h-80 rounded-2xl border border-dashed border-forest-400 bg-forest-900 p-5 {{ $loop->first ? 'sm:col-span-2 lg:col-span-1' : '' }}">
+                <span class="text-xs font-semibold text-sand-300 mb-auto">Photo to come</span>
+                <span class="font-display font-semibold text-2xl leading-tight mt-6">{{ $s['name'] }}</span>
+                <span class="text-sm text-forest-100/85 mt-1.5">{{ $s['areas']->pluck('short_name')->implode(', ') }}</span>
             </li>
             @endforeach
         </ul>
-
-        @if($rest->isNotEmpty())
-        <div class="mt-10" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-            <h3 class="font-sans text-xs font-semibold uppercase tracking-[0.16em] text-forest-100/60">Also recorded</h3>
-            <ul class="mt-4 flex flex-wrap gap-2">
-                @foreach($rest as $s)
-                    <li class="rounded-full px-3.5 py-1.5 text-sm text-forest-50 ring-1 ring-white/15 bg-white/[0.04]">
-                        {{ $s['name'] }} <span class="text-forest-100/55">· {{ $s['areas']->pluck('short_name')->implode(', ') }}</span>
-                    </li>
-                @endforeach
-            </ul>
-        </div>
+        @if($wildlife->count() > 3)
+            <p class="mt-7 text-forest-100/85 leading-relaxed max-w-4xl"><span class="font-semibold text-white">Also recorded:</span> {{ $wildlife->slice(3)->pluck('name')->implode(', ') }}.</p>
         @endif
     </div>
 </section>
 @endif
 
-{{-- ===================== Conservation & sustainability ===================== --}}
-@include('partials.conservation-story')
-
-{{-- ============================== Experiences ============================== --}}
-@if($packages->isNotEmpty())
-<section class="defer-render section bg-paper border-y border-gray-200/70" aria-labelledby="experiences-heading">
-    <div class="container-page">
-        <div class="flex items-end justify-between gap-6" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-            <div class="max-w-2xl">
-                <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>Experiences</p>
-                <h2 id="experiences-heading" class="section-title mt-4">Guided programmes you can book</h2>
-            </div>
-        </div>
-
-        <ul class="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            @foreach($packages as $pkg)
-            @php($a = $pkg->conservationArea)
-            <li data-reveal x-intersect.once="$el.classList.add('is-visible')" style="transition-delay: {{ ($loop->index % 3) * 60 }}ms">
-                <a href="{{ route('areas.show', $a->slug) }}#packages" class="group card h-full flex flex-col p-6 hover:shadow-lift transition-shadow duration-300">
-                    <p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-gray-600">
-                        <span class="w-2 h-2 rounded-full" style="background: {{ $a->identity['tint'] }}" aria-hidden="true"></span>{{ $a->short_name }}
-                    </p>
-                    <h3 class="font-display font-semibold text-xl text-gray-900 mt-3 leading-snug group-hover:text-forest-700">{{ $pkg->name }}</h3>
-                    @if($pkg->description)
-                        <p class="text-sm text-gray-600 mt-2 leading-relaxed line-clamp-3">{{ $pkg->description }}</p>
-                    @endif
-                    <div class="mt-auto pt-5 flex items-center justify-between gap-3 text-sm">
-                        <span class="text-gray-600">
-                            @if($pkg->duration_days){{ $pkg->duration_days }} {{ Str::plural('day', $pkg->duration_days) }} · @endif
-                            from <span class="font-semibold text-gray-900">RM {{ number_format($pkg->display_price, 0) }}</span>
-                        </span>
-                        <x-icon name="arrow-right" class="w-4 h-4 text-forest-700 transition-transform duration-300 group-hover:translate-x-1" />
-                    </div>
-                </a>
-            </li>
+{{-- ======================== Why a visit matters ======================== --}}
+<section class="defer-render grid lg:grid-cols-[1.15fr_1fr] bg-paper" aria-labelledby="story-heading">
+    <div class="relative min-h-80 lg:min-h-[32rem] overflow-hidden bg-forest-900">
+        @if($storyArea)
+            <x-area-cover :area="$storyArea" :show-code="false" sizes="(min-width: 1024px) 54vw, 100vw" />
+        @endif
+    </div>
+    <div class="self-center px-5 py-12 sm:p-14 lg:p-20">
+        <h2 id="story-heading" class="text-display-lg font-display font-semibold text-forest-950">Every visit helps keep it standing</h2>
+        <p class="text-gray-700 text-lg leading-relaxed mt-5 max-w-lg">Yayasan Sabah's Conservation Division looks after these forests, rivers and coastline for wildlife, for science and for the generations who will visit after us.</p>
+        <dl class="flex flex-wrap gap-x-10 gap-y-5 mt-8">
+            @foreach([[$stats['areas'], 'areas and projects'], [$compact($stats['hectares']), 'hectares']] as [$value, $label])
+                <div class="flex flex-col-reverse gap-1.5">
+                    <dt class="text-sm text-gray-600">{{ $label }}</dt>
+                    <dd class="font-display font-semibold text-forest-700 text-[2.6rem] leading-none">{{ $value }}</dd>
+                </div>
             @endforeach
-        </ul>
-        <p class="mt-6 text-sm text-gray-600">Prices are per person for Malaysian visitors; see each area for full details, other rates and accommodation.</p>
+        </dl>
+        <a href="{{ route('about') }}" class="btn-tertiary mt-8">Our conservation work <x-icon name="arrow-right" class="w-4 h-4" /></a>
     </div>
 </section>
-@endif
-
-{{-- ============================== Gallery ============================== --}}
-@if($photos->isNotEmpty())
-<section class="defer-render section bg-forest-950 text-white overflow-hidden" aria-labelledby="gallery-heading">
-    <div class="container-page">
-        <div class="max-w-2xl" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-            <p class="eyebrow text-earth-300!"><span class="w-6 h-px bg-earth-300/70" aria-hidden="true"></span>Gallery</p>
-            <h2 id="gallery-heading" class="text-display-md font-display font-semibold mt-4">From the field</h2>
-        </div>
-        <x-photo-gallery :photos="$photos" label="Photos from the conservation areas" dark class="mt-10" />
-    </div>
-</section>
-@endif
 
 {{-- ============================ How it works ============================ --}}
-<section class="defer-render section bg-paper border-y border-gray-200/70" aria-labelledby="how-heading">
+<section class="defer-render section bg-canvas" aria-labelledby="how-heading">
     <div class="container-page">
-        <div class="max-w-2xl" data-reveal x-intersect.once="$el.classList.add('is-visible')">
-            <p class="eyebrow"><span class="w-6 h-px bg-forest-500" aria-hidden="true"></span>How booking works</p>
-            <h2 id="how-heading" class="section-title mt-4">From first idea to a confirmed visit</h2>
-        </div>
-
-        <ol class="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10">
+        <h2 id="how-heading" class="text-display-lg font-display font-semibold text-forest-950">From first idea to a confirmed visit</h2>
+        <ol class="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-x-7 gap-y-8">
             @foreach([
-                ['title' => 'Choose an area', 'desc' => 'Compare landscapes, wildlife and difficulty across our conservation areas.'],
-                ['title' => 'Pick an experience', 'desc' => 'A guided package, accommodation only, or a day trip.'],
-                ['title' => 'Select your dates', 'desc' => 'See live availability for your group and send your request.'],
-                ['title' => 'Get confirmed', 'desc' => 'Our team reviews it and emails confirmation and payment details.'],
-            ] as $i => $s)
-            <li class="border-t-2 border-forest-800 pt-5" data-reveal x-intersect.once="$el.classList.add('is-visible')" style="transition-delay: {{ $i * 80 }}ms">
-                <span class="font-display text-earth-700 text-lg font-semibold tabular-nums" aria-hidden="true">{{ sprintf('%02d', $i + 1) }}</span>
-                <h3 class="font-sans font-semibold text-gray-900 text-lg mt-3">{{ $s['title'] }}</h3>
-                <p class="text-gray-600 mt-2 leading-relaxed">{{ $s['desc'] }}</p>
+                ['Choose an area', 'Compare landscapes, wildlife and difficulty.'],
+                ['Pick an experience', 'A guided package, a stay or a day trip.'],
+                $bookingOpen ? ['Select your dates', 'See live availability for your group.'] : ['Share your dates', 'Tell us when you would like to come, and how many of you.'],
+                ['Get confirmed', $bookingOpen ? 'Our team reviews it and emails the payment details.' : 'Our team replies by email with options and prices.'],
+            ] as [$title, $desc])
+            <li class="border-t-2 border-forest-800 pt-4">
+                <h3 class="font-sans font-semibold text-gray-900 text-lg">{{ $title }}</h3>
+                <p class="text-gray-600 mt-1.5">{{ $desc }}</p>
             </li>
             @endforeach
         </ol>
-
-        <div class="mt-12">
-            <a href="{{ route('booking.create') }}" class="btn-primary">Start a booking <x-icon name="arrow-right" class="w-4 h-4" /></a>
-        </div>
     </div>
 </section>
 
-{{-- ============================ CTA + tracking ============================ --}}
-<section class="defer-render relative isolate overflow-hidden bg-forest-900 text-white" aria-labelledby="cta-heading">
-    <div class="absolute inset-0 -z-10 bg-[radial-gradient(60%_90%_at_90%_10%,rgb(192_117_57/0.22),transparent_60%)]" aria-hidden="true"></div>
-    <div class="container-page py-16 sm:py-20 lg:py-24 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-        <div>
-            <h2 id="cta-heading" class="text-display-md font-display font-semibold">Ready for your Borneo adventure?</h2>
-            <p class="text-lead text-forest-100/80 mt-4 max-w-lg">Tell us your plans and our team will put a journey together, or book a conservation-area visit and check one you've already made.</p>
-            <div class="flex flex-col min-[420px]:flex-row gap-3 mt-8">
-                <a href="{{ route('enquiry.create') }}" class="btn-earth justify-center"><x-icon name="calendar" class="w-5 h-5" /> Plan Your Journey</a>
-                <a href="{{ route('booking.create') }}" class="btn-on-dark justify-center">Book a visit <x-icon name="arrow-right" class="w-4 h-4" /></a>
-            </div>
+{{-- ============================ Call to action ============================ --}}
+<section class="defer-render relative isolate overflow-hidden bg-forest-800 text-white" aria-labelledby="cta-heading">
+    @if($closingArea)
+        <div class="absolute inset-0 -z-10" aria-hidden="true">
+            <x-area-cover :area="$closingArea" :show-code="false" sizes="100vw" />
+            <div class="absolute inset-0 bg-forest-950/70"></div>
         </div>
-        <form action="{{ route('booking.track') }}" method="GET" class="rounded-2xl bg-white/[0.06] ring-1 ring-white/15 p-6 sm:p-7">
-            <label for="track-ref" class="block font-display text-xl font-semibold">Track a booking</label>
-            <p class="text-forest-100/80 text-sm mt-1.5 mb-5">Enter the reference from your confirmation and the email address you booked with.</p>
-            <div class="flex flex-col gap-3">
-                <input id="track-ref" type="text" name="ref" required autocomplete="off" autocapitalize="characters" spellcheck="false"
-                       class="form-input" placeholder="Booking reference, e.g. DVCA-20261102-0001">
-                <label for="track-email" class="sr-only">Email address</label>
-                <input id="track-email" type="email" name="email" required autocomplete="email" class="form-input" placeholder="Email address">
-                <button type="submit" class="btn-on-dark justify-center">
-                    <x-icon name="search" class="w-4 h-4" /> Track
-                </button>
-            </div>
-        </form>
+    @endif
+    <div class="container-page section">
+        <h2 id="cta-heading" class="text-display-lg font-display font-semibold">Tell us what you have in mind</h2>
+        <p class="text-lead text-[#f3efe4] mt-4 max-w-lg">Share your dates and interests, and our team will put a journey together.</p>
+        <div class="flex flex-col min-[420px]:flex-row gap-3 mt-7">
+            <a href="{{ route('enquiry.create') }}" class="btn-earth justify-center px-7 py-3.5">Plan your journey</a>
+            <a href="{{ route('booking.track') }}" class="btn-on-dark justify-center px-7 py-3.5">Track a booking</a>
+        </div>
     </div>
 </section>
 

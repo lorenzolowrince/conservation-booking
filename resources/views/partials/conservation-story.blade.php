@@ -5,7 +5,8 @@
     Desktop: a sticky photo on the left changes as each chapter on the right
     reaches the middle of the screen (Alpine x-intersect; CSS cross-fade, so
     no extra script). Phones and tablets: each chapter shows its own photo.
-    Closes with the protected-land figure (needs $areas, $stats, $maxHectares).
+    Closes with the protected-land figure (needs $areas, $others, $stats, $maxHectares).
+    Shown on the About page.
 --}}
 @php $total = count($chapters); @endphp
 <section class="defer-render section bg-canvas" aria-labelledby="impact-heading" x-data="{ active: 0 }">
